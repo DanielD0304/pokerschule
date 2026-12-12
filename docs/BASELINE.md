@@ -8,7 +8,7 @@ Experiment-Log (`experiments/log.csv`). Neue Messung: neue Zeile oben, alte Wert
 Prozent des Pots, die ein perfekter Gegner im Schnitt gegen die Strategie gewinnt. Kleiner ist besser.
 „Mittel“ ist nach der Häufigkeit der Boards gewichtet, mit der das Training sie zieht.
 
-Befehl: `npm run measure` · Stand: 12.12.2026, Commit `89a9c27` (main)
+Befehl: `npm run measure` · Stand: 12.12.2026, Commit `89a9c27` (main), Solver-Daten `306aa52208ed`
 
 | Stufe | Spots | Maximum | Median | Mittel | Grenze im Test |
 |---|---|---|---|---|---|
@@ -35,7 +35,7 @@ Befehl: `npm test` · Stand: 12.12.2026, Windows 11, Node 24.19
 
 | Größe | Wert |
 |---|---|
-| Tests | 93 von 93 grün (Branch `claude/projekt-standard`, mit `test/measure.test.js`) |
+| Tests | 94 von 94 grün (Branch `claude/projekt-standard`, mit `test/measure.test.js`) |
 | Laufzeit lokal | 53 s bis 1:56 min je nach Last (zwei Läufe; Evaluator mit 1 Mio. Händen macht den Großteil aus) |
 | Laufzeit CI (Tests + Build) | 1:20 bis 1:40 min (GitHub Actions, Oktober 2026) |
 | Abdeckung `src/core` Zeilen | 99,70 % (Grenze 80 %) |
@@ -44,6 +44,11 @@ Befehl: `npm test` · Stand: 12.12.2026, Windows 11, Node 24.19
 | Build (`npm run build`) | 5,6 s |
 
 `src/modes` und `src/web` (rund 4 200 Zeilen) sind nicht durch Tests abgedeckt (#35).
+
+## Lint
+
+Befehl: `npm run lint` · Stand: 12.12.2026 · 0 Fehler, 5 Warnungen (`react-hooks/exhaustive-deps` in
+`src/web/ModeHost.jsx` und `src/web/pages/Groups.jsx`).
 
 ## Sicherheit
 

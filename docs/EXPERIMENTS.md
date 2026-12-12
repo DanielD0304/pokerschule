@@ -14,7 +14,9 @@ Daten (`public/data/`), die Bewertung einer Entscheidung (`grade()`, `accuracy()
   Kommt aus dem Feld `expl` der Solver-Daten (Best Response gegen die gespeicherte Strategie im jeweiligen Baum).
 - **Startdownload:** JS und CSS, die `dist/index.html` direkt einbindet, gzip Stufe 9, in KB.
 
-Befehl: `npm run build && npm run measure` (Tabelle) bzw. `npm run measure -- --csv` (Zeile für das Log).
+Befehl: `npm run build && npm run measure` (Tabelle) bzw. `npm run measure -- --csv` (Spalten `daten` bis `start_kb`
+für das Log). Neben dem Commit steht im Log immer der Stand der Solver-Daten (`daten`), damit eine Messung auch dann
+eindeutig ist, wenn Daten auf einem anderen Branch neu erzeugt wurden.
 
 Die Lösungsgüte gilt nur im Rahmen des jeweiligen Modells (siehe README, „Grenzen der Modelle“). Wie groß der Fehler
 durch die Modellvereinfachung selbst ist, misst #29.
@@ -56,7 +58,9 @@ Spalten von `experiments/log.csv`:
 
 | Spalte | Inhalt |
 |---|---|
-| datum, commit, issue | wann, auf welchem Stand, wofür |
+| datum, commit | wann, auf welchem Code-Stand |
+| daten | Stand der Solver-Daten: SHA-256 über `public/data` (12 Zeichen, `npm run measure` gibt ihn aus) |
+| issue | wofür |
 | variante | `basis` oder kurze Bezeichnung der Änderung |
 | flop_max, flop_median | Lösungsgüte Flop in % des Pots |
 | turn_max, turn_median, turn_mittel | Lösungsgüte Turn |

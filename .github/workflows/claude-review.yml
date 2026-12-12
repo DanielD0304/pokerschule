@@ -70,6 +70,11 @@ jobs:
             7. Zahlen in README und Doku haben Datum und Befehl oder stammen aus `docs/BASELINE.md` bzw. dem Log.
             8. Kein Echtgeld, keine Affiliate-Links, keine Hilfe in laufenden Echtgeld-Sessions.
             9. Tests zu neuem Code in `src/core`, Doku nachgezogen, PR mit `Closes #N`.
+            10. Löschen oder Überschreiben (Branches, Daten, Deployments) nur nach Rückfrage; nichts dergleichen
+                im PR ohne Begründung.
+            11. Jede Supabase-Tabelle hat RLS, jede neue Policy hat einen Test (fremder Nutzer kann weder lesen
+                noch ändern).
+            12. Dependabot-PRs: Berührt das Update Solver oder Bewertung, gehört eine Messung dazu.
 
             Achte außerdem auf echte Fehler:
             - Poker-Logik: Handbewertung, Kicker, Split-Pots, Karten-Blocker, doppelte Karten im Deck.

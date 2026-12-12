@@ -45,5 +45,6 @@ Tests, Annahmeregel) werden nur geändert, nachdem die Änderung hier mit Datum 
 |---|---|---|
 | 12.12.2026 | Kennzahl ist die Lösungsgüte je Stufe (Maximum und Median), gemessen mit `npm run measure` aus den vorberechneten Daten. | Lässt sich ohne Nutzerdaten jederzeit reproduzierbar messen und ist das, worauf jede Analyse beruht. Eine Lern-Kennzahl folgt nach Gate 2, wenn es Nutzer gibt. |
 | 12.12.2026 | Annahmeregel für Änderungen an Solver oder Bewertung, siehe `EXPERIMENTS.md`. | Vor der ersten Messung festgelegt. |
-| 12.12.2026 | Lint und knip kommen nicht sofort in die CI, sondern über #11. | knip meldet ohne Konfiguration 14 Fehlalarme und 25 unbenutzte Exporte; die CI wäre sofort rot. |
+| 12.12.2026 | ESLint kommt mit #45 in die CI (5 Fehler bereinigt, 5 Warnungen zu Hook-Abhängigkeiten bleiben erlaubt). knip folgt über #11. | knip meldet ohne Konfiguration 14 Fehlalarme und 25 unbenutzte Exporte; die CI wäre sofort rot. Die Hook-Warnungen zu beheben kann Verhalten ändern und braucht ein eigenes Issue. |
+| 12.12.2026 | Node-Version steht in `.nvmrc` (22); CI und Doku lesen sie von dort. | Eine Quelle für Entwicklung und CI. |
 | 12.12.2026 | M1 (Lernprodukt) vor M2 (Inbetriebnahme). | Gate 2 der Roadmap: erst Einsteiger halten, dann Backend-Kosten. |

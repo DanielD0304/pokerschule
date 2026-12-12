@@ -28,12 +28,14 @@ dann fragen.
 
 1. Issue ganz lesen, die genannten Dateien ansehen. Stimmt der Befund noch? Die Zahlen stammen vom 12.12.2026.
 2. Branch `claude/<thema>` von `main`.
-3. Umsetzen, Tests dazu. `npm test` muss grün sein (Abdeckungsgrenzen inklusive), `npm run build` auch.
+3. Umsetzen, Tests dazu. `npm test` muss grün sein (Abdeckungsgrenzen inklusive), `npm run lint` und
+   `npm run build` auch.
 4. Wenn sich die Kennzahl ändern kann (Solver, Bewertung, Rating): vorher und nachher messen nach
    `docs/EXPERIMENTS.md` und in `docs/experiments/log.csv` eintragen, auch bei negativem Ergebnis.
 5. Doku nachziehen (`docs/DETAILS.md`, bei Kennzahlen `docs/BASELINE.md`, bei Entscheidungen `docs/ROADMAP.md`,
    README bei sichtbaren Änderungen). Nach Änderungen an `src/core` oder `public/data`: `npm run functions:sync`.
-6. PR gegen `main` mit `Closes #N`, Messwerte in die Beschreibung. Daniel mergt.
+6. PR gegen `main` mit `Closes #N` nach `.github/pull_request_template.md`, Messwerte in die Beschreibung. Bei
+   UI-Änderungen kommt der Link zum Preview-Deploy in den PR (Vercel kommentiert ihn im PR). Daniel mergt.
 7. Übersichts-Issue abhaken. Neue Funde als eigenes Issue mit Milestone und Labels anlegen, nicht nebenbei
    miterledigen.
 
@@ -65,6 +67,22 @@ Commit-Nachrichten: `add:`, `fix:`, `perf:`, `test:`, `docs:` und ein deutscher 
 9. **Grundsätze des Produkts:** kein Echtgeld, keine Affiliate-Links, keine Hilfe in laufenden Echtgeld-Sessions
    (kein Overlay, kein Bildschirm-Auslesen, Hand-Import nur nachträglich).
 10. **Löschen und Überschreiben** (Branches, Daten, Deployments, Supabase-Projekt) nur nach Rückfrage.
+11. **Jede Supabase-Tabelle hat Row Level Security, und jede neue Policy bekommt einen Test** (`test/database.test.js`
+    in PGlite, sobald möglich zusätzlich pgTAP in `supabase/tests/`): mindestens, dass ein fremder Nutzer die Zeilen
+    weder lesen noch ändern kann.
+12. **Dependabot-Updates** werden nur mit grüner CI (und grünem E2E, sobald es ihn gibt) gemergt. Updates, die Solver
+    oder Bewertung berühren (alles, was `solver/`, `src/core/` oder die Daten beeinflusst), brauchen eine Messung.
+
+## Milestone abschließen
+
+Sind alle Issues eines Milestones geschlossen:
+
+1. `npm run build && npm run measure` auf `main`, Werte in `docs/BASELINE.md` (mit Datum und Commit), PR wie üblich.
+2. Nach dem Merge: Tag `v<x.y.z>` auf `main` (Milestone M<n> → `v0.<n+1>.0`, Korrekturen danach als Patch) und
+   GitHub-Release mit generierten Notes und den Kennzahlen aus `docs/BASELINE.md`:
+   `gh release create v0.1.0 --target main --generate-notes --notes-file <kennzahlen.md>`. Tag und Release erst nach
+   Daniels Freigabe.
+3. Milestone und Übersichts-Issue schließen, offene Reste in den nächsten Milestone verschieben.
 
 ## Befehle
 
@@ -73,6 +91,7 @@ npm ci                     # Abhängigkeiten genau nach package-lock.json
 npm run dev                # Entwicklungsserver auf http://localhost:5173
 npm test                   # alle Tests mit Abdeckungsprüfung für src/core (~1–2 Min., davon Evaluator 1 Mio. Hände)
 npm run test:fast          # dieselben Tests ohne Abdeckung
+npm run lint               # ESLint (flat config in eslint.config.js); Warnungen erlaubt, Fehler nicht
 npm run build              # Produktions-Build nach dist/ (~6 s)
 npm run preview            # Build lokal ansehen
 npm run measure            # Kennzahl: Lösungsgüte je Stufe, Startdownload (nach build); --csv für das Log
@@ -100,10 +119,11 @@ nicht abfragen. Danach `npm run measure`, `npm run functions:sync` und `npm test
 | Backend | `supabase/migrations/`, `supabase/tests/` (pgTAP), `supabase/functions/` (`online`, `challenge`) |
 | Tests | `test/*.test.js` (node:test), `test/database.test.js` (Migrationen in PGlite) |
 | Messung | `scripts/measure.js`, `docs/EXPERIMENTS.md`, `docs/experiments/log.csv`, `docs/BASELINE.md` |
-| CI und Review | `.github/workflows/ci.yml`, `claude-review.yml`, `claude.yml` |
+| CI und Review | `.github/workflows/ci.yml` (Jobs `test`, `build`, `lint`), `claude-review.yml`, `claude.yml`, `codeql.yml`; `.github/dependabot.yml` |
+| Vorlagen | `.github/ISSUE_TEMPLATE/` (Fehler, Funktion, Experiment), `.github/pull_request_template.md` |
 | Doku | `docs/ROADMAP.md` (Einstieg), `docs/roadmap/` (Feature-Dokumente), `docs/DETAILS.md`, `docs/*-einrichten.md` |
 | Hosting | `vercel.json`, `netlify.toml` |
 
 ## Umgebung
 
-Windows 11, Node ≥ 20 (CI: 22), Git Bash oder PowerShell. Doku, Issues und Commits auf Deutsch.
+Windows 11, Node ≥ 20, verbindlich ist die Version in `.nvmrc` (22, CI liest sie von dort), Git Bash oder PowerShell. Doku, Issues und Commits auf Deutsch.

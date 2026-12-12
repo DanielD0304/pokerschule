@@ -1,5 +1,5 @@
 # Wöchentliche Updates, je Ökosystem in einem PR gebündelt. Gemergt wird nur mit grüner CI (und grünem E2E, sobald
-# es ihn gibt); Updates, die Solver oder Bewertung berühren, brauchen eine Messung (CLAUDE.md, Regel 11).
+# es ihn gibt); Updates, die Solver oder Bewertung berühren, brauchen eine Messung (CLAUDE.md, Regel 12).
 version: 2
 updates:
   - package-ecosystem: npm

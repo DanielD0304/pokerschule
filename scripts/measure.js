@@ -3,8 +3,9 @@
 //
 //   node scripts/measure.js            Tabelle
 //   node scripts/measure.js --json     JSON
-//   node scripts/measure.js --csv      eine Zeile im Format von docs/experiments/log.csv (ohne issue, variante, entscheidung)
-import { readFileSync, existsSync } from 'node:fs';
+//   node scripts/measure.js --csv      Spalten daten bis start_kb von docs/experiments/log.csv
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -30,6 +31,22 @@ export function solverQuality() {
   };
 }
 
+// Stand der Solver-Daten: SHA-256 über alle Dateien in public/data (Pfad und Inhalt, sortiert), die ersten 12 Zeichen.
+// Unabhängig vom Git-Commit; gleiche Daten ergeben denselben Wert.
+export function dataHash(dir = join(root, 'public/data')) {
+  const files = [];
+  const walk = (d, rel) => {
+    for (const e of readdirSync(d, { withFileTypes: true })) {
+      if (e.isDirectory()) walk(join(d, e.name), rel + e.name + '/');
+      else files.push(rel + e.name);
+    }
+  };
+  walk(dir, '');
+  const h = createHash('sha256');
+  for (const f of files.sort()) h.update(f + '\0').update(readFileSync(join(dir, f)).toString('utf8').replace(/\r\n/g, '\n'));
+  return h.digest('hex').slice(0, 12);
+}
+
 // Startdownload: alles, was index.html direkt einbindet (JS und CSS), gzip-komprimiert.
 export function startBundle() {
   const html = join(root, 'dist/index.html');
@@ -42,14 +59,15 @@ export function startBundle() {
 const r4 = x => +x.toFixed(4);
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  const q = solverQuality(), b = startBundle();
+  const q = solverQuality(), b = startBundle(), daten = dataHash();
   const arg = process.argv[2];
   if (arg === '--json') {
-    console.log(JSON.stringify({ quality: q, startBundle: b }, null, 2));
+    console.log(JSON.stringify({ daten, quality: q, startBundle: b }, null, 2));
   } else if (arg === '--csv') {
-    console.log([q.flop.max, q.flop.median, q.turn.max, q.turn.median, q.turn.weighted, q.river.max, q.river.median]
-      .map(r4).concat(b ? b.gzipKB : '').join(','));
+    console.log([daten].concat([q.flop.max, q.flop.median, q.turn.max, q.turn.median, q.turn.weighted, q.river.max, q.river.median]
+      .map(r4)).concat(b ? b.gzipKB : '').join(','));
   } else {
+    console.log(`Solver-Daten: ${daten}`);
     console.log('Lösungsgüte (% des Pots, den ein perfekter Gegner gewinnt; kleiner ist besser)');
     console.log('Stufe  | Spots | Maximum | Median | Mittel (nach Häufigkeit)');
     for (const [k, s] of Object.entries(q)) {

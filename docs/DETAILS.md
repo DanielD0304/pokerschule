@@ -53,7 +53,8 @@ nicht gelaufen (#22).
 
 `scripts/measure.js` liest `expl` aus `flop/index.json`, `turn/index.json` und `river-data.json` und rechnet
 Maximum, Median und das nach `w` (Häufigkeit des Boards) gewichtete Mittel; dazu die gzip-Größe des Einstiegs aus
-`dist/`. Verfahren und Annahmeregel: `EXPERIMENTS.md`.
+`dist/`, und einen SHA-256 über alle Dateien in `public/data` als Stand der Solver-Daten. Verfahren und
+Annahmeregel: `EXPERIMENTS.md`.
 
 ## Dateien
 
