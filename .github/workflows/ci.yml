@@ -19,3 +19,7 @@ jobs:
         run: npm test
       - name: Build der Website
         run: npm run build
+      - name: Kennzahlen (Lösungsgüte, Startdownload)
+        run: |
+          npm run --silent measure | tee measure.txt
+          { echo '### Kennzahlen'; echo '```'; cat measure.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"

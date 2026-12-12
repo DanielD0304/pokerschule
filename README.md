@@ -33,9 +33,10 @@ npm run dev       # Entwicklungsserver auf http://localhost:5173
 npm test          # Tests mit Abdeckungsprüfung (Kernlogik ≥ 80 %)
 npm run build     # Produktions-Build nach dist/
 npm run preview   # Build lokal ansehen
+npm run measure   # Kennzahl: Lösungsgüte je Stufe und Startdownload (nach build)
 ```
 
-Der Evaluator-Test vergleicht 1 Mio. zufällige Hände mit einer unabhängigen Referenzbewertung und dauert etwa eine Minute. Die CI (`.github/workflows/ci.yml`) führt bei jedem Push Tests und Build aus.
+Der Evaluator-Test vergleicht 1 Mio. zufällige Hände mit einer unabhängigen Referenzbewertung und dauert etwa eine Minute. Die CI (`.github/workflows/ci.yml`) führt bei jedem Push Tests, Build und Messung aus; jeder PR gegen `main` bekommt ein automatisches Review (`claude-review.yml`). Arbeitsweise und Regeln: [CLAUDE.md](CLAUDE.md), Ziele und Entscheidungen: [docs/ROADMAP.md](docs/ROADMAP.md), Kennzahlen: [docs/BASELINE.md](docs/BASELINE.md).
 
 ### Aufbau
 
