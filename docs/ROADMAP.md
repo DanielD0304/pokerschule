@@ -22,11 +22,11 @@ bis B-07, Plattform (06).
 
 | Milestone | Übersicht | Inhalt | Warum an dieser Stelle |
 |---|---|---|---|
-| M0 Betrieb & Fundament | #40 | Claude-Review, Messverfahren, Sicherheitslücken, Lint/knip, Doku-Zahlen | Jede weitere Arbeit setzt auf Review und Messung auf |
-| M1 Lernprodukt (Phase 2) | #41 | C-01 bis C-06, B-04 ganze Hand, D-03 PWA | Etappe A: Erst muss das Lernprodukt Einsteiger halten (Gate 2) |
+| M0 Betrieb & Fundament | #40 | Claude-Review, Branch-Schutz, Sicherheitseinstellungen, RLS-Matrix, Messverfahren, Sicherheitslücken, knip, Lizenz, SECURITY.md, Releases | Jede weitere Arbeit setzt auf Review und Messung auf |
+| M1 Lernprodukt (Phase 2) | #41 | C-01 bis C-06, B-04 ganze Hand, D-03 PWA, E2E-Tests (#35), Bundle-/a11y-Check, Fehler-Logging (Spike) | Etappe A: Erst muss das Lernprodukt Einsteiger halten (Gate 2) |
 | M2 Inbetriebnahme & Gate 2 | #42 | Supabase live, RLS-Tests gegen echte Instanz, Rechtstexte, Einsteigertest | Laufende Kosten und Rechtsfragen lohnen erst nach Gate 2 |
 | M3 Solver & Content | #43 | `K_DIFF.turn`, Modellfehler des Flops, B-05, B-06, B-07 | Mehr Inhalt, sobald die Plattform trägt |
-| M4 Plattform & Qualität | #44 | WCAG, Web Worker, Playwright, CSP/Dependabot, Englisch, Hand-Import | Breite und Robustheit zum Schluss |
+| M4 Plattform & Qualität | #44 | WCAG, Web Worker, CSP und Audit-Schritt, Englisch, Hand-Import | Breite und Robustheit zum Schluss |
 
 Die Reihenfolge folgt den Gates aus [`roadmap/00-uebersicht.md`](roadmap/00-uebersicht.md). Konten, Online-Spiel
 und Community sind bereits gebaut, gehen aber erst mit M2 in Betrieb.
