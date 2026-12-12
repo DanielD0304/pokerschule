@@ -47,4 +47,5 @@ Tests, Annahmeregel) werden nur geändert, nachdem die Änderung hier mit Datum 
 | 12.12.2026 | Annahmeregel für Änderungen an Solver oder Bewertung, siehe `EXPERIMENTS.md`. | Vor der ersten Messung festgelegt. |
 | 12.12.2026 | ESLint kommt mit #45 in die CI (5 Fehler bereinigt, 5 Warnungen zu Hook-Abhängigkeiten bleiben erlaubt). knip folgt über #11. | knip meldet ohne Konfiguration 14 Fehlalarme und 25 unbenutzte Exporte; die CI wäre sofort rot. Die Hook-Warnungen zu beheben kann Verhalten ändern und braucht ein eigenes Issue. |
 | 12.12.2026 | Node-Version steht in `.nvmrc` (22); CI und Doku lesen sie von dort. | Eine Quelle für Entwicklung und CI. |
+| 12.12.2026 | react-router auf 7 statt bei 6.x zu bleiben (#10, ursprünglich Nicht-Ziel). | 6.30.6 behebt nicht alle hohen Meldungen; die übrigen sind erst in 7.18.3 behoben. Der Umstieg braucht keine Codeänderung (nur `BrowserRouter`/`Routes`), kostet 5,3 KB gzip im Startdownload. Entschieden von Daniel. |
 | 12.12.2026 | M1 (Lernprodukt) vor M2 (Inbetriebnahme). | Gate 2 der Roadmap: erst Einsteiger halten, dann Backend-Kosten. |

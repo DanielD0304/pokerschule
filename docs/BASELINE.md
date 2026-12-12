@@ -20,7 +20,14 @@ Preflop (`pf-data.json`, `hu-strat.json`) hat keinen gespeicherten Wert für die
 
 ## Startdownload
 
-Befehl: `npm run build && npm run measure` · Stand: 12.12.2026, Commit `89a9c27`
+Befehl: `npm run build && npm run measure`
+
+| Stand | Einstieg JS + CSS, gzip | Anlass |
+|---|---|---|
+| 12.12.2026, Branch `claude/react-router` | 131,9 KB | react-router 7.18.7 (#10) |
+| 12.12.2026, Commit `89a9c27` | 126,6 KB | erste Messung |
+
+Details zur ersten Messung (Commit `89a9c27`):
 
 | Größe | Wert | Grenze |
 |---|---|---|
@@ -52,5 +59,7 @@ Befehl: `npm run lint` · Stand: 12.12.2026 · 0 Fehler, 5 Warnungen (`react-hoo
 
 ## Sicherheit
 
-Befehl: `npm audit --omit=dev` · Stand: 12.12.2026 · 3 hohe Funde in `react-router-dom` und Abhängigkeiten (#10).
-`npm audit` gesamt: 5 (1 mittel, 4 hoch).
+| Stand | `npm audit --omit=dev` | `npm audit` gesamt |
+|---|---|---|
+| 12.12.2026, nach #10 (react-router 7.18.7, Vite 5.4.21) | 0 | 2: Vite hoch (8 Meldungen, nur Dev-Server, behoben erst ab Vite 6.4.4), esbuild mittel |
+| 12.12.2026, vorher | 3 hoch (`react-router-dom` und Abhängigkeiten) | 5 (1 mittel, 4 hoch) |
