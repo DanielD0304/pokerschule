@@ -1,0 +1,2 @@
+datum,commit,daten,issue,variante,flop_max,flop_median,turn_max,turn_median,turn_mittel,river_max,river_median,start_kb,entscheidung,gruende,notiz
+2026-12-12,89a9c27,306aa52208ed,40,basis,0.007,0.002,0.272,0.1765,0.1727,0.074,0.0285,126.6,basis,,Erste Messung mit npm run measure; Daten aus PR #7 und #8

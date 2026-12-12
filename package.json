@@ -14,6 +14,8 @@
     "preview": "vite preview",
     "test": "node --test --experimental-test-coverage --test-coverage-include=src/core/** --test-coverage-lines=80 --test-coverage-functions=80 --test-coverage-branches=70 \"test/*.test.js\"",
     "test:fast": "node --test \"test/*.test.js\"",
+    "lint": "eslint .",
+    "measure": "node scripts/measure.js",
     "functions:sync": "node scripts/sync-functions.js",
     "solve:preflop": "node solver/precompute.js 30000",
     "solve:hu": "node solver/cfr.js 3000",
@@ -24,7 +26,12 @@
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.2.17",
+    "@eslint/js": "^9.39.5",
     "@vitejs/plugin-react": "^4.3.4",
+    "eslint": "^9.39.5",
+    "eslint-plugin-react": "^7.37.5",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.0",
     "vite": "^5.4.11"
   },
   "dependencies": {

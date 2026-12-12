@@ -1,0 +1,31 @@
+name: CodeQL
+
+# Statische Sicherheitsanalyse für JavaScript/TypeScript, auf PRs gegen main und wöchentlich. Kein Pflicht-Check.
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  schedule:
+    - cron: '23 4 * * 1'
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: github/codeql-action/init@v3
+        with:
+          languages: javascript-typescript
+          paths-ignore: |
+            public/data
+            supabase/functions/_shared/data
+      - uses: github/codeql-action/analyze@v3
+        with:
+          category: /language:javascript-typescript

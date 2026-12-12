@@ -1,0 +1,95 @@
+name: Claude-Review
+
+# Automatisches Review jedes PRs gegen main. Claude liest den Diff, prüft ihn gegen die festen Regeln aus
+# CLAUDE.md und kommentiert im PR. Es ändert keinen Code und pusht nichts.
+#
+# Braucht das Repo-Secret CLAUDE_CODE_OAUTH_TOKEN (Abo, über `claude setup-token` oder `/install-github-app`), siehe
+# Issue #9. Ohne Secret wird der Schritt übersprungen, der Check bleibt grün.
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, ready_for_review, reopened]
+
+concurrency:
+  group: claude-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    if: github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pull-requests: write
+      id-token: write # nur für den Token-Austausch der Claude GitHub App, kein Schreibrecht am Code
+    env:
+      HAS_SECRET: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
+    steps:
+      - name: Hinweis bei fehlendem Secret
+        if: env.HAS_SECRET != 'true'
+        run: |
+          echo "::notice::Kein CLAUDE_CODE_OAUTH_TOKEN gesetzt, Review übersprungen (Issue #9)."
+
+      - uses: actions/checkout@v4
+        if: env.HAS_SECRET == 'true'
+        with:
+          fetch-depth: 1
+
+      - uses: anthropics/claude-code-action@v1
+        if: env.HAS_SECRET == 'true'
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          prompt: |
+            REPO: ${{ github.repository }}
+            PR NUMBER: ${{ github.event.pull_request.number }}
+
+            Du reviewst einen Pull Request der Pokerschule: eine Lernplattform für No-Limit Hold'em (React/Vite),
+            die jede Entscheidung gegen vorberechnete Solver-Daten bewertet, mit optionalen Konten über Supabase.
+            Kennzahl ist die Lösungsgüte der Solver-Daten (% des Pots, `npm run measure`). Der PR-Branch ist
+            ausgecheckt. Lies zuerst CLAUDE.md und den Diff (`gh pr diff`, `gh pr view`). Nichts ausführen, nur lesen.
+
+            Prüfe gegen die festen Regeln aus CLAUDE.md:
+            1. Keine Secrets im Repo: keine Supabase-Schlüssel, Tokens, `.env`; nur `.env.example` mit leeren Werten.
+            2. Supabase-Migrationen nur additiv und mit Rückweg: neue Datei mit neuem Zeitstempel, bestehende
+               Migrationen unverändert, nichts löschen oder umbenennen ohne Begründung im PR. Jede neue Tabelle hat
+               Row Level Security und Tests (`test/database.test.js` oder `supabase/tests/`).
+            3. Datenschutz nicht schlechter: Datenexport und `delete_account()` erfassen neue Tabellen mit
+               Nutzerdaten; öffentliche Profile und Ranglisten zeigen nur nach Opt-in; die App bleibt ohne Konto
+               nutzbar; keine Tracker.
+            4. Vorberechnete Solver-Daten (`public/data/`, `supabase/functions/_shared/data/`) nur über
+               `npm run solve:*` erzeugt, nie von Hand editiert. Ändern sie sich, gehören `npm run measure` vorher und
+               nachher, ein Eintrag in `docs/experiments/log.csv` und die Werte in der PR-Beschreibung dazu. Änderungen
+               an `src/core` oder `public/data` brauchen eine aktuelle Kopie in `supabase/functions/_shared/`.
+            5. Die Analyse zeigt Modell und Grenzen; keine Aussage in App- oder Lerntexten, die der Solver nicht deckt.
+            6. Regeln und Schwellen (Einstufung in `grade()`, Rating-Formel, `K_DIFF`, Abdeckungsgrenzen in
+               `package.json`, Grenzen der Lösungsgüte in `test/solver-data.test.js`, Annahmeregel in
+               `docs/EXPERIMENTS.md`) werden nur geändert, wenn `docs/ROADMAP.md` unter „Entscheidungen“ einen
+               datierten Eintrag dazu hat.
+            7. Zahlen in README und Doku haben Datum und Befehl oder stammen aus `docs/BASELINE.md` bzw. dem Log.
+            8. Kein Echtgeld, keine Affiliate-Links, keine Hilfe in laufenden Echtgeld-Sessions.
+            9. Tests zu neuem Code in `src/core`, Doku nachgezogen, PR mit `Closes #N`.
+            10. Löschen oder Überschreiben (Branches, Daten, Deployments) nur nach Rückfrage; nichts dergleichen
+                im PR ohne Begründung.
+            11. Jede Supabase-Tabelle hat RLS, jede neue Policy hat einen Test (fremder Nutzer kann weder lesen
+                noch ändern).
+            12. Dependabot-PRs: Berührt das Update Solver oder Bewertung, gehört eine Messung dazu.
+
+            Achte außerdem auf echte Fehler:
+            - Poker-Logik: Handbewertung, Kicker, Split-Pots, Karten-Blocker, doppelte Karten im Deck.
+            - Off-by-one bei Straßen (Preflop/Flop/Turn/River) und Positionen (SB/BB, wer zuerst handelt, IP/OOP).
+            - EV-Vorzeichen und Einheiten (BB gegen % des Pots, Verlust ≥ 0, beste gegen gewählte Aktion).
+            - Strategien, deren Zeilen sich nicht zu 1 summieren; Indizes über Kombos und Aktionen verschoben.
+            - React-State: veraltete Closures, fehlende Effekt-Abhängigkeiten, Mutation von State, Speicherlecks.
+            - Speicherstand: Migration verliert Daten, Sync führt zwei Stände falsch zusammen.
+            - Supabase-RLS: Policies, die fremde Zeilen lesbar oder schreibbar machen, `security definer` ohne
+              festen `search_path`, Edge Functions, die Nutzereingaben ungeprüft übernehmen.
+
+            Meld nur Funde, die du im Code belegen kannst. Keine Stilfragen, kein Lob, keine Zusammenfassung des
+            Diffs. Konkrete Stellen mit `mcp__github_inline_comment__create_inline_comment` (mit `confirmed: true`)
+            kommentieren. Zum Schluss genau einen Kommentar mit `gh pr comment`: Funde nach Schwere geordnet (mit
+            Regelnummer, falls eine Regel verletzt ist), oder „Keine Funde“ mit einem Satz, was geprüft wurde.
+            Schreib auf Deutsch.
+          claude_args: |
+            --allowedTools "Read,Grep,Glob,mcp__github_inline_comment__create_inline_comment,Bash(gh pr comment:*),Bash(gh pr diff:*),Bash(gh pr view:*)"

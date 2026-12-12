@@ -1,0 +1,50 @@
+# Roadmap
+
+Einstieg in Ziele, Reihenfolge und Entscheidungen. Die ausführlichen Feature-Beschreibungen stehen weiter in
+[`docs/roadmap/`](roadmap/00-uebersicht.md) (01 bis 06, PDFs in `roadmap/pdf/`); dieses Dokument ersetzt sie nicht.
+Die Arbeit selbst steht in den GitHub-Issues, geordnet nach Milestones.
+
+## Ziel
+
+Die Pokerschule soll für Poker sein, was chess.com für Schach ist: lernen, trainieren, gegen Menschen spielen, Rating
+verfolgen, sich vergleichen. Bewertet wird die Entscheidung, nicht das Glück der Karten.
+
+**Kennzahl:** Lösungsgüte der Solver-Daten je Stufe (Maximum und Median, % des Pots, `npm run measure`), Werte in
+[`BASELINE.md`](BASELINE.md). Nebenkennzahl: Startdownload in KB gzip (Grenze 500 KB).
+
+## Stand (12.12.2026)
+
+Fertig: Phase 1, Roadmap 01 (Konten und Sync), 02 (Online-Spiel), 03 (Ranglisten, Gruppen, Wochen-Challenge) im
+Code; aus 04 B-01 (60 Flops) und B-03 (Turn-Training). Offen: Inbetriebnahme des Backends, Lernsystem (05), B-04
+bis B-07, Plattform (06).
+
+## Milestones
+
+| Milestone | Übersicht | Inhalt | Warum an dieser Stelle |
+|---|---|---|---|
+| M0 Betrieb & Fundament | #40 | Claude-Review, Messverfahren, Sicherheitslücken, Lint/knip, Doku-Zahlen | Jede weitere Arbeit setzt auf Review und Messung auf |
+| M1 Lernprodukt (Phase 2) | #41 | C-01 bis C-06, B-04 ganze Hand, D-03 PWA | Etappe A: Erst muss das Lernprodukt Einsteiger halten (Gate 2) |
+| M2 Inbetriebnahme & Gate 2 | #42 | Supabase live, RLS-Tests gegen echte Instanz, Rechtstexte, Einsteigertest | Laufende Kosten und Rechtsfragen lohnen erst nach Gate 2 |
+| M3 Solver & Content | #43 | `K_DIFF.turn`, Modellfehler des Flops, B-05, B-06, B-07 | Mehr Inhalt, sobald die Plattform trägt |
+| M4 Plattform & Qualität | #44 | WCAG, Web Worker, Playwright, CSP/Dependabot, Englisch, Hand-Import | Breite und Robustheit zum Schluss |
+
+Die Reihenfolge folgt den Gates aus [`roadmap/00-uebersicht.md`](roadmap/00-uebersicht.md). Konten, Online-Spiel
+und Community sind bereits gebaut, gehen aber erst mit M2 in Betrieb.
+
+## Grundsätze
+
+Kein Echtgeld, keine Hilfe in Echtgeld-Sessions, jede Bewertung nennt Modell und Grenzen, ohne Konto voll nutzbar,
+Kernlogik getestet (Abdeckung mindestens 80 % Zeilen und Funktionen, 70 % Zweige), WCAG 2.1 AA, mobil ab 360 px.
+
+## Entscheidungen
+
+Regeln und Schwellen (Einstufung, Rating-Formel, `K_DIFF`, Abdeckungsgrenzen, Grenzen der Lösungsgüte in den
+Tests, Annahmeregel) werden nur geändert, nachdem die Änderung hier mit Datum und Grund steht.
+
+| Datum | Entscheidung | Grund |
+|---|---|---|
+| 12.12.2026 | Kennzahl ist die Lösungsgüte je Stufe (Maximum und Median), gemessen mit `npm run measure` aus den vorberechneten Daten. | Lässt sich ohne Nutzerdaten jederzeit reproduzierbar messen und ist das, worauf jede Analyse beruht. Eine Lern-Kennzahl folgt nach Gate 2, wenn es Nutzer gibt. |
+| 12.12.2026 | Annahmeregel für Änderungen an Solver oder Bewertung, siehe `EXPERIMENTS.md`. | Vor der ersten Messung festgelegt. |
+| 12.12.2026 | ESLint kommt mit #45 in die CI (5 Fehler bereinigt, 5 Warnungen zu Hook-Abhängigkeiten bleiben erlaubt). knip folgt über #11. | knip meldet ohne Konfiguration 14 Fehlalarme und 25 unbenutzte Exporte; die CI wäre sofort rot. Die Hook-Warnungen zu beheben kann Verhalten ändern und braucht ein eigenes Issue. |
+| 12.12.2026 | Node-Version steht in `.nvmrc` (22); CI und Doku lesen sie von dort. | Eine Quelle für Entwicklung und CI. |
+| 12.12.2026 | M1 (Lernprodukt) vor M2 (Inbetriebnahme). | Gate 2 der Roadmap: erst Einsteiger halten, dann Backend-Kosten. |

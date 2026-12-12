@@ -1,0 +1,34 @@
+name: Experiment
+description: Änderung an Solver, Daten, Bewertung oder Rating, die gemessen wird (docs/EXPERIMENTS.md).
+labels: ["type:experiment"]
+body:
+  - type: textarea
+    id: befund
+    attributes:
+      label: Befund
+      description: Ausgangswerte mit Datum und Befehl (`npm run measure`), betroffene Stufe, Dateien.
+    validations:
+      required: true
+  - type: textarea
+    id: aufgabe
+    attributes:
+      label: Aufgabe
+      description: Hypothese, erwartete Richtung und Größe, Verfahren. Vor der Messung festlegen.
+    validations:
+      required: true
+  - type: textarea
+    id: akzeptanz
+    attributes:
+      label: Akzeptanz
+      value: |
+        - [ ] Basis und Variante gemessen, beide Zeilen in `docs/experiments/log.csv`
+        - [ ] Entscheidung nach der Annahmeregel in `docs/EXPERIMENTS.md`, auch bei negativem Ergebnis
+        - [ ] Bei Annahme: `docs/BASELINE.md` und `npm run functions:sync` nachgezogen
+    validations:
+      required: true
+  - type: textarea
+    id: nicht-ziel
+    attributes:
+      label: Nicht-Ziel
+    validations:
+      required: true

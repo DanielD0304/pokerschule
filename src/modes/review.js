@@ -1,6 +1,6 @@
 // Fehler-Training nach dem Leitner-System mit drei Boxen.
 import { state, persist } from './store.js';
-import { track, onMistake, spotTitle, today } from './progress.js';
+import { track, spotTitle, today } from './progress.js';
 import { go } from './nav.js';
 import { $, cardsHTML, SLOT, nf, sg, badge, modelNote } from './dom.js';
 import { QUAL } from '../core/rating.js';

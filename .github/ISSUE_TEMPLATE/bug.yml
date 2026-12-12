@@ -1,0 +1,35 @@
+name: Fehler
+description: Etwas funktioniert nicht oder rechnet falsch.
+labels: ["type:bug"]
+body:
+  - type: textarea
+    id: befund
+    attributes:
+      label: Befund
+      description: Was passiert, wo (Datei, Seite, Spot), mit welcher Zahl? Wie lässt es sich nachstellen? Datum des Befunds.
+    validations:
+      required: true
+  - type: textarea
+    id: aufgabe
+    attributes:
+      label: Aufgabe
+      description: Was soll geändert werden?
+    validations:
+      required: true
+  - type: textarea
+    id: akzeptanz
+    attributes:
+      label: Akzeptanz
+      description: Checkliste, woran man sieht, dass es behoben ist.
+      value: |
+        - [ ] Test, der den Fehler vorher zeigt und nachher grün ist
+        - [ ] `npm test`, `npm run lint` und `npm run build` grün
+    validations:
+      required: true
+  - type: textarea
+    id: nicht-ziel
+    attributes:
+      label: Nicht-Ziel
+      description: Was gehört ausdrücklich nicht dazu?
+    validations:
+      required: true

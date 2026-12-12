@@ -12,10 +12,42 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: npm
       - run: npm ci
       - name: Tests mit Abdeckung (Kernlogik mindestens 80 %)
         run: npm test
+      - name: Kennzahlen (Lösungsgüte)
+        run: |
+          npm run --silent measure | tee measure.txt
+          { echo '### Kennzahlen'; echo '```'; cat measure.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
       - name: Build der Website
         run: npm run build
+      - name: Startdownload
+        run: |
+          npm run --silent measure | tail -1 | tee size.txt
+          { echo '### Startdownload'; cat size.txt; } >> "$GITHUB_STEP_SUMMARY"
+
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: ESLint
+        run: npm run lint
