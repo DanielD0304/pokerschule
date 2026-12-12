@@ -1,0 +1,33 @@
+name: Funktion
+description: Neue Funktion oder Erweiterung.
+labels: ["type:feature"]
+body:
+  - type: textarea
+    id: befund
+    attributes:
+      label: Befund
+      description: Was gibt es heute (Datei, Seite, Zahl), was fehlt? Bezug zur Roadmap (z. B. C-01, B-04).
+    validations:
+      required: true
+  - type: textarea
+    id: aufgabe
+    attributes:
+      label: Aufgabe
+    validations:
+      required: true
+  - type: textarea
+    id: akzeptanz
+    attributes:
+      label: Akzeptanz
+      value: |
+        - [ ] …
+        - [ ] `npm test`, `npm run lint` und `npm run build` grün
+        - [ ] Doku nachgezogen, bei UI-Änderungen Preview-Link im PR
+    validations:
+      required: true
+  - type: textarea
+    id: nicht-ziel
+    attributes:
+      label: Nicht-Ziel
+    validations:
+      required: true
