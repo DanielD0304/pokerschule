@@ -5,7 +5,7 @@ import * as K from '../../modes/community.js';
 import { weekOf, weekNumber } from '../../core/community.js';
 import { nf, sg } from '../../modes/dom.js';
 import { useAccount } from './Account.jsx';
-import { CommunityTabs, SpotTable, SpotChoices, SpotFeedback, BoardTable, NeedAccount, useLoad, useAction, Who, fmtMs, fmtDate } from '../community.jsx';
+import { CommunityTabs, SpotTable, SpotChoices, SpotFeedback, NeedAccount, useLoad, useAction, Who, fmtMs, fmtDate } from '../community.jsx';
 
 const Head = () => (
   <div className="page-head">

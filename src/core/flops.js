@@ -91,7 +91,6 @@ export function flopClasses() {
 
 const type = t => t.paired === 2 ? 'trips' : (t.paired ? 'p-' : 'u-') + t.suits;
 /** Höchste Karte in Gruppen: Ass, König, Dame, Bube/Zehn, Neun/Acht, Sieben und tiefer. */
-const HI_GROUPS = ['A', 'K', 'Q', 'JT', '98', '7-'];
 const hiGroup = hi => hi === 12 ? 'A' : hi === 11 ? 'K' : hi === 10 ? 'Q' : hi >= 8 ? 'JT' : hi >= 6 ? '98' : '7-';
 /** Die großen Typen (ungepaart, drei oder zwei Farben) werden zusätzlich nach der höchsten Karte geteilt,
  * damit z. B. Ass-hohe Flops mit ihrem echten Anteil vertreten sind. */

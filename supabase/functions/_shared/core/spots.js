@@ -147,7 +147,7 @@ function duelSpot(HU, node, rand) {
   const path = pathTo(tree, 'root', node);
   if (!path || !n || n.t) throw new Error('Unbekannte Situation ' + node);
   const pos = n.p, opp = new Array(169).fill(1);
-  const w = CMB.map((cs, h) => cs.length);
+  const w = CMB.map(cs => cs.length);
   for (const [id, k] of path) {
     if (tree[id].p === pos) for (let h = 0; h < 169; h++) w[h] *= strat[id][h][k];
     else for (let o = 0; o < 169; o++) opp[o] *= strat[id][o][k];
