@@ -32,7 +32,7 @@ jobs:
         run: |
           echo "::notice::Kein CLAUDE_CODE_OAUTH_TOKEN gesetzt, Review übersprungen (Issue #9)."
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: env.HAS_SECRET == 'true'
         with:
           fetch-depth: 1
