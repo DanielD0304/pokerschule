@@ -1,5 +1,6 @@
-# Wöchentliche Updates, je Ökosystem in einem PR gebündelt. Gemergt wird nur mit grüner CI (und grünem E2E, sobald
-# es ihn gibt); Updates, die Solver oder Bewertung berühren, brauchen eine Messung (CLAUDE.md, Regel 12).
+# Wöchentliche Updates. Minor- und Patch-Updates kommen je Ökosystem gebündelt in einem PR, jeder Sprung auf eine
+# neue Hauptversion als eigener PR (#61). Gemergt wird nur mit grüner CI (und grünem E2E, sobald es ihn gibt);
+# Updates, die Solver oder Bewertung berühren, brauchen eine Messung (CLAUDE.md, Regel 12).
 version: 2
 updates:
   - package-ecosystem: npm
@@ -8,13 +9,18 @@ updates:
       interval: weekly
     labels: [dependencies]
     groups:
-      npm:
+      npm-minor-patch:
+        update-types: [minor, patch]
         patterns: ["*"]
+        # 0.x-Pakete: ein Sprung von 0.2 auf 0.6 zählt für Dependabot als Minor, kann aber brechen.
+        # PGlite trägt die Datenbanktests (test/database.test.js), deshalb immer einzeln.
+        exclude-patterns: ["@electric-sql/pglite"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
     labels: [dependencies]
     groups:
-      github-actions:
+      github-actions-minor-patch:
+        update-types: [minor, patch]
         patterns: ["*"]
