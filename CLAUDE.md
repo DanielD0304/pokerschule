@@ -70,8 +70,10 @@ Commit-Nachrichten: `add:`, `fix:`, `perf:`, `test:`, `docs:` und ein deutscher 
 11. **Jede Supabase-Tabelle hat Row Level Security, und jede neue Policy bekommt einen Test** (`test/database.test.js`
     in PGlite, sobald möglich zusätzlich pgTAP in `supabase/tests/`): mindestens, dass ein fremder Nutzer die Zeilen
     weder lesen noch ändern kann.
-12. **Dependabot-Updates** werden nur mit grüner CI (und grünem E2E, sobald es ihn gibt) gemergt. Updates, die Solver
-    oder Bewertung berühren (alles, was `solver/`, `src/core/` oder die Daten beeinflusst), brauchen eine Messung.
+12. **Dependabot-Updates** werden nur mit grüner CI (und grünem E2E, sobald es ihn gibt) gemergt. Minor und Patch
+    kommen gebündelt, jede neue Hauptversion (und PGlite) als eigener PR; für einen Major-Sprung, der Codeänderungen
+    braucht, ein Issue anlegen statt den PR zu flicken. Updates, die Solver oder Bewertung berühren (alles, was
+    `solver/`, `src/core/` oder die Daten beeinflusst), brauchen eine Messung.
 
 ## Milestone abschließen
 
