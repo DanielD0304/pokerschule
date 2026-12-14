@@ -9,6 +9,10 @@ updates:
       interval: weekly
     labels: [dependencies]
     groups:
+      # react und react-dom immer zusammen: einzeln lösen sie sich bei npm ci nicht auf (#67, React 19).
+      # Steht vor npm-minor-patch, weil Dependabot ein Update der ersten passenden Gruppe zuordnet.
+      react:
+        patterns: ["react", "react-dom"]
       npm-minor-patch:
         update-types: [minor, patch]
         patterns: ["*"]
