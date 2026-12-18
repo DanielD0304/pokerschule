@@ -18,7 +18,9 @@ npx supabase link --project-ref <projekt-ref>
 npx supabase db push
 ```
 
-Ohne CLI geht es auch: den Inhalt von `supabase/migrations/20261009000000_konten.sql` im Dashboard unter *SQL Editor* ausführen.
+Ohne CLI geht es auch: alle Dateien aus `supabase/migrations/` in der Reihenfolge ihrer Zeitstempel im Dashboard unter *SQL Editor* ausführen (Konten, Online, Community, Turn).
+
+`supabase link`, `start` und `test db` brauchen `supabase/config.toml`; fehlt sie, zuerst `npx supabase init`. Die gesamte Inbetriebnahme als Checkliste: [supabase-inbetriebnahme.md](supabase-inbetriebnahme.md).
 
 Die Sicherheitsregeln testen (lokal, braucht Docker):
 
