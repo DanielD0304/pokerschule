@@ -1,0 +1,61 @@
+name: Edge Functions bereitstellen
+
+# Stellt die Edge Functions `online` und `challenge` im Supabase-Projekt bereit (Issue #74).
+# Die CLI bündelt dabei mit Docker; ohne Docker (`--use-api`) ist `challenge` mit gut 9 MB Solver-Daten
+# zu groß für den Upload (413). Läuft nach jedem Merge auf main, der die Functions ändert, und von Hand.
+# Braucht das Secret SUPABASE_ACCESS_TOKEN (Supabase: Account → Access Tokens); ohne Secret bricht der Job ab.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'supabase/functions/**'
+      - 'supabase/config.jsonc'
+      - '.github/workflows/functions-deploy.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: functions-deploy
+  cancel-in-progress: false
+
+env:
+  # Projekt-Ref von „pokerschule“ (Frankfurt); kein Geheimnis, steht auch in der öffentlichen URL.
+  PROJECT_REF: watyfxoiellcnjlzkjgs
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - name: Kopie von Kernlogik und Solver-Daten ist aktuell
+        run: node scripts/sync-functions.js --check
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.7.0
+      - name: Größe der Function-Daten
+        run: du -sh supabase/functions/_shared/data | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Functions bereitstellen (mit Docker gebündelt)
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          if [ -z "$SUPABASE_ACCESS_TOKEN" ]; then
+            echo "::error::Secret SUPABASE_ACCESS_TOKEN fehlt (Settings → Secrets and variables → Actions)."
+            exit 1
+          fi
+          supabase functions deploy online challenge --remote="$PROJECT_REF" --yes
+      - name: Preflight beider Functions
+        run: |
+          for f in online challenge; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' -X OPTIONS \
+              -H 'Origin: https://pokerschule.vercel.app' -H 'Access-Control-Request-Method: POST' \
+              "https://$PROJECT_REF.supabase.co/functions/v1/$f")
+            echo "$f: $code" | tee -a "$GITHUB_STEP_SUMMARY"
+            [ "$code" = 200 ] || exit 1
+          done

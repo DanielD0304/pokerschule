@@ -27,6 +27,13 @@ Die Tests schlagen fehl, wenn die Kopie veraltet ist. Bereitstellen:
 npx supabase functions deploy online
 ```
 
+Im Normalfall übernimmt das der Workflow `.github/workflows/functions-deploy.yml`: Nach jedem Merge auf `main`, der
+`supabase/functions/` ändert, stellt er `online` und `challenge` bereit (von Hand unter *Actions → Edge Functions
+bereitstellen → Run workflow*). Er prüft vorher die Kopie in `_shared`, bündelt mit Docker und testet danach den
+Preflight beider Functions. Dafür braucht das Repo das Secret `SUPABASE_ACCESS_TOKEN` (Supabase: *Account → Access
+Tokens*; GitHub: *Settings → Secrets and variables → Actions*). Ohne Docker (`--use-api`) ist `challenge` zu groß
+für den Upload (Issue #74).
+
 `SUPABASE_URL` und `SUPABASE_SERVICE_ROLE_KEY` setzt Supabase in Edge Functions automatisch. Optional `ALLOWED_ORIGIN` (z. B. `https://pokerschule.vercel.app`) unter *Edge Functions → Secrets*, sonst erlaubt die Funktion Aufrufe von jeder Herkunft (geschützt ist sie trotzdem durch das Anmelde-Token). Die Region der Function möglichst auf Frankfurt legen, damit eine Aktion unter 300 ms bleibt.
 
 Lokal testen:
