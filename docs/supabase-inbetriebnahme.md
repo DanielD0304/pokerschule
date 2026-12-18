@@ -25,8 +25,9 @@ Functions bekommen den `service_role`-Schlüssel automatisch.
 
 ## 2. Repo vorbereiten (C)
 
-- [ ] `supabase/config.toml` mit `npx supabase init` anlegen. Ohne diese Datei laufen `supabase link`, `start` und
-      `test db` nicht. Darin die Auth-Einstellungen aus Schritt 4 für die lokale Instanz eintragen.
+- [x] `npx supabase init` (CLI 3.7) legt `supabase/config.jsonc` an, in älteren Versionen `config.toml`. Ohne diese
+      Datei laufen `supabase link`, `start` und `test db` nicht. Lokale Site URL `http://localhost:5173`, Redirect
+      `http://localhost:5173/konto`, „Confirm email“ an.
 - [ ] `npx supabase start` und `npx supabase test db` lokal (braucht Docker): pgTAP-Tests in `supabase/tests/database/`
       (Issue #22).
 
@@ -34,7 +35,7 @@ Functions bekommen den `service_role`-Schlüssel automatisch.
 
 - [ ] D: `npx supabase login` im eigenen Terminal (öffnet den Browser, das Token bleibt auf dem Rechner).
 - [ ] C: `npx supabase link --project-ref <ref>` (fragt nach dem Datenbankpasswort, das gibt D selbst ein).
-- [ ] C: `npx supabase db push --dry-run`, die Liste mit D abgleichen, dann `npx supabase db push`. Eingespielt werden in
+- [ ] C: `npx supabase db push --remote --dry-run`, die Liste mit D abgleichen, dann `npx supabase db push --remote`. Ohne `--remote` zielt die CLI ab Version 3 auf die lokale Instanz. Eingespielt werden in
       dieser Reihenfolge:
   1. `20261009000000_konten.sql`: Profile, Fortschritt, Entscheidungen, `delete_account()`
   2. `20261010000000_online.sql`: Online-Spiel, Realtime für `match_seats`
@@ -58,9 +59,10 @@ Functions bekommen den `service_role`-Schlüssel automatisch.
 ## 5. Edge Functions (C)
 
 - [ ] `npm run functions:sync`, danach `npm test` (prüft, dass `_shared` aktuell ist).
-- [ ] `npx supabase functions deploy online` und `npx supabase functions deploy challenge`.
+- [ ] `npx supabase functions deploy online --use-api` und dasselbe für `challenge`. Ohne Docker lädt `--use-api` die
+      Dateien ungepackt hoch; `challenge` scheitert daran am 18.12.2026 mit 413 (Issue #74).
 - [ ] D oder C: Secret `ALLOWED_ORIGIN=https://pokerschule.vercel.app` setzen
-      (`npx supabase secrets set ALLOWED_ORIGIN=...`). Das ist kein Schlüssel, sondern nur die erlaubte Herkunft.
+      (`npx supabase secrets set ALLOWED_ORIGIN=...`, Befehle mit Änderung am Projekt brauchen in der CLI 3 `--yes`). Das ist kein Schlüssel, sondern nur die erlaubte Herkunft.
 
 ## 6. Website (D in Vercel)
 

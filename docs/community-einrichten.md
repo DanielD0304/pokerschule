@@ -16,7 +16,7 @@ Ohne CLI: den Inhalt im *SQL Editor* ausführen. Realtime ist nicht nötig.
 
 ## 2. Edge Function
 
-Die Wochen-Challenge läuft über die Edge Function `supabase/functions/challenge`. Sie nutzt dieselbe Kernlogik wie die Website (`src/core/spots.js`, `src/core/community.js`) und die Solver-Daten für Flop, River und Duell; Kopien liegen in `supabase/functions/_shared` (etwa 3,5 MB). Nach Änderungen an `src/core` oder `public/data`:
+Die Wochen-Challenge läuft über die Edge Function `supabase/functions/challenge`. Sie nutzt dieselbe Kernlogik wie die Website (`src/core/spots.js`, `src/core/community.js`) und die Solver-Daten für Flop, River und Duell; Kopien liegen in `supabase/functions/_shared` (9,7 MB laut `du -sh supabase/functions/_shared/data` am 18.12.2026; zu groß für `functions deploy --use-api`, siehe Issue #74). Nach Änderungen an `src/core` oder `public/data`:
 
 ```bash
 npm run functions:sync

@@ -15,12 +15,12 @@ Die Migration legt die Tabellen `profiles`, `progress` und `decisions` mit Row L
 ```bash
 npx supabase login
 npx supabase link --project-ref <projekt-ref>
-npx supabase db push
+npx supabase db push --remote   # ab CLI 3 nötig, sonst zielt der Befehl auf die lokale Instanz
 ```
 
 Ohne CLI geht es auch: alle Dateien aus `supabase/migrations/` in der Reihenfolge ihrer Zeitstempel im Dashboard unter *SQL Editor* ausführen (Konten, Online, Community, Turn).
 
-`supabase link`, `start` und `test db` brauchen `supabase/config.toml`; fehlt sie, zuerst `npx supabase init`. Die gesamte Inbetriebnahme als Checkliste: [supabase-inbetriebnahme.md](supabase-inbetriebnahme.md).
+`supabase link`, `start` und `test db` brauchen `supabase/config.jsonc` (ältere CLI: `config.toml`); fehlt sie, zuerst `npx supabase init`. Die gesamte Inbetriebnahme als Checkliste: [supabase-inbetriebnahme.md](supabase-inbetriebnahme.md).
 
 Die Sicherheitsregeln testen (lokal, braucht Docker):
 
