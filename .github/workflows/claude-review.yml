@@ -57,7 +57,7 @@ jobs:
             1. Keine Secrets im Repo: keine Supabase-Schlüssel, Tokens, `.env`; nur `.env.example` mit leeren Werten.
             2. Supabase-Migrationen nur additiv und mit Rückweg: neue Datei mit neuem Zeitstempel, bestehende
                Migrationen unverändert, nichts löschen oder umbenennen ohne Begründung im PR. Jede neue Tabelle hat
-               Row Level Security und Tests (`test/database.test.js` oder `supabase/tests/`).
+               Row Level Security, einen Eintrag in der Zugriffsmatrix `test/rls.test.js` und Tests (`test/database.test.js` oder `supabase/tests/`).
             3. Datenschutz nicht schlechter: Datenexport und `delete_account()` erfassen neue Tabellen mit
                Nutzerdaten; öffentliche Profile und Ranglisten zeigen nur nach Opt-in; die App bleibt ohne Konto
                nutzbar; keine Tracker.
