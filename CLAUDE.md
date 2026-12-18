@@ -121,7 +121,7 @@ nicht abfragen. Danach `npm run measure`, `npm run functions:sync` und `npm test
 | Backend | `supabase/migrations/`, `supabase/tests/` (pgTAP), `supabase/functions/` (`online`, `challenge`) |
 | Tests | `test/*.test.js` (node:test), `test/database.test.js` (Migrationen in PGlite), `test/rls.test.js` (Zugriffsmatrix je Tabelle) |
 | Messung | `scripts/measure.js`, `docs/EXPERIMENTS.md`, `docs/experiments/log.csv`, `docs/BASELINE.md` |
-| CI und Review | `.github/workflows/ci.yml` (Jobs `test`, `build`, `lint`), `claude-review.yml`, `claude.yml`, `codeql.yml`; `.github/dependabot.yml` |
+| CI und Review | `.github/workflows/ci.yml` (Jobs `test`, `build`, `lint`), `functions-deploy.yml` (Edge Functions nach Merge auf `main`), `claude-review.yml`, `claude.yml`, `codeql.yml`; `.github/dependabot.yml` |
 | Vorlagen | `.github/ISSUE_TEMPLATE/` (Fehler, Funktion, Experiment), `.github/pull_request_template.md` |
 | Doku | `docs/ROADMAP.md` (Einstieg), `docs/roadmap/` (Feature-Dokumente), `docs/DETAILS.md`, `docs/*-einrichten.md` |
 | Hosting | `vercel.json`, `netlify.toml` |
