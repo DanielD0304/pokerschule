@@ -24,6 +24,8 @@ Befehl: `npm run build && npm run measure`
 
 | Stand | Einstieg JS + CSS, gzip | Anlass |
 |---|---|---|
+| 18.12.2026, Branch `claude/vite-6` | 155,7 KB | Vite 6.4.6, plugin-react 4.7.0 (#60); +1,1 KB, weil das CommonJS-Plugin von Vite 6 React-Module in träge `require`-Hüllen packt |
+| 18.12.2026, Commit `3a04a62` (main) | 154,6 KB | Stand vor #60, nach den Dependabot-Updates (u. a. React 19.3) |
 | 12.12.2026, Branch `claude/react-router` | 131,9 KB | react-router 7.18.7 (#10) |
 | 12.12.2026, Commit `89a9c27` | 126,6 KB | erste Messung |
 
@@ -61,5 +63,7 @@ Befehl: `npm run lint` · Stand: 12.12.2026 · 0 Fehler, 5 Warnungen (`react-hoo
 
 | Stand | `npm audit --omit=dev` | `npm audit` gesamt |
 |---|---|---|
+| 18.12.2026, nach #60 (Vite 6.4.6, semver 6.3.2) | 0 | 0 |
+| 18.12.2026, vor #60 (Vite 5.4.21) | 0 | 3: Vite kritisch (Dev-Server im Netz erlaubt Codeausführung, behoben ab 6.4.6) plus 8 ältere Vite-Meldungen, esbuild mittel, semver mittel |
 | 12.12.2026, nach #10 (react-router 7.18.7, Vite 5.4.21) | 0 | 2: Vite hoch (8 Meldungen, nur Dev-Server, behoben erst ab Vite 6.4.4), esbuild mittel |
 | 12.12.2026, vorher | 3 hoch (`react-router-dom` und Abhängigkeiten) | 5 (1 mittel, 4 hoch) |
