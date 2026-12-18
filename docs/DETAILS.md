@@ -45,7 +45,12 @@ Migrationen in `supabase/migrations/` (Stand 12.12.2026: vier Dateien), alle Tab
 | `20261011000000_community.sql` | `rating_history`, `friendships`, `friend_links`, `groups`, `group_members`, `group_invites`, `group_sets`, `group_set_progress`, `weekly`, `weekly_entries` |
 | `20261012000000_turn.sql` | Turn als bewerteter Modus |
 
-Tests: `test/database.test.js` spielt die Migrationen in PGlite ein (in der CI). Die pgTAP-Tests in
+Tests: `test/database.test.js` spielt die Migrationen in PGlite ein (in der CI) und prüft die Funktionen.
+`test/rls.test.js` hält die Zugriffsmatrix: Für jede Tabelle in `public` versuchen ein fremder angemeldeter Nutzer und
+ein Besucher ohne Konto, fremde Zeilen zu lesen, anzulegen, zu ändern und zu löschen; die Erwartung (abgelehnt,
+ausgeblendet, sichtbar) steht je Tabelle im Test, danach muss die Tabelle unverändert sein. Eine neue Tabelle ohne
+Row Level Security, eine Sicht ohne `security_invoker` oder eine Tabelle ohne Eintrag in der Matrix lässt den Test
+scheitern. Die Nachbildung von Supabase (Rollen, `auth.uid()`) liegt in `test/supabase-pglite.js`. Die pgTAP-Tests in
 `supabase/tests/database/` (`rls.test.sql`, `online.test.sql`) brauchen eine echte Supabase-Instanz und sind noch
 nicht gelaufen (#22).
 
@@ -70,5 +75,5 @@ Annahmeregel: `EXPERIMENTS.md`.
 | Turn-Solver | `solver/turnsolve.js` | `test/turnsolver.test.js` |
 | Solver-Daten | `public/data/` | `test/solver-data.test.js` (Struktur, Grenzen der Lösungsgüte) |
 | Messung | `scripts/measure.js` | `test/measure.test.js` |
-| Datenbank | `supabase/migrations/` | `test/database.test.js`, `supabase/tests/` |
+| Datenbank | `supabase/migrations/` | `test/database.test.js`, `test/rls.test.js`, `supabase/tests/` |
 | Modi, Oberfläche | `src/modes/`, `src/web/` | nicht getestet (#35) |

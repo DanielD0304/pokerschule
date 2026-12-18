@@ -12,7 +12,7 @@ npx supabase db push
 
 Ohne CLI: den Inhalt im *SQL Editor* ausführen. Realtime ist nicht nötig.
 
-**Tests:** `npm test` spielt alle Migrationen in PGlite (Postgres als WebAssembly, ohne Docker) ein und prüft jede Funktion und jedes Zugriffsrecht (`test/database.test.js`). Supabase-Auth ist dort nachgebildet; ein Lauf gegen ein echtes Projekt bleibt vor dem Start sinnvoll.
+**Tests:** `npm test` spielt alle Migrationen in PGlite (Postgres als WebAssembly, ohne Docker) ein und prüft jede Funktion und jedes Zugriffsrecht (`test/database.test.js`, Zugriffsmatrix je Tabelle in `test/rls.test.js`). Supabase-Auth ist dort nachgebildet; ein Lauf gegen ein echtes Projekt bleibt vor dem Start sinnvoll.
 
 ## 2. Edge Function
 

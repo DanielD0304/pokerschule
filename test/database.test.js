@@ -1,30 +1,12 @@
 // Datenbank: Migrationen und Zugriffsrechte für Ranglisten, Freunde, Gruppen und Wochen-Challenge (Roadmap 03).
-// Läuft ohne Docker in PGlite (Postgres als WebAssembly). Supabase-Auth ist nachgebildet: Rollen anon,
-// authenticated und service_role, auth.users und auth.uid() aus den JWT-Claims. Die Tests ersetzen keinen
+// Läuft ohne Docker in PGlite, Supabase-Auth nachgebildet (test/supabase-pglite.js). Die Tests ersetzen keinen
 // Lauf gegen ein echtes Supabase-Projekt (supabase test db), prüfen aber jede Funktion und jedes Recht.
+// Die systematische Prüfung fremder Zugriffe je Tabelle steht in test/rls.test.js.
 import { test } from 'node:test';
-import fs from 'node:fs';
-import { PGlite } from '@electric-sql/pglite';
+import { supabaseDb } from './supabase-pglite.js';
 
-const dir = new URL('../supabase/migrations/', import.meta.url);
-const db = new PGlite();
+const { db, as, q } = await supabaseDb();
 const A = '00000000-0000-0000-0000-00000000000a', B = '00000000-0000-0000-0000-00000000000b', C = '00000000-0000-0000-0000-00000000000c', D = '00000000-0000-0000-0000-00000000000d';
-await db.exec(`
-  create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
-  create schema auth; grant usage on schema auth to anon, authenticated, service_role;
-  create table auth.users (id uuid primary key, email text);
-  create function auth.uid() returns uuid language sql stable as $$ select nullif(nullif(current_setting('request.jwt.claims', true), '')::json ->> 'sub', '')::uuid $$;
-  grant execute on function auth.uid() to anon, authenticated, service_role;
-  grant usage on schema public to anon, authenticated, service_role;
-  alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
-  alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
-`);
-for (const f of fs.readdirSync(dir).sort()) await db.exec(fs.readFileSync(new URL(f, dir), 'utf8'));
-async function as(uid, fn) {
-  await db.exec(`set role ${uid ? 'authenticated' : 'anon'}; select set_config('request.jwt.claims', '${uid ? JSON.stringify({ sub: uid }) : ''}', false);`);
-  try { return await fn(); } finally { await db.exec(`reset role; select set_config('request.jwt.claims', '', false);`); }
-}
-const q = async (sql, p) => (await db.query(sql, p)).rows;
 const t = test;
 const eq = (a, b, m = '') => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${m} erwartet ${JSON.stringify(b)}, bekommen ${JSON.stringify(a)}`); };
 const fails = async (fn, re) => { try { await fn(); } catch (e) { if (re && !re.test(e.message)) throw new Error('falscher Fehler: ' + e.message); return; } throw new Error('kein Fehler'); };

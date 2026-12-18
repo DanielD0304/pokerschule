@@ -68,7 +68,7 @@ Commit-Nachrichten: `add:`, `fix:`, `perf:`, `test:`, `docs:` und ein deutscher 
    (kein Overlay, kein Bildschirm-Auslesen, Hand-Import nur nachträglich).
 10. **Löschen und Überschreiben** (Branches, Daten, Deployments, Supabase-Projekt) nur nach Rückfrage.
 11. **Jede Supabase-Tabelle hat Row Level Security, und jede neue Policy bekommt einen Test** (`test/database.test.js`
-    in PGlite, sobald möglich zusätzlich pgTAP in `supabase/tests/`): mindestens, dass ein fremder Nutzer die Zeilen
+    in PGlite, für jede neue Tabelle ein Eintrag in der Zugriffsmatrix `test/rls.test.js`, sobald möglich zusätzlich pgTAP in `supabase/tests/`): mindestens, dass ein fremder Nutzer die Zeilen
     weder lesen noch ändern kann.
 12. **Dependabot-Updates** werden nur mit grüner CI (und grünem E2E, sobald es ihn gibt) gemergt. Minor und Patch
     kommen gebündelt, jede neue Hauptversion (und PGlite) als eigener PR; für einen Major-Sprung, der Codeänderungen
@@ -119,7 +119,7 @@ nicht abfragen. Danach `npm run measure`, `npm run functions:sync` und `npm test
 | Solver | `solver/` (`precompute.js`, `cfr.js`, `flopsolve.js`, `turnsolve.js`, `riversolve.js`) |
 | Solver-Daten | `public/data/` (pro Modus nachgeladen), Kopie in `supabase/functions/_shared/` |
 | Backend | `supabase/migrations/`, `supabase/tests/` (pgTAP), `supabase/functions/` (`online`, `challenge`) |
-| Tests | `test/*.test.js` (node:test), `test/database.test.js` (Migrationen in PGlite) |
+| Tests | `test/*.test.js` (node:test), `test/database.test.js` (Migrationen in PGlite), `test/rls.test.js` (Zugriffsmatrix je Tabelle) |
 | Messung | `scripts/measure.js`, `docs/EXPERIMENTS.md`, `docs/experiments/log.csv`, `docs/BASELINE.md` |
 | CI und Review | `.github/workflows/ci.yml` (Jobs `test`, `build`, `lint`), `claude-review.yml`, `claude.yml`, `codeql.yml`; `.github/dependabot.yml` |
 | Vorlagen | `.github/ISSUE_TEMPLATE/` (Fehler, Funktion, Experiment), `.github/pull_request_template.md` |
