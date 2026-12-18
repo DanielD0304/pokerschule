@@ -13,7 +13,9 @@ Functions bekommen den `service_role`-Schlüssel automatisch.
 
 - [ ] Supabase-Organisation anlegen, Tarif **Free**. Kein Pro-Plan, solange Free reicht.
 - [ ] Projekt `pokerschule` anlegen, Region **Central EU (Frankfurt)** (`eu-central-1`). Das Datenbankpasswort in
-      den Passwortmanager legen.
+      den Passwortmanager legen. Unter *Data access* „Enable Data API“ und „Grant API access to new tables
+      automatically“ anlassen: Die Migrationen entziehen nur einzelne Rechte und setzen die übrigen
+      Standardrechte voraus. „Enable RLS on new tables automatically“ einschalten.
 - [ ] AVV/DPA abschließen: *Organization → Legal Documents*.
 - [ ] AVV/DPA bei Vercel abschließen.
 - [ ] SMTP-Anbieter wählen und den AVV dort abschließen. Kandidaten mit Sitz oder Rechenzentrum in der EU: Brevo
@@ -43,12 +45,14 @@ Functions bekommen den `service_role`-Schlüssel automatisch.
 
 ## 4. Anmeldung (D im Dashboard)
 
-- [ ] *Authentication → URL Configuration:* Site URL `https://pokerschule.vercel.app`, Redirect URLs
+- [ ] *Authentication → URL Configuration:* Site URL zuerst speichern, danach die Redirect URLs eintragen (beides
+      gleichzeitig zu speichern hat am 18.12.2026 die Redirect URLs verworfen). Site URL `https://pokerschule.vercel.app`, Redirect URLs
       `https://pokerschule.vercel.app/konto` und `http://localhost:5173/konto`. Für Preview-Deploys siehe Issue #51.
-- [ ] *Providers → Email:* an, „Confirm email“ an.
-- [ ] *Email Templates → Magic Link* und *Confirm signup:* Text mit `{{ .Token }}` aus
+- [ ] *Sign In / Providers:* Email an, „Confirm email“ an, anonyme Anmeldung aus (Standard bei neuen Projekten).
+- [ ] *Authentication → Emails → SMTP Settings:* Zugangsdaten des Anbieters aus Schritt 1 eintragen. Erst danach
+      lassen sich die Vorlagen bearbeiten.
+- [ ] *Authentication → Emails → Templates → Magic link or OTP* und *Confirm sign up:* Text mit `{{ .Token }}` aus
       [konten-einrichten.md](konten-einrichten.md#3-anmeldung) übernehmen.
-- [ ] *Project Settings → Authentication → SMTP:* Zugangsdaten des Anbieters aus Schritt 1 eintragen.
 - [ ] Rate Limits unter *Authentication → Rate Limits* an den SMTP-Anbieter anpassen.
 
 ## 5. Edge Functions (C)
