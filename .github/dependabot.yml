@@ -13,6 +13,10 @@ updates:
       # Steht vor npm-minor-patch, weil Dependabot ein Update der ersten passenden Gruppe zuordnet.
       react:
         patterns: ["react", "react-dom"]
+      # vite und @vitejs/plugin-react ebenso: plugin-react 6 verlangt vite 8, plugin-react 4 verträgt vite 8 nicht
+      # (#81, #83, #84).
+      vite:
+        patterns: ["vite", "@vitejs/plugin-react"]
       npm-minor-patch:
         update-types: [minor, patch]
         patterns: ["*"]
