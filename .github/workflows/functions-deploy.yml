@@ -36,7 +36,7 @@ jobs:
           node-version-file: .nvmrc
       - name: Kopie von Kernlogik und Solver-Daten ist aktuell
         run: node scripts/sync-functions.js --check
-      - uses: supabase/setup-cli@v1
+      - uses: supabase/setup-cli@v3
         with:
           version: 3.7.0
       - name: Größe der Function-Daten
