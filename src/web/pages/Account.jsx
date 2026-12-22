@@ -74,9 +74,9 @@ function LinkPrompt({ link }) {
   return (
     <section className="box" style={{ borderColor: 'color-mix(in srgb, var(--accent) 40%, transparent)' }}>
       <h3>Fortschritt mit deinem Konto verbinden?</h3>
-      <p>Du hast in diesem Browser {n(local.decisions, 'Entscheidung', 'Entscheidungen')} und {n(local.mistakes, 'offenen Fehler', 'offene Fehler')}.
+      <p>Du hast in diesem Browser {n(local.decisions, 'Entscheidung', 'Entscheidungen')} und {n(local.mistakes, 'offenen Fehler', 'offene Fehler')}{local.lessons ? `, dazu Fortschritt in ${n(local.lessons, 'Lektion', 'Lektionen')}` : ''}.
         {remote ? ` In deinem Konto sind ${n(remote.decisions, 'Entscheidung', 'Entscheidungen')} und ${n(remote.mistakes, 'offener Fehler', 'offene Fehler')} gespeichert.` : ' Dein Konto ist noch leer.'}</p>
-      <p className="muted">Beim Zusammenführen gewinnt pro Bereich der Stand mit mehr Entscheidungen; Fehlerlisten werden vereinigt. Vorher legen wir in diesem Browser automatisch eine Sicherung an.</p>
+      <p className="muted">Beim Zusammenführen gewinnt pro Bereich der Stand mit mehr Entscheidungen; Fehlerlisten und Lektionen werden vereinigt. Vorher legen wir in diesem Browser automatisch eine Sicherung an.</p>
       <div className="actions" style={{ justifyContent: 'flex-start' }}>
         <button className="btn primary" autoFocus onClick={() => A.connect('merge')}>{remote ? 'Zusammenführen' : 'Verbinden'}</button>
         {remote && <button className="btn" onClick={() => A.connect('remote')}>Nur Stand des Kontos verwenden</button>}

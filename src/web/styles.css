@@ -334,3 +334,38 @@ progress.progress::-moz-progress-bar { background: var(--accent); }
 fieldset.spot-pick { border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px 12px; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px 16px; }
 fieldset.spot-pick legend { font-weight: 600; padding: 0 6px; }
 .field textarea { font: inherit; font-size: 1rem; }
+
+/* ---------- Konzept-Lektionen ---------- */
+.lesson { display: flex; flex-direction: column; gap: 18px; min-width: 0; scroll-margin-top: 72px; }
+.lesson:focus { outline: none; }
+.lesson-text { display: flex; flex-direction: column; gap: 22px; }
+.lesson-text section { display: flex; flex-direction: column; gap: 10px; }
+.lesson ul { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 6px; max-width: 68ch; }
+.lesson-limits { font-size: .9rem; color: var(--muted); }
+.lesson-limits h3 { color: var(--fg); }
+.terms { margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.terms dt { font-weight: 600; }
+.terms dd { margin: 0; color: var(--muted); max-width: 68ch; }
+.lesson-table { border-collapse: collapse; width: 100%; max-width: 560px; font-size: .92rem; font-variant-numeric: tabular-nums; }
+.lesson-table th, .lesson-table td { padding: 7px 6px; border-bottom: 1px solid var(--line); text-align: right; font-weight: 400; }
+.lesson-table thead th { color: var(--muted); font-size: .8rem; font-weight: 600; }
+.lesson-table th:first-child { text-align: left; }
+.lesson-steps, .lesson-views { flex-wrap: wrap; }
+.lesson-views button { white-space: normal; text-align: left; }
+.lesson-example { display: grid; grid-template-columns: minmax(0, 560px) minmax(260px, 1fr); gap: 20px; align-items: start; }
+.lesson-matrix { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.hand-matrix { display: grid; grid-template-columns: repeat(13, minmax(0, 1fr)); gap: 2px; }
+.hand-matrix button { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; min-height: 36px; padding: 0; border: 0; border-radius: 4px; background: var(--surface-2); color: var(--fg); font-family: var(--f-mono); font-size: .68rem; line-height: 1.15; cursor: pointer; touch-action: manipulation; }
+.hand-matrix button small { font-size: .85em; min-height: 1.15em; }
+.hand-matrix button.out { color: var(--muted); background: none; opacity: .7; }
+.hand-matrix button[aria-pressed="true"] { outline: 3px solid var(--fg); outline-offset: -1px; font-weight: 700; position: relative; z-index: 1; }
+.hand-matrix button:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; z-index: 2; }
+.quiz-options { display: flex; flex-direction: column; gap: 8px; }
+.quiz-options .btn { text-align: left; border-radius: 12px; font-weight: 500; }
+.quiz-options .btn[aria-disabled="true"] { cursor: default; transform: none; }
+.quiz-options .btn.right { border-color: var(--good); background: var(--good-bg); }
+.quiz-options .btn.wrong { border-color: var(--bad); background: var(--bad-bg); }
+.lesson a.btn { display: inline-flex; align-items: center; justify-content: center; }
+.lesson a.btn:hover { text-decoration: none; }
+@media (max-width: 900px) { .lesson-example { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 560px) { .lesson-matrix { margin-inline: -8px; } .hand-matrix { gap: 1px; } .hand-matrix button { font-size: .56rem; border-radius: 3px; } }

@@ -1,5 +1,6 @@
 // Versionierter Speicherstand: ein Schlüssel, ein Objekt, Migration der alten v1-Schlüssel, Export und Import.
 import { START_RATING } from './rating.js';
+import { cleanLessons } from './lessonlist.js';
 
 export const VERSION = 2;
 export const KEY = 'pokerschule';
@@ -19,6 +20,7 @@ export function defaults() {
     duel: modeState(), flop: modeState(), turn: modeState(), river: modeState(),
     dash: { spots: {}, days: {} },
     review: { items: [], mastered: 0, seq: 0, today: null },
+    lessons: {}, // je Lektion { read, quiz, best }, siehe lessonlist.js
     ui: { tab: null, ageOk: false },
     // epoch: Zeitpunkt des letzten Zurücksetzens oder Imports; beim Zusammenführen gewinnt der neuere Stand ganz
     sync: { epoch: 0 },
@@ -33,6 +35,7 @@ export function normalize(raw) {
     if (k === 'version') continue;
     const v = raw?.[k];
     if (k === 'match') { out.match = isObj(v) && v.me > 0 && v.bot > 0 ? v : null; continue; }
+    if (k === 'lessons') { out.lessons = cleanLessons(v); continue; }
     if (isObj(v)) out[k] = { ...d[k], ...v };
   }
   out.version = VERSION;

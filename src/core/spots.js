@@ -74,7 +74,7 @@ const pick = (list, rand) => list[Math.min(list.length - 1, Math.floor(rand() * 
 const boardInts = s => Array.from({ length: s.length / 2 }, (_, k) => '23456789TJQKA'.indexOf(s[2 * k]) * 4 + 'shdc'.indexOf(s[2 * k + 1]));
 
 /** Range-Gewichte des Helden am Knoten: Startgewicht mal eigene Strategie auf dem Weg dorthin. */
-function reachWeights(side, nodes, tree, path, pos) {
+export function reachWeights(side, nodes, tree, path, pos) {
   return side.w.map((w0, i) => {
     let w = w0;
     for (const [id, k] of path) if (tree[id].p === pos) w *= nodes[id].s[i * tree[id].a.length + k] / 100;

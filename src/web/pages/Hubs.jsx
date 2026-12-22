@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { useProgress } from '../useProgress.js';
 import { enabled as accountsOn } from '../../modes/account.js';
 import { useAccount } from './Account.jsx';
+import { LESSON_LIST, lessonDone, lessonStatus } from '../../core/lessonlist.js';
 import { IconPlay, IconTarget, IconBook, IconRepeat, IconUsers, IconCalc, IconGrid, IconLayers, IconSpade } from '../icons.jsx';
 
 function Tile({ to, icon: Icon, title, text, meta, disabled }) {
@@ -50,6 +51,7 @@ export function TrainHub() {
 }
 
 export function LearnHub() {
+  const { lessons } = useProgress(), done = LESSON_LIST.filter(l => lessonDone(lessons[l.id])).length;
   return (<>
     <Head title="Lernen" text="Der Weg vom ersten Blatt bis zu soliden Grundlagen. Danach geht es im Training weiter." />
     <div className="grid3">
@@ -57,6 +59,11 @@ export function LearnHub() {
       <Tile to="/lernen/rangfolge" icon={IconLayers} title="2 · Rangfolge der Hände" text="Von Royal Flush bis höchste Karte, mit Beispielen." />
       <Tile to="/lernen/ranges" icon={IconGrid} title="3 · Open-Raise-Ranges" text="Welche Hände du von welcher Position eröffnest." />
       <Tile to="/training/pot-odds" icon={IconCalc} title="4 · Pot Odds" text="Outs zählen und entscheiden, ob sich ein Call lohnt." />
+    </div>
+    <h2>Konzepte</h2>
+    <p className="muted">Fünf Lektionen von 5 bis 8 Minuten: Erklärung, Beispiel zum Antippen, drei Kontrollfragen und zehn passende Spots. Abgeschlossen: {done} von {LESSON_LIST.length}.</p>
+    <div className="grid3">
+      {LESSON_LIST.map(l => <Tile key={l.id} to={`/lernen/lektion/${l.id}`} icon={IconTarget} title={l.title} text={l.text} meta={lessonStatus(lessons[l.id]).map(t => <span className="chip" key={t}>{t}</span>)} />)}
     </div>
   </>);
 }

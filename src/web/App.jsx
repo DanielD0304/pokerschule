@@ -1,4 +1,4 @@
-import { Routes, Route, useNavigate, Link } from 'react-router-dom';
+import { Routes, Route, useNavigate, useParams, Link } from 'react-router-dom';
 import { useEffect, lazy, Suspense } from 'react';
 import Layout from './Layout.jsx';
 import ModeHost from './ModeHost.jsx';
@@ -12,12 +12,14 @@ const Groups = lazy(() => import('./pages/Groups.jsx'));
 const GroupPage = lazy(() => import('./pages/Groups.jsx').then(m => ({ default: m.GroupPage })));
 const SetTrainer = lazy(() => import('./pages/Groups.jsx').then(m => ({ default: m.SetTrainer })));
 const Friends = lazy(() => import('./pages/Friends.jsx'));
+const Lesson = lazy(() => import('./pages/Lesson.jsx'));
 const Lazy = ({ children }) => <Suspense fallback={<div className="loading" role="status">Lade …</div>}>{children}</Suspense>;
 import { Impressum, Datenschutz, Lizenz, Regeln } from './pages/Legal.jsx';
 import Account, { PublicProfile } from './pages/Account.jsx';
 import Online, { MatchPage } from './pages/Online.jsx';
 import { setNavigator } from '../modes/nav.js';
 import { NEEDS } from '../modes/data.js';
+import { isLesson } from '../core/lessonlist.js';
 import * as M from './markup.js';
 import { mountArena } from '../modes/arena.js';
 import { mountDuel } from '../modes/duel.js';
@@ -46,6 +48,12 @@ function NotFound() {
   return <ModePage title="Seite nicht gefunden" intro="Diese Seite gibt es nicht."><p><Link to="/">Zur Startseite</Link></p></ModePage>;
 }
 
+/** key: Beim Wechsel zur nächsten Lektion beginnt die Seite von vorn. */
+function LessonPage() {
+  const { id } = useParams();
+  return isLesson(id) ? <Lazy><Lesson key={id} id={id} /></Lazy> : <NotFound />;
+}
+
 export default function App() {
   const navigate = useNavigate();
   useEffect(() => { setNavigator(p => navigate(p)); }, [navigate]);
@@ -70,6 +78,7 @@ export default function App() {
         <Route path="lernen/grundlagen" element={<Basics />} />
         <Route path="lernen/rangfolge" element={<ModePage back={LERNEN} title="Rangfolge der Hände" intro="Von der stärksten zur schwächsten Hand. Es zählen immer die besten fünf Karten."><ModeHost html={M.RANKING} mount={mountRanking} /></ModePage>} />
         <Route path="lernen/ranges" element={<ModePage back={LERNEN} title="Open-Raise-Ranges" intro="Welche Hände du im 6-max von welcher Position eröffnest."><ModeHost html={M.RANGES} mount={mountRanges} /></ModePage>} />
+        <Route path="lernen/lektion/:id" element={<LessonPage />} />
         <Route path="statistik" element={<Stats />} />
         <Route path="rangliste" element={<Leaderboard />} />
         <Route path="rangliste/woche" element={<Lazy><Weekly /></Lazy>} />

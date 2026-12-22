@@ -1,7 +1,8 @@
 // Zusammenführen zweier Speicherstände (Gerät und Konto). Rein, ohne Netz und DOM.
-// Regeln: Pro Bereich gewinnt der Stand mit mehr Entscheidungen, Fehlerlisten werden vereinigt.
+// Regeln: Pro Bereich gewinnt der Stand mit mehr Entscheidungen, Fehlerlisten und Lektionen werden vereinigt.
 // Hat ein Stand eine neuere Epoche (zurückgesetzt oder importiert), gewinnt er ganz.
 import { normalize } from './storage.js';
+import { mergeLessons } from './lessonlist.js';
 
 const MODES = ['arena', 'duel', 'flop', 'turn', 'river'];
 const MAX_REVIEW = 200;
@@ -10,15 +11,16 @@ const quizN = q => q.show.t + q.pre.t + q.odds.t;
 
 /** Kennzahlen für die Rückfrage beim ersten Verbinden. */
 export function summary(state) {
-  const s = normalize(state);
+  const s = normalize(state), lessons = Object.keys(s.lessons).length;
   return {
     decisions: MODES.reduce((a, k) => a + s[k].accN, 0) + quizN(s.quiz),
     hands: MODES.reduce((a, k) => a + (s[k].hands || 0), 0),
     mistakes: s.review.items.length,
+    ...(lessons ? { lessons } : {}), // begonnene Lektionen, nur wenn es welche gibt
   };
 }
 /** true, wenn ein Stand nichts enthält, was beim Zusammenführen zählt. */
-export const isEmpty = state => { const s = summary(state); return !s.decisions && !s.hands && !s.mistakes; };
+export const isEmpty = state => { const s = summary(state); return !s.decisions && !s.hands && !s.mistakes && !s.lessons; };
 
 const reviewKey = it => `${it.made ?? ''}|${it.spot ?? ''}|${it.orig ?? ''}`;
 function mergeReview(a, b) {
@@ -57,6 +59,7 @@ export function merge(local, remote) {
   out.quiz = quizN(b.quiz) > quizN(a.quiz) ? b.quiz : a.quiz;
   out.dash = mergeDash(a.dash, b.dash);
   out.review = mergeReview(a.review, b.review);
+  out.lessons = mergeLessons(a.lessons, b.lessons);
   out.ui = { ...a.ui, ageOk: a.ui.ageOk || b.ui.ageOk };
   return out;
 }
