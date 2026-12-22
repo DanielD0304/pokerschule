@@ -61,7 +61,7 @@ export default function Stats() {
       <p>{ins.rec.text}</p>
       <div className="actions" style={{ justifyContent: 'flex-start' }}>
         <Link className="btn primary" to={ins.rec.path}>{ins.rec.cta}</Link>
-        {ins.reviewOpen > 0 && <Link className="btn" to="/training/fehler">Fehler wiederholen ({ins.reviewOpen})</Link>}
+        {ins.reviewOpen > 0 && <Link className="btn" to="/training/fehler">{ins.reviewDue ? `Fehler wiederholen (${ins.reviewDue} heute fällig)` : `Fehler-Training (${ins.reviewOpen} offen, heute nichts fällig)`}</Link>}
       </div>
     </div>
 

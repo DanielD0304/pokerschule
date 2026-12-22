@@ -2,13 +2,14 @@
 import { RANKS, SUITS, RNAME, RONE, icard, cint, cid, classOfInts } from '../core/cards.js';
 import { evalCards, toArray, handName } from '../core/evaluator.js';
 import { exactEq } from '../core/equity.js';
+import { postflopWhy } from '../core/why.js';
 import { applyDecision, K_DIFF } from '../core/rating.js';
 import { fR } from '../core/hutree.js';
 import { state, persist, renderHeader } from './store.js';
 import { track, saveMistake } from './progress.js';
 import { flopIndex, flopBoard, loadFlopBoard } from './data.js';
 import { TAGS, pickBoard } from '../core/flops.js';
-import { $, esc, cardsHTML, BACKS, SLOT, nf, sg, pc1, strCards, ratingCard, evCards, logHTML, pushLog, worstOf, decisionBlock, mixText, mixMatrix, modelNote, analysis, pickW, sampleIndex } from './dom.js';
+import { $, esc, cardsHTML, BACKS, SLOT, nf, sg, pc1, strCards, ratingCard, evCards, logHTML, pushLog, worstOf, decisionBlock, whyBlock, mixText, mixMatrix, modelNote, analysis, pickW, sampleIndex } from './dom.js';
 
 export const FNODE = {
   f_root: { pot: 5, face: 'Du handelst zuerst (out of position).', lab: { check: 'Check', donk: 'Bet 1,65 (⅓ Pot)' } },
@@ -165,7 +166,7 @@ function finish() {
   pushLog(fs, { pos: H.pos, lab: strCards(H.board) + ' · ' + strCards(H.me), seq: seqText(), q: worstOf(H.dec.map(d => d.r.q)) });
   persist(); renderTable(true); render();
   const side = H.pos === 'SB' ? H.B.sb : H.B.bb, eqR = side.eq[H.mi] / 1000;
-  const blocks = H.dec.map((d, i) => decisionBlock({ index: i, face: FNODE[d.id].face, r: d.r, labels: d.labels, ev: d.ev, chosen: d.k, mixText: d.mix, chart: chart(d.id, d.path), chartTitle: 'Strategie-Chart deiner Range für diese Situation' })).join('');
+  const blocks = H.dec.map((d, i) => decisionBlock({ index: i, face: FNODE[d.id].face, r: d.r, labels: d.labels, ev: d.ev, chosen: d.k, mixText: d.mix, why: whyBlock(() => postflopWhy({ kind: 'flop', sol: H.B, tree: FT, id: d.id, hero: H.meI, board: H.board.map(cint), k: d.k, ev: d.ev, labels: d.labels })), chart: chart(d.id, d.path), chartTitle: 'Strategie-Chart deiner Range für diese Situation' })).join('');
   analysis('fl-fb', `<p>Auf dem Flop hattest du <b>${pc1(eqR)}</b> Equity gegen die gesamte Range des Bots. EV-Werte gelten für die ganze Hand, inklusive der 2,5 BB, die du preflop investiert hast.</p>${blocks || '<p>In dieser Hand musstest du nichts entscheiden.</p>'}<p style="border-top:1px solid var(--line);padding-top:12px">${out}</p>${modelNote(model(H.B.expl))}`, 'Nächste Hand', newHand);
 }
 

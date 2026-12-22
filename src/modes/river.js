@@ -1,16 +1,17 @@
 // River-Training: exakt gelöste River-Spots.
-import { RANKS, SUITS, icard, cid, classOfInts } from '../core/cards.js';
+import { RANKS, SUITS, icard, cint, cid, classOfInts } from '../core/cards.js';
 import { evalCards, handName, compare } from '../core/evaluator.js';
+import { postflopWhy } from '../core/why.js';
 import { applyDecision, K_DIFF } from '../core/rating.js';
 import { state, persist, renderHeader } from './store.js';
 import { track, saveMistake } from './progress.js';
 import { riverData } from './data.js';
-import { $, esc, cardsHTML, BACKS, nf, n2, sg, pc1, strCards, ratingCard, evCards, logHTML, pushLog, worstOf, decisionBlock, mixText, mixMatrix, modelNote, analysis, pickW, sampleIndex } from './dom.js';
+import { $, esc, cardsHTML, BACKS, nf, n2, sg, pc1, strCards, ratingCard, evCards, logHTML, pushLog, worstOf, decisionBlock, whyBlock, mixText, mixMatrix, modelNote, analysis, pickW, sampleIndex } from './dom.js';
 
 const NAME = { check: 'Check', lead: 'Bet ½', b33: 'Bet ⅓', b75: 'Bet ¾', b150: 'Overbet', fold: 'Fold', call: 'Call', raise: 'Raise' };
 const COL = { check: 'var(--surface-2)', fold: 'var(--surface-2)', call: 'var(--teal)', lead: 'var(--gold)', b33: 'var(--gold)', b75: 'var(--accent)', b150: 'var(--warn)', raise: 'var(--bad)' };
 const FRAC = { b33: '⅓ Pot', b75: '¾ Pot', b150: '1,5× Pot', lead: '½ Pot' };
-const model = expl => `Exakt gelöst für diesen Spielbaum, ausnutzbar um ${nf(expl, 3)} % des Pots. Grenze: Die Ranges stammen aus den vereinfachten früheren Stufen, und die Turn-Linie Check-Check ist vorgegeben.`;
+const model = expl => `Exakt gelöst für diesen Spielbaum, ausnutzbar um ${nf(expl, 3)} % des Pots. Grenze: Die Ranges stammen aus den vereinfachten früheren Stufen, und die Turn-Linie Check-Check ist vorgegeben. Unter „Warum?“ enthält die Range des Bots wie die EV-Rechnung 0,5 % beigemischte seltene Züge je Entscheidung.`;
 let H = null, last = null;
 const R = () => state.river;
 
@@ -115,7 +116,7 @@ function finish() {
   if (H.dec.length) { rs.hist.push(Math.round(rs.rating)); rs.hist = rs.hist.slice(-200); }
   pushLog(rs, { pos: H.pos, lab: strCards(H.board) + ' · ' + strCards(H.me), seq: seqText(), q: worstOf(H.dec.map(d => d.r.q)) });
   persist(); renderTable(true); render();
-  const blocks = H.dec.map((d, i) => decisionBlock({ index: i, face: d.face, r: d.r, labels: d.labels, ev: d.ev, chosen: d.k, mixText: d.mix, chart: chart(d.id, d.path), chartTitle: 'Strategie-Chart deiner Range für diese Situation' })).join('');
+  const blocks = H.dec.map((d, i) => decisionBlock({ index: i, face: d.face, r: d.r, labels: d.labels, ev: d.ev, chosen: d.k, mixText: d.mix, why: whyBlock(() => postflopWhy({ kind: 'river', sol: H.sp, tree: H.T, id: d.id, hero: H.me.map(cint), board: H.board.map(cint), k: d.k, ev: d.ev, labels: d.labels })), chart: chart(d.id, d.path), chartTitle: 'Strategie-Chart deiner Range für diese Situation' })).join('');
   analysis('rv-fb', `<p>Deine Hand schlägt <b>${pc1(H.beat)}</b> der Range, mit der der Bot den River erreicht. EV-Werte gelten für die ganze Hand.</p>${blocks || '<p>In dieser Hand musstest du nichts entscheiden.</p>'}<p style="border-top:1px solid var(--line);padding-top:12px">${out}</p>${modelNote(model(H.sp.expl))}`, 'Nächste Hand', newHand);
 }
 

@@ -2,12 +2,13 @@
 import { deck, cint, cid, idLabel, CMB } from '../core/cards.js';
 import { eval7, best5, handName } from '../core/evaluator.js';
 import { mcEq } from '../core/equity.js';
+import { duelWhy } from '../core/why.js';
 import { applyDecision, K_DIFF } from '../core/rating.js';
 import { fR } from '../core/hutree.js';
 import { state, persist, renderHeader } from './store.js';
 import { track, saveMistake } from './progress.js';
-import { hu } from './data.js';
-import { $, esc, cardsHTML, BACKS, boardHTML, nf, sg, pc1, ratingCard, evCards, logHTML, pushLog, worstOf, decisionBlock, mixText, mixMatrix, modelNote, analysis, sampleIndex } from './dom.js';
+import { hu, tables } from './data.js';
+import { $, esc, cardsHTML, BACKS, boardHTML, nf, sg, pc1, ratingCard, evCards, logHTML, pushLog, worstOf, decisionBlock, whyBlock, mixText, mixMatrix, modelNote, analysis, sampleIndex } from './dom.js';
 
 const NODE = {
   root: { pot: 1.5, face: 'Du bist im Small Blind (Button) und handelst zuerst.', lab: { fold: 'Fold', raise: 'Raise auf 2,5' } },
@@ -98,6 +99,7 @@ function finish() {
   const blocks = H.dec.map((d, i) => decisionBlock({
     index: i, face: d.face, r: d.r, labels: d.labels, ev: d.ev, chosen: d.k, mixText: d.mix,
     extra: d.id === 'root' ? '' : `Der Bot kommt mit etwa <b>${pc1(d.reach)}</b> seiner Hände in diese Situation.`,
+    why: whyBlock(() => duelWhy({ ...tables(), tree, strat: hu().strat, id: d.id, h: d.h, k: d.k, ev: d.ev, labels: d.labels })),
     chart: stratMatrix(d.id, d.h),
   })).join('');
   analysis('du-fb', `${blocks || '<p>In dieser Hand musstest du nichts entscheiden.</p>'}<p style="border-top:1px solid var(--line);padding-top:12px">${out}</p>${modelNote(MODEL)}`, 'Nächste Hand', newHand);

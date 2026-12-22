@@ -1,8 +1,9 @@
 // Fortschritt über alle Modi: Situations-Statistik (Dashboard) und gespeicherte Fehler (Fehler-Training).
 import { state, persist } from './store.js';
 import { GOOD } from '../core/rating.js';
+import { dayOf, newItem, trimItems } from '../core/schedule.js';
 
-export const today = (d = new Date()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+export const today = (d = new Date()) => dayOf(d);
 
 export const SPOTNAME = {
   'arena:SB': ['Arena', 'All-in oder Fold im Small Blind', 'arena'], 'arena:BB': ['Arena', 'Call gegen All-in im Big Blind', 'arena'],
@@ -46,8 +47,7 @@ export function saveMistake(m) {
   if (!['inacc', 'mist', 'blun'].includes(m.q)) return;
   const rv = state.review;
   rv.seq++;
-  rv.items.push({ ...m, id: rv.seq, box: 0, seen: 0, last: 0, made: Date.now() });
-  if (rv.items.length > 200) { rv.items.sort((a, b) => b.box - a.box || a.made - b.made); rv.items.shift(); }
+  rv.items = trimItems([...rv.items, newItem(m, rv.seq, Date.now())]);
   persist();
   mistakeListeners.forEach(fn => fn());
 }
