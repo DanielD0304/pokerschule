@@ -71,7 +71,7 @@ test('Import-Vorschau zeigt schon vor der Bestätigung kein HTML aus der Datei',
   $('bk-area').value = evilFile(); $('bk-load').onclick();
   assert.match($('bk-msg').innerHTML, /Die Datei enthält 0 gespielte Hände/);
   assert.doesNotMatch(html.join('\n'), /<img/);
-  const good = defaults(); good.arena.hands = 2; good.flop.hands = 3;
+  const good = defaults(); good.arena.hands = 2; good.flop.hands = 3; good.lessons = { 'range-vorteil': { read: true } };
   $('bk-area').value = exportState(good); $('bk-load').onclick();
-  assert.match($('bk-msg').innerHTML, /Die Datei enthält 5 gespielte Hände und 0 offene Fehler/);
+  assert.match($('bk-msg').innerHTML, /Die Datei enthält 5 gespielte Hände und 0 offene Fehler, dazu Fortschritt in einer Lektion/);
 });
