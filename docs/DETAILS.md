@@ -95,6 +95,7 @@ Annahmeregel: `EXPERIMENTS.md`.
 | Spots | `src/core/spots.js` | `test/community.test.js` |
 | Speicherstand, Sync | `src/core/storage.js`, `sync.js` | `test/storage.test.js`, `test/sync.test.js` |
 | Wiederholungsplan | `src/core/schedule.js` | `test/schedule.test.js`, `test/sync.test.js` |
+| Fehler-Training, Texte aus dem Speicherstand maskiert (`esc()`) | `src/modes/review.js`, `dom.js` | `test/dom.test.js` |
 | Online, Community | `src/core/online.js`, `community.js` | `test/online.test.js`, `test/community.test.js` |
 | Turn-Solver | `solver/turnsolve.js` | `test/turnsolver.test.js` |
 | Solver-Daten | `public/data/` | `test/solver-data.test.js` (Struktur, Grenzen der Lösungsgüte) |
