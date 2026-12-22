@@ -30,7 +30,10 @@ export function defaults() {
 }
 
 const isObj = v => v !== null && typeof v === 'object' && !Array.isArray(v);
-/** Füllt fehlende Felder aus den Standardwerten auf (eine Ebene tief je Abschnitt). */
+/** Passt ein Wert zur Art des Standardwerts? Ein leeres Feld oder ein Text statt einer Liste brächte die Oberfläche zum Absturz. */
+const fits = (d, v) => d === null || (v !== null && v !== undefined && Array.isArray(d) === Array.isArray(v) && (typeof d === 'object') === (typeof v === 'object'));
+const fill = (d, v) => { const o = { ...d, ...v }; for (const f of Object.keys(d)) if (!fits(d[f], o[f])) o[f] = d[f]; return o; };
+/** Füllt fehlende und beschädigte Felder aus den Standardwerten auf (eine Ebene tief je Abschnitt). */
 export function normalize(raw) {
   const d = defaults(), out = { ...d };
   for (const k of Object.keys(d)) {
@@ -38,7 +41,7 @@ export function normalize(raw) {
     const v = raw?.[k];
     if (k === 'match') { out.match = isObj(v) && v.me > 0 && v.bot > 0 ? v : null; continue; }
     if (k === 'lessons') { out.lessons = cleanLessons(v); continue; }
-    if (isObj(v)) out[k] = { ...d[k], ...v };
+    if (isObj(v)) out[k] = fill(d[k], v);
   }
   // Fälligkeiten nachtragen. Bewusst ohne neue Version: Offene ältere Tabs schreiben weiter Stände ohne due ins Konto.
   const items = Array.isArray(out.review.items) ? out.review.items : [];

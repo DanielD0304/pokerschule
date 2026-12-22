@@ -39,7 +39,7 @@ export default function Home() {
               <b>{m.dec ? Math.round(m.s.rating) : '–'}</b>
             </Link>
           ))}
-          {ins.overall && <p className="muted" style={{ fontSize: '.85rem' }}>Gesamt-Rating <b style={{ color: 'var(--fg)' }}>{ins.overall}</b> · Genauigkeit {ins.accAll.toFixed(1).replace('.', ',')} %</p>}
+          {ins.overall && ins.accAll !== null && <p className="muted" style={{ fontSize: '.85rem' }}>Gesamt-Rating <b style={{ color: 'var(--fg)' }}>{ins.overall}</b> · Genauigkeit {ins.accAll.toFixed(1).replace('.', ',')} %</p>}
         </div>
       </div>
 
