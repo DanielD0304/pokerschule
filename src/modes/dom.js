@@ -35,8 +35,8 @@ export function spark(h) {
   return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true"><polygon points="3,${H} ${l} ${e[0].toFixed(1)},${H}" fill="var(--accent)" fill-opacity=".12"/><polyline points="${l}" fill="none" stroke="var(--accent)" stroke-width="1.6"/><circle cx="${e[0].toFixed(1)}" cy="${e[1].toFixed(1)}" r="2.6" fill="var(--accent)"/></svg>`;
 }
 const accTxt = ms => ms.accN ? (ms.accSum / ms.accN).toFixed(1).replace('.', ',') + ' %' : '–';
-const clsTxt = ms => ['best', 'sharp', 'inacc', 'mist', 'blun'].map(k => `${QUAL[k][0]} ${ms.cls[k] || 0}`).join(' · ');
-const deltaTxt = (d, n, unit) => d === null ? `${n} bewertete Entscheidungen` : (d > 0 ? '+' : d < 0 ? '−' : '±') + Math.abs(d) + ' ' + unit;
+const clsTxt = ms => ['best', 'sharp', 'inacc', 'mist', 'blun'].map(k => `${QUAL[k][0]} ${esc(ms.cls[k] || 0)}`).join(' · ');
+const deltaTxt = (d, n, unit) => d === null ? `${esc(n)} bewertete Entscheidungen` : (d > 0 ? '+' : d < 0 ? '−' : '±') + Math.abs(d) + ' ' + unit;
 const updown = x => x > 0 ? 'up' : x < 0 ? 'down' : '';
 export function ratingCard(ms, last, unit = 'letzte Hand') {
   return `<div class="stat"><span class="k">Rating</span><span class="v">${Math.round(ms.rating)}</span><span class="d ${updown(last)}">${deltaTxt(last, ms.n, unit)}</span>${spark(ms.hist)}</div>
@@ -47,7 +47,7 @@ export function evCards(ms, label, note) {
     <div class="stat"><span class="k">Gewinnrate</span><span class="v">${ms.hands ? sg(ms.ev / ms.hands * 100, 0) : '–'}</span><span class="d">BB pro 100 Hände</span></div>`;
 }
 export function logHTML(log) {
-  return log.length ? log.map(l => `<div class="lr"><span class="m">${l.pos}${l.S ? ' ' + l.S : ''}</span><b>${l.lab}</b><span class="hide-sm muted">${l.seq ?? l.act ?? ''}</span><span>${l.q ? badge(l.q) : '<span class="muted">' + (l.note || '–') + '</span>'}</span></div>`).join('')
+  return log.length ? log.map(l => `<div class="lr"><span class="m">${esc(l.pos)}${l.S ? ' ' + esc(l.S) : ''}</span><b>${esc(l.lab)}</b><span class="hide-sm muted">${esc(l.seq ?? l.act)}</span><span>${l.q ? badge(l.q) : '<span class="muted">' + esc(l.note || '–') + '</span>'}</span></div>`).join('')
     : '<p class="muted">Noch keine Hände gespielt.</p>';
 }
 export function pushLog(ms, entry) { ms.log.unshift(entry); ms.log = ms.log.slice(0, 12); }

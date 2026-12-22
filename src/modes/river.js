@@ -6,7 +6,7 @@ import { applyDecision, K_DIFF } from '../core/rating.js';
 import { state, persist, renderHeader } from './store.js';
 import { track, saveMistake } from './progress.js';
 import { riverData } from './data.js';
-import { $, cardsHTML, BACKS, nf, n2, sg, pc1, strCards, ratingCard, evCards, logHTML, pushLog, worstOf, decisionBlock, whyBlock, mixText, mixMatrix, modelNote, analysis, pickW, sampleIndex } from './dom.js';
+import { $, esc, cardsHTML, BACKS, nf, n2, sg, pc1, strCards, ratingCard, evCards, logHTML, pushLog, worstOf, decisionBlock, whyBlock, mixText, mixMatrix, modelNote, analysis, pickW, sampleIndex } from './dom.js';
 
 const NAME = { check: 'Check', lead: 'Bet ½', b33: 'Bet ⅓', b75: 'Bet ¾', b150: 'Overbet', fold: 'Fold', call: 'Call', raise: 'Raise' };
 const COL = { check: 'var(--surface-2)', fold: 'var(--surface-2)', call: 'var(--teal)', lead: 'var(--gold)', b33: 'var(--gold)', b75: 'var(--accent)', b150: 'var(--warn)', raise: 'var(--bad)' };
@@ -33,7 +33,7 @@ const amountOf = (T, id, a) => { const m = T[id].amt || {}; return a === 'call' 
 
 function render() {
   const rs = R();
-  $('rv-stats').innerHTML = ratingCard(rs, last) + evCards(rs, 'Bilanz', `BB, ${rs.hands} Hände (am River gibt es kein Glück mehr)`);
+  $('rv-stats').innerHTML = ratingCard(rs, last) + evCards(rs, 'Bilanz', `BB, ${esc(rs.hands)} Hände (am River gibt es kein Glück mehr)`);
   $('rv-log').innerHTML = logHTML(rs.log);
   renderHeader();
 }

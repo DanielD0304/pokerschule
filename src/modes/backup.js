@@ -1,7 +1,7 @@
 // Fortschritt als Datei sichern und wiederherstellen; im claude.ai-Artifact ohne Downloads über Text.
 import { exportState, importState, exportFileName } from '../core/storage.js';
 import { state, replaceState } from './store.js';
-import { $ } from './dom.js';
+import { $, esc } from './dom.js';
 
 function message(html, kind = '') { $('bk-msg').innerHTML = `<p class="${kind}">${html}</p>`; }
 
@@ -21,8 +21,8 @@ function showText() { $('bk-text').hidden = false; $('bk-area').value = exportSt
 /** Fragt auf der Seite nach (confirm() ist in Artifacts gesperrt) und ersetzt dann den Stand. */
 function confirmImport(text) {
   let next;
-  try { next = importState(text); } catch (e) { message(e.message, 'bad-text'); return; }
-  const hands = ['arena', 'duel', 'flop', 'turn', 'river'].reduce((s, k) => s + (next[k].hands || 0), 0), open = next.review.items.length, les = Object.keys(next.lessons).length;
+  try { next = importState(text); } catch (e) { message(esc(e.message), 'bad-text'); return; }
+  const hands = ['arena', 'duel', 'flop', 'turn', 'river'].reduce((s, k) => s + (Number(next[k].hands) || 0), 0), open = Number(next.review.items.length) || 0, les = Object.keys(next.lessons).length;
   $('bk-msg').innerHTML = `<p>Die Datei enthält ${hands === 1 ? 'eine gespielte Hand' : hands + ' gespielte Hände'} und ${open === 1 ? 'einen offenen Fehler' : open + ' offene Fehler'}${les ? `, dazu Fortschritt in ${les === 1 ? 'einer Lektion' : les + ' Lektionen'}` : ''}. <b>Dein aktueller Fortschritt in diesem Browser wird dabei ersetzt.</b></p>
     <div class="actions" style="justify-content:flex-start"><button class="btn primary" id="bk-yes">Ersetzen und neu laden</button><button class="btn" id="bk-no">Abbrechen</button></div>`;
   $('bk-yes').onclick = () => { replaceState(next); location.reload(); };
