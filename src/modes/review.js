@@ -9,9 +9,11 @@ import { INTERVALS, answer as schedule, dueItems, laterItems, nextDue, dueText, 
 const STAGES = INTERVALS.length;
 let current = null;
 let early = false;            // „Trotzdem üben“ gewählt
-const practised = new Set();  // in dieser Runde vorzeitig geübt
+const practised = new Set();  // in dieser Runde geübt; kommt vorzeitig zuletzt wieder
 export let filter = 'all';
 export const setFilter = f => { filter = f; };
+/** Neue Runde: Vorzeitiges Üben gilt nur für die Situation, in der es gewählt wurde. */
+const newRound = f => { filter = f; early = false; practised.clear(); };
 const RV = () => state.review;
 const inFilter = () => RV().items.filter(i => filter === 'all' || i.spot === filter);
 
@@ -69,7 +71,7 @@ function renderNothing(now) {
   $('rq-prompt').innerHTML = '';
   const ac = $('rq-actions');
   ac.innerHTML = buttons.map(([a, l, primary]) => `<button class="btn ${primary ? 'primary' : ''}" data-a="${a}">${l}</button>`).join('');
-  const act = { arena: () => go('/spielen/arena'), flop: () => go('/training/flop'), all: () => { filter = 'all'; next(); }, early: () => { early = true; next(); } };
+  const act = { arena: () => go('/spielen/arena'), flop: () => go('/training/flop'), all: () => { newRound('all'); next(); }, early: () => { early = true; next(); } };
   ac.querySelectorAll('button').forEach(b => { b.onclick = act[b.dataset.a]; });
 }
 /** Weiter per Knopf: Der Knopf verschwindet, deshalb wandert der Fokus zur Frage bzw. zur Meldung. */
@@ -84,7 +86,7 @@ function plan(ok, now) {
   const rv = RV(), key = itemKey(current), i = rv.items.findIndex(x => itemKey(x) === key);
   if (i < 0) return 'Diese Situation ist inzwischen nicht mehr offen, zum Beispiel weil du sie auf einem anderen Gerät gemeistert hast.';
   const r = schedule(rv.items[i], ok, now);
-  if (r.early) practised.add(key);
+  practised.add(key);
   if (r.mastered) {
     rv.items.splice(i, 1); rv.mastered++; rv.done = trimDone([...rv.done, { k: key, at: +now }]);
     return '<b>Gemeistert.</b> Auch nach 21 Tagen richtig gelöst: Die Situation verschwindet aus dem Training.';
@@ -114,7 +116,7 @@ function answer(k) {
 }
 
 export function mountReview() {
-  $('rq-filter').onchange = e => { filter = e.target.value; reviewNew(); };
-  current = null; early = false; practised.clear();
+  $('rq-filter').onchange = e => { newRound(e.target.value); reviewNew(); };
+  current = null; newRound(filter);
   reviewNew();
 }

@@ -2,7 +2,7 @@
 // Regeln: Pro Bereich gewinnt der Stand mit mehr Entscheidungen, Fehlerlisten werden vereinigt (ohne gemeisterte).
 // Hat ein Stand eine neuere Epoche (zurückgesetzt oder importiert), gewinnt er ganz.
 import { normalize } from './storage.js';
-import { itemKey, trimItems, trimDone } from './schedule.js';
+import { itemKey, lastSeen, trimItems, trimDone } from './schedule.js';
 
 const MODES = ['arena', 'duel', 'flop', 'turn', 'river'];
 const clone = o => JSON.parse(JSON.stringify(o));
@@ -21,8 +21,8 @@ export function summary(state) {
 export const isEmpty = state => { const s = summary(state); return !s.decisions && !s.hands && !s.mistakes; };
 
 /** Dieselbe Situation auf beiden Geräten: Der zuletzt geübte Stand zählt, sonst ginge ein späteres „falsch“ verloren. */
-const pickItem = (x, y) => {
-  const d = (y.last || 0) - (x.last || 0) || y.box - x.box || (y.due < x.due ? 1 : y.due > x.due ? -1 : 0) || (y.seen || 0) - (x.seen || 0);
+const pickItem = (x, y, now) => {
+  const d = lastSeen(y, now) - lastSeen(x, now) || y.box - x.box || (y.due < x.due ? 1 : y.due > x.due ? -1 : 0) || (y.seen || 0) - (x.seen || 0);
   return d > 0 ? y : x;
 };
 /** Übungen am neueren Tag, am selben Tag die größere Zahl. */
@@ -30,12 +30,12 @@ function mergeToday(a, b) {
   const day = t => String(t?.d ?? t ?? ''), n = t => t?.n || 0;
   return day(b) > day(a) || (day(b) === day(a) && n(b) > n(a)) ? b : a;
 }
-function mergeReview(a, b) {
+function mergeReview(a, b, now) {
   // gemeistert bleibt gemeistert, auch wenn das andere Gerät die Situation noch offen hat
   const done = trimDone([...a.done, ...b.done]), gone = new Set(done.map(d => d.k)), byKey = new Map();
   for (const it of [...a.items, ...b.items]) {
     const k = itemKey(it), old = byKey.get(k);
-    if (!gone.has(k)) byKey.set(k, old ? pickItem(old, it) : it);
+    if (!gone.has(k)) byKey.set(k, old ? pickItem(old, it, now) : it);
   }
   // ids neu vergeben, weil zwei Geräte unabhängig hochgezählt haben
   const items = trimItems([...byKey.values()]).map((it, i) => ({ ...it, id: i + 1 }));
@@ -52,9 +52,9 @@ function mergeDash(a, b) {
 
 /**
  * Führt zwei Stände zusammen. `local` ist der Stand dieses Geräts; bei Gleichstand gewinnt er.
- * Das Ergebnis ist ein neues Objekt; die Eingaben bleiben unverändert.
+ * Das Ergebnis ist ein neues Objekt; die Eingaben bleiben unverändert. now erkennt Zeitpunkte einer falsch gestellten Uhr.
  */
-export function merge(local, remote) {
+export function merge(local, remote, now = Date.now()) {
   const a = normalize(clone(local)), b = normalize(clone(remote));
   if (a.sync.epoch !== b.sync.epoch) return a.sync.epoch > b.sync.epoch ? a : b;
   const out = { ...a };
@@ -63,7 +63,7 @@ export function merge(local, remote) {
   out.match = out.arena === b.arena ? b.match : a.match;
   out.quiz = quizN(b.quiz) > quizN(a.quiz) ? b.quiz : a.quiz;
   out.dash = mergeDash(a.dash, b.dash);
-  out.review = mergeReview(a.review, b.review);
+  out.review = mergeReview(a.review, b.review, now);
   out.ui = { ...a.ui, ageOk: a.ui.ageOk || b.ui.ageOk };
   return out;
 }

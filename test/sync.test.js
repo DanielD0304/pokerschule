@@ -104,6 +104,25 @@ test('Fälligkeiten zweier Geräte: Der zuletzt geübte Stand gewinnt, in beiden
   for (const [x, y] of [[base, { ...base, due: '2026-12-16' }], [{ ...base, due: '2026-12-16' }, base]]) assert.equal(m(x, y).review.items[0].due, '2026-12-16');
 });
 
+test('falsch gestellte Uhr: Ein Zeitpunkt weit in der Zukunft gewinnt nicht dauerhaft', () => {
+  const now = +new Date(2026, 11, 22, 12), base = mistake(+new Date(2026, 11, 1), 'a', 1);
+  const broken = { ...base, last: +new Date(2030, 0, 1) }, fixed = { ...base, box: 0, last: now, due: '2026-12-23' };
+  const m = (x, y) => merge(withReview({ items: [x] }), withReview({ items: [y] }), now).review.items[0];
+  for (const it of [m(broken, fixed), m(fixed, broken)]) { assert.equal(it.last, now); assert.equal(it.due, '2026-12-23'); }
+  // wenige Tage Abweichung bleiben gültig, sonst verlöre ein Gerät mit nachgehender Uhr den neueren Stand
+  const ahead = { ...base, last: +new Date(2026, 11, 24, 12), due: '2026-12-27' };
+  assert.equal(m(fixed, ahead).last, ahead.last); assert.equal(m(ahead, fixed).last, ahead.last);
+});
+
+test('zwei Tabs mit eigenem Stand: Zusammenführen bei bekannter Version verliert nichts', () => {
+  // Tab A hat gemeistert und hochgeladen, Tab B kennt noch den alten Stand und meldet eine neue Entscheidung
+  const open = mistake(100, 'flop:f_ip', 3), fresh = mistake(900, 'duel:root');
+  const account = withReview({ mastered: 1, done: [{ k: itemKey(open), at: 500 }] }), tabB = withReview({ items: [open, fresh] });
+  const next = merge(tabB, account);
+  assert.deepEqual(next.review.items.map(i => i.made), [900]); assert.equal(next.review.mastered, 1);
+  assert.ok(same(merge(next, account), next), 'noch einmal zusammenführen ändert nichts');
+});
+
 test('alter Kontostand ohne due (offener älterer Tab) verliert keine Fehler und keine Termine', () => {
   const day = d => +new Date(2026, 11, d, 12);
   const old = { ...defaults(), review: { items: [mistake(day(1), 'a', 1, { last: day(5) }), mistake(day(2), 'b', 2, { last: day(6) })], mastered: 3, seq: 2, today: null } };

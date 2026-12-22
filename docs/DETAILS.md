@@ -45,12 +45,15 @@ Seit 22.12.2026 (#16). Die Regeln stehen in `src/core/schedule.js`, geprüft mit
   `YYYY-MM-DD` in der Zeitzone des Geräts. Gerechnet wird mit Kalendertagen, damit die Sommerzeit nichts verschiebt.
 - **Alte Stände:** `normalize()` trägt `due` beim Laden, beim Import und beim Zusammenführen nach (aus `last`, sonst
   `made`, plus Abstand der Stufe; ohne brauchbaren Zeitpunkt sofort fällig). Die Version bleibt 2, weil ältere, noch
-  offene Tabs weiter Stände ohne `due` ins Konto schreiben. Passt ein `due` nicht zu `box` und `last`, weil ein solcher
-  Tab geübt hat, wird es neu berechnet.
+  offene Tabs weiter Stände ohne `due` ins Konto schreiben. Weicht ein `due` um mehr als einen Tag von `last` plus
+  Abstand ab, weil ein solcher Tab geübt hat, wird es neu berechnet.
 - **Zusammenführen:** Dieselbe Situation (`made|spot|orig`) auf zwei Geräten: Der zuletzt geübte Stand gewinnt, dann die
-  höhere Stufe, dann der frühere Termin. Gemeisterte Fehler merkt sich `review.done` mit Zeitpunkt, sonst brächte sie
+  höhere Stufe, dann der frühere Termin. Ein `last` mehr als 22 Tage in der Zukunft (falsch gestellte Uhr) zählt dabei
+  nicht. `syncOnce()` führt vor jedem Hochladen zusammen, auch bei bekannter Kontoversion: Zwei Tabs teilen sich diese
+  Version, haben aber je einen eigenen Stand. Gemeisterte Fehler merkt sich `review.done` mit Zeitpunkt, sonst brächte sie
   jede Synchronisierung vom Konto zurück. Gemeistert ist endgültig; ein neuer Fehler im selben Spot ist ein neuer Eintrag.
-- **Grenzen:** 200 offene Fehler (die am weitesten fortgeschrittenen fallen zuerst weg) und 500 gemerkte gemeisterte (die
+- **Grenzen:** 200 offene Fehler (die am weitesten fortgeschrittenen fallen zuerst weg, auch beim
+  Zusammenführen) und 500 gemerkte gemeisterte (die
   zuletzt gemeisterten bleiben). Ein gemeisterter Fehler kann nur zurückkehren, wenn ein Gerät länger als 500 gemeisterte
   Fehler nicht synchronisiert hat. Der Zähler `mastered` ist das Maximum beider Geräte, nicht die Summe.
 

@@ -128,6 +128,8 @@ test('ein älterer Tab ändert Stufe und last ohne due: Der Termin wird neu bere
   const last = +at(2026, 12, 22), made = at(2026, 11, 1);
   assert.equal(migrateItem(mistake(made, 0, { last, due: '2027-01-08' })).due, '2026-12-23', 'dort falsch gelöst');
   assert.equal(migrateItem(mistake(made, 2, { last, due: '2026-12-20' })).due, '2026-12-29', 'dort überfällig richtig gelöst');
+  for (const [box, due] of [[1, '2026-12-25'], [2, '2026-12-29'], [3, '2027-01-12']]) assert.equal(migrateItem(mistake(made, box, { last, due: '2026-12-22' })).due, due, 'dort genau am Fälligkeitstag richtig gelöst');
+  for (const due of ['2026-12-28', '2026-12-29', '2026-12-30']) assert.equal(migrateItem(mistake(made, 2, { last, due })).due, due, 'ein Tag Spielraum für Zeitzonen');
 });
 
 test('Auswahl: älteste Fälligkeit zuerst, danach die nächsten Termine', () => {

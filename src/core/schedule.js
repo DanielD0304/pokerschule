@@ -45,8 +45,8 @@ export function migrateItem(it) {
   let due = isDay(it.due) ? it.due : null;
   if (base === null) due ??= ASAP;
   else {
-    const from = dayOf(base);
-    if (!due || due < from || due > addDays(from, INTERVALS[box] + 1)) due = addDays(from, INTERVALS[box]);
+    const want = addDays(dayOf(base), INTERVALS[box]);
+    if (!due || Math.abs(daysBetween(want, due)) > 1) due = want;
   }
   return { ...it, box, due };
 }
@@ -57,6 +57,8 @@ export const newItem = (m, id, now) => ({ ...m, id, box: 0, seen: 0, last: 0, ma
 const cmp = (a, b) => a < b ? -1 : a > b ? 1 : 0;
 const byMade = (a, b) => (a.made || 0) - (b.made || 0) || cmp(itemKey(a), itemKey(b));
 const byDue = (a, b) => cmp(a.due, b.due) || a.box - b.box || byMade(a, b);
+/** Zeitpunkt des letzten Übens zum Vergleichen; 0, wenn er so weit in der Zukunft liegt, dass nur die Uhr falsch gestellt gewesen sein kann. */
+export const lastSeen = (it, now) => usable(it.last) && dayOf(it.last) <= addDays(dayOf(now), INTERVALS[LAST] + 1) ? it.last : 0;
 /** Fällig heute oder früher. Weiter weg als der längste Abstand kann nur eine falsch gestellte Uhr: dann auch fällig. */
 export const isDue = (it, now) => { const day = dayOf(now); return it.due <= day || it.due > addDays(day, INTERVALS[LAST] + 1); };
 /** Fällige Fehler, älteste Fälligkeit zuerst. */
