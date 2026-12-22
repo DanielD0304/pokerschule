@@ -21,7 +21,7 @@ Die Website ist eine React-App (Vite). Der Fortschritt liegt im Browser; mit ein
 | Konto `/konto` | Anmeldung per E-Mail-Link, Synchronisierung, Profil, Datenexport, Konto löschen |
 | Profil `/spieler/:name` | Öffentliches Profil (nur wenn eingeschaltet) |
 
-Jede Analyse nennt den EV aller Optionen, deinen EV-Verlust, eine Einstufung von „Bester Zug“ bis „Patzer“, den Strategie-Chart und das zugrunde liegende Modell mit seinen Grenzen.
+Jede Analyse nennt den EV aller Optionen, deinen EV-Verlust, eine Einstufung von „Bester Zug“ bis „Patzer“, den Strategie-Chart und das zugrunde liegende Modell mit seinen Grenzen. In Flop, River und Preflop-Duell begründet ein Abschnitt „Warum?“ die Bewertung aus den Solver-Daten: wie deine Hand gegen die Range des Bots steht, was ein Call kostet, wie er auf deine Bets reagiert und welche Hände deine Karten blockieren. Die Regeln dafür stehen in [docs/DETAILS.md](docs/DETAILS.md).
 
 ## Entwicklung
 
@@ -52,6 +52,7 @@ src/core/           reine Logik ohne DOM, vollständig getestet
   sync.js             Zusammenführen zweier Stände (Gerät und Konto)
   online.js           Online-Match: Regeln, Sicht je Platz, glücksbereinigtes Elo, Fair Play
   spots.js            einzelne Entscheidungs-Spots aus den Solver-Daten (Wochen-Challenge, Spot-Sets)
+  why.js              Begründung einer Entscheidung („Warum?“) aus den Solver-Daten
   community.js        Ranglisten-Regeln, Woche/Monat, Challenge-Wertung, Freundesvergleich, Abzeichen
   …                   Karten, Equity, Ranges, Pot Odds, Preflop, Push/Fold, Heads-up-Baum
 public/data/        Solver-Daten, werden erst geladen, wenn ein Modus sie braucht
