@@ -1,6 +1,7 @@
 import { NavLink, Link, Outlet, useLocation } from 'react-router-dom';
 import { useEffect } from 'react';
 import { useProgress } from './useProgress.js';
+import ErrorBoundary from './ErrorBoundary.jsx';
 import { persist } from '../modes/store.js';
 import { insights } from '../modes/insights.js';
 import { enabled as accountsOn } from '../modes/account.js';
@@ -70,7 +71,7 @@ export default function Layout() {
               <button className="btn" onClick={() => { state.ui.ageOk = true; persist(); }}>Verstanden</button>
             </div>
           )}
-          <Outlet />
+          <ErrorBoundary><Outlet /></ErrorBoundary>
           <footer className="foot">
             <p><b>18+</b> · Nur zum Lernen, kein Echtgeld. Glücksspiel kann süchtig machen. Hilfe und Beratung: <a href="https://www.check-dein-spiel.de" rel="noopener noreferrer" target="_blank">check-dein-spiel.de</a> · BZgA-Telefon 0800 1 37 27 00 (kostenlos)</p>
             <p><Link to="/impressum">Impressum</Link> · <Link to="/datenschutz">Datenschutz</Link> · <Link to="/regeln">Nutzungsbedingungen</Link> · <Link to="/lizenz">Lizenz</Link></p>

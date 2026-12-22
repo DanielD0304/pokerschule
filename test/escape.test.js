@@ -56,7 +56,9 @@ test('Verlauf: normale Einträge sehen aus wie bisher', () => {
 for (const [mode, [id, mount]] of Object.entries(MODES)) {
   test(`Import mit eingeschleustem HTML: ${mode} zeigt es als Text`, async () => {
     html = []; els = new Map();
-    replaceState(importState(evilFile()));
+    // normalize() verwirft Texte in Zahlenfeldern schon beim Import. Die Anzeige muss auch ohne diese erste Sicherung dicht sein.
+    const raw = JSON.parse(evilFile()).data;
+    replaceState({ ...importState(evilFile()), [mode]: raw[mode] });
     mount();
     for (let i = 0; i < 200 && /^($|<p role="status">Lade)/.test($(id + '-table').innerHTML); i++) await new Promise(r => setTimeout(r, 10)); // Flop und Turn laden erst ein Board
     assert.ok(state[mode].log.length >= 2); // foldet der Bot sofort, steht schon eine dritte Hand darin

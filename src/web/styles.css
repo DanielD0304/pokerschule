@@ -252,6 +252,10 @@ table.board td.num { font-family: var(--f-mono); text-align: right; }
 .legal { display: flex; flex-direction: column; gap: 10px; max-width: 760px; }
 .legal h2 { margin-top: 14px; }
 mark.ph { background: color-mix(in srgb, var(--gold) 30%, transparent); color: var(--fg); padding: 0 4px; border-radius: 4px; }
+.page-error { display: flex; flex-direction: column; gap: 14px; padding: 24px 0; }
+.shell .page-error { padding: 0; }
+#root > .page-error { max-width: 720px; margin: 0 auto; padding: 48px 20px; }
+.page-error code { overflow-wrap: anywhere; }
 .notice { padding: 14px 16px; border-radius: var(--radius); background: var(--surface-2); color: var(--muted); font-size: .92rem; }
 .loading { display: grid; place-items: center; min-height: 240px; color: var(--muted); }
 .visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

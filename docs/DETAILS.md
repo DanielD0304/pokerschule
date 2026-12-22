@@ -164,6 +164,21 @@ alle River-Spots, fünf Flop-Boards und das Duell mit EV-Tabelle und Einstufung.
 Call-EV weicht am River im Median um 0,08 % des Pots von der Tabelle ab, bei 90 % um höchstens 1,2 %; in 9 Fällen
 zieht der Preis-Satz deshalb keinen Schluss.
 
+## Wenn etwas abstürzt
+
+Ohne Fehlergrenze entfernt React bei jedem Fehler die ganze Oberfläche; im dunklen Design bleibt eine schwarze Seite.
+
+- **Cache-Regel:** Vercel schickt die Kopfzeilen aus `vercel.json` auch mit einem 404. Dateien unter `/assets/` haben deshalb
+  `must-revalidate` statt `immutable`: Wer genau während eines Deploys lud, behielt sonst ein Jahr lang „nicht gefunden“
+  im Browser-Cache und sah eine schwarze Seite (22.12.2026).
+- **Neu laden** holt die fehlende Datei zuerst am Browser-Cache vorbei.
+- **Nachgeladene Datei fehlt** (offener Tab nach einem Deploy): `src/web/ErrorBoundary.jsx` lädt die Seite einmal neu,
+  höchstens einmal je Minute (`src/core/recover.js`), sonst erscheint eine Meldung.
+- **Fehler beim Zeichnen:** Meldung mit „Neu laden“ und „Fortschritt sichern“. Die Grenze liegt um den Seiteninhalt (die
+  Navigation bleibt) und um die ganze App.
+- **App startet gar nicht:** Das Skript in `index.html` lädt einmal neu oder zeigt einen Hinweis.
+- **Beschädigter Speicherstand:** `normalize()` ersetzt leere Felder und solche der falschen Art durch den Standardwert.
+
 ## Dateien
 
 | Bereich | Dateien | Getestet in |
@@ -176,6 +191,7 @@ zieht der Preis-Satz deshalb keinen Schluss.
 | Konzept-Lektionen | `src/core/lessons.js`, `lessonlist.js` | `test/lessons.test.js` |
 | „Warum?“ in der Analyse | `src/core/why.js` (Regeln oben) | `test/why.test.js` |
 | Speicherstand, Sync | `src/core/storage.js`, `sync.js` | `test/storage.test.js`, `test/sync.test.js` |
+| Neuladen nach Fehlern | `src/core/recover.js`, `src/web/ErrorBoundary.jsx`, Startskript in `index.html` | `test/recover.test.js` (nur die Regeln) |
 | Wiederholungsplan | `src/core/schedule.js` | `test/schedule.test.js`, `test/sync.test.js` |
 | Fehler-Training, Texte aus dem Speicherstand maskiert (`esc()`) | `src/modes/review.js`, `dom.js` | `test/dom.test.js` |
 | Online, Community | `src/core/online.js`, `community.js` | `test/online.test.js`, `test/community.test.js` |
