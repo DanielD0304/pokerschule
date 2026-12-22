@@ -168,6 +168,10 @@ zieht der Preis-Satz deshalb keinen Schluss.
 
 Ohne Fehlergrenze entfernt React bei jedem Fehler die ganze Oberfläche; im dunklen Design bleibt eine schwarze Seite.
 
+- **Cache-Regel:** Vercel schickt die Kopfzeilen aus `vercel.json` auch mit einem 404. Dateien unter `/assets/` haben deshalb
+  `must-revalidate` statt `immutable`: Wer genau während eines Deploys lud, behielt sonst ein Jahr lang „nicht gefunden“
+  im Browser-Cache und sah eine schwarze Seite (22.12.2026).
+- **Neu laden** holt die fehlende Datei zuerst am Browser-Cache vorbei.
 - **Nachgeladene Datei fehlt** (offener Tab nach einem Deploy): `src/web/ErrorBoundary.jsx` lädt die Seite einmal neu,
   höchstens einmal je Minute (`src/core/recover.js`), sonst erscheint eine Meldung.
 - **Fehler beim Zeichnen:** Meldung mit „Neu laden“ und „Fortschritt sichern“. Die Grenze liegt um den Seiteninhalt (die
