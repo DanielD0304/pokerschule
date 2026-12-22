@@ -3,6 +3,9 @@ import { RONE, SUITS, SYM, SUIT_NAME, rc, idLabel } from '../core/cards.js';
 import { QUAL } from '../core/rating.js';
 
 export const $ = id => document.getElementById(id);
+const ENT = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+/** Text für innerHTML maskieren. Pflicht für alles aus dem Speicherstand: Der kann aus einer fremden Importdatei stammen. */
+export const esc = x => String(x ?? '').replace(/[&<>"']/g, c => ENT[c]);
 export const nf = (x, d = 2) => Math.abs(x).toFixed(d).replace('.', ',');
 export const sg = (x, d = 2) => (x > 0.004 ? '+' : x < -0.004 ? '−' : '±') + nf(x, d);
 export const pc1 = x => (x * 100).toFixed(1).replace('.', ',') + ' %';

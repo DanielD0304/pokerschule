@@ -8,10 +8,10 @@ Die Website ist eine React-App (Vite). Der Fortschritt liegt im Browser; mit ein
 
 | Seite | Inhalt |
 |---|---|
-| Start `/` | Empfehlung aus deinen Lecks, Ratings, Schnellstart |
+| Start `/` | Empfehlung aus deinen Lecks, heute fällige Fehler, Ratings, Schnellstart |
 | Spielen `/spielen` | Push/Fold-Arena (Match gegen Freizeitspieler- oder Nash-Bot), Preflop-Duell mit 100 BB |
 | Online `/spielen/online` | Heads-up gegen Menschen (Push/Fold, Preflop-Duell), glücksbereinigtes Rating, Einladung per Link, Revanche, Analyse beider Spieler, Match-Verlauf |
-| Training `/training` | Flop (60 Boards nach Typ), Turn (samt River gelöst), River (exakt gelöst), Fehler-Training, Quiz: Wer gewinnt?, Raise oder Fold?, Pot Odds |
+| Training `/training` | Flop (60 Boards nach Typ), Turn (samt River gelöst), River (exakt gelöst), Fehler-Training (eigene Fehler kommen nach 1, 3, 7 und 21 Tagen wieder), Quiz: Wer gewinnt?, Raise oder Fold?, Pot Odds |
 | Lernen `/lernen` | Ablauf einer Hand, Rangfolge, Open-Raise-Ranges |
 | Statistik `/statistik` | Ratings, Genauigkeit, größte Lecks, Aktivität, Sichern/Laden, Zurücksetzen |
 | Rangliste `/rangliste` | Ranglisten je Modus und gesamt, für alle, Freunde oder eine Gruppe; Zuwachs dieser Woche und dieses Monats; Referenzspieler; Abzeichen |
@@ -50,6 +50,7 @@ src/core/           reine Logik ohne DOM, vollständig getestet
   rating.js           Bewertung einer Entscheidung, Elo-Rating
   storage.js          Speicherstand v2, Migration von v1, Export/Import
   sync.js             Zusammenführen zweier Stände (Gerät und Konto)
+  schedule.js         Wiederholungsplan des Fehler-Trainings (Fälligkeiten)
   online.js           Online-Match: Regeln, Sicht je Platz, glücksbereinigtes Elo, Fair Play
   spots.js            einzelne Entscheidungs-Spots aus den Solver-Daten (Wochen-Challenge, Spot-Sets)
   why.js              Begründung einer Entscheidung („Warum?“) aus den Solver-Daten

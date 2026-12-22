@@ -151,7 +151,8 @@ async function syncOnce() {
     const sb = await client();
     for (let attempt = 0; attempt < 4; attempt++) {
       const row = await fetchRow(sb, uid);
-      if (row && (row.version !== m.version || m.dirty)) {
+      // Immer zusammenführen, auch bei bekannter Version: Zwei Tabs teilen sich meta(), haben aber je einen eigenen Stand
+      if (row) {
         const next = merge(state, row.data);
         if (!same(next, state)) { applying = true; replaceState(next, { fresh: false }); applying = false; }
       }
@@ -166,7 +167,7 @@ async function syncOnce() {
         const done = check(await sb.from('progress').update({ data, version: row.version + 1 }).eq('user_id', uid).eq('version', row.version).select('version'));
         if (done.length) { setMeta({ user: uid, version: row.version + 1, dirty: false }); break; }
       }
-      m.version = -1; // Konflikt: neu lesen und zusammenführen
+      // Konflikt: neu lesen und zusammenführen
     }
     await flushOutbox(sb, uid);
     await pushProfileStats(sb, uid);

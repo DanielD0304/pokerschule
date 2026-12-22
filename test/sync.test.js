@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { merge, same, summary, isEmpty, publicStats, nameError, enqueue } from '../src/core/sync.js';
-import { defaults } from '../src/core/storage.js';
+import { defaults, normalize } from '../src/core/storage.js';
+import { answer, itemKey } from '../src/core/schedule.js';
 
 const withMode = (s, k, accN, rating = 1000, n = accN) => { s[k] = { ...s[k], accN, accSum: accN * 90, n, rating, hands: accN }; return s; };
 const mistake = (made, spot, box = 0, extra = {}) => ({ id: 1, spot, made, box, last: 0, seen: 0, orig: 0, q: 'mist', ...extra });
@@ -54,6 +55,90 @@ test('Fehlerliste bleibt auf 200 begrenzt, gemeisterte fallen zuerst weg', () =>
   assert.equal(items.length, 200);
   assert.equal(items.filter(i => i.box === 2).length, 0);
   assert.ok(items.every((it, i) => !i || items[i - 1].made <= it.made), 'nach Entstehung sortiert');
+});
+
+const withReview = review => { const s = defaults(); s.review = { ...s.review, ...review }; return s; };
+/** Lernstand ohne ids (die vergibt merge neu) zum Vergleich beider Richtungen. */
+const plan = s => s.review.items.map(i => [itemKey(i), i.box, i.due, i.last]);
+
+test('Gemeistertes kommt beim Synchronisieren nicht vom Konto zurück', () => {
+  // wie syncOnce(): erst zusammenführen, dann hochladen
+  const open = [mistake(100, 'flop:f_ip', 2), mistake(200, 'duel:root')];
+  let account = withReview({ items: open, mastered: 4 });
+  const device = withReview({ items: [open[1]], mastered: 5, done: [{ k: itemKey(open[0]), at: 900 }] });
+  for (let i = 0; i < 3; i++) {
+    account = merge(device, account);
+    assert.deepEqual(account.review.items.map(x => x.made), [200]); assert.equal(account.review.mastered, 5);
+  }
+  // ein zweites Gerät mit altem Stand verliert den Fehler auch, selbst wenn es ihn später noch einmal geübt hat
+  const second = withReview({ items: [{ ...open[0], last: 5000, box: 0 }, open[1]], mastered: 4 });
+  assert.deepEqual(merge(second, account).review.items.map(x => x.made), [200]);
+  assert.deepEqual(merge(second, account).review.done, account.review.done);
+  // derselbe Spot, später wieder falsch: ein neuer Fehler
+  const again = withReview({ items: [mistake(7000, 'flop:f_ip')] });
+  assert.deepEqual(merge(again, account).review.items.map(x => x.made), [200, 7000]);
+});
+
+test('gemeisterte Fehler beider Geräte werden vereinigt', () => {
+  const a = withReview({ mastered: 1, done: [{ k: '1|a|0', at: 5 }] }), b = withReview({ mastered: 1, done: [{ k: '2|b|0', at: 9 }, { k: '1|a|0', at: 5 }] });
+  const m = merge(a, b);
+  assert.deepEqual(m.review.done, [{ k: '2|b|0', at: 9 }, { k: '1|a|0', at: 5 }]);
+  assert.equal(m.review.mastered, 2, 'mindestens so viele wie bekannte Schlüssel');
+  assert.deepEqual(merge(b, a).review, m.review); assert.ok(same(merge(m, b), m));
+});
+
+test('Fälligkeiten zweier Geräte: Der zuletzt geübte Stand gewinnt, in beiden Richtungen', () => {
+  const day = d => +new Date(2026, 11, d, 12);
+  const base = { ...mistake(day(1), 'flop:f_ip', 2), last: day(10), due: '2026-12-17' };
+  const right = answer(base, true, day(17)).item, wrong = answer(base, false, day(18)).item, early = answer(base, true, day(12)).item;
+  const m = (x, y) => merge(withReview({ items: [x] }), withReview({ items: [y] }));
+  for (const [x, y, box, due] of [[right, wrong, 0, '2026-12-19'], [base, right, 3, '2027-01-07'], [base, early, 2, '2026-12-17'],
+    [early, answer(base, false, day(11)).item, 0, '2026-12-12']]) {
+    assert.deepEqual(plan(m(x, y)), plan(m(y, x)));
+    const [it] = m(x, y).review.items;
+    assert.equal(it.box, box); assert.equal(it.due, due);
+    assert.ok(same(merge(m(x, y), withReview({ items: [y] })), m(x, y)), 'idempotent');
+  }
+  // gleiches last: höhere Stufe, dann früherer Termin
+  assert.equal(m({ ...base, box: 1, due: '2026-12-13' }, base).review.items[0].box, 2);
+  for (const [x, y] of [[base, { ...base, due: '2026-12-16' }], [{ ...base, due: '2026-12-16' }, base]]) assert.equal(m(x, y).review.items[0].due, '2026-12-16');
+});
+
+test('falsch gestellte Uhr: Ein Zeitpunkt weit in der Zukunft gewinnt nicht dauerhaft', () => {
+  const now = +new Date(2026, 11, 22, 12), base = mistake(+new Date(2026, 11, 1), 'a', 1);
+  const broken = { ...base, last: +new Date(2030, 0, 1) }, fixed = { ...base, box: 0, last: now, due: '2026-12-23' };
+  const m = (x, y) => merge(withReview({ items: [x] }), withReview({ items: [y] }), now).review.items[0];
+  for (const it of [m(broken, fixed), m(fixed, broken)]) { assert.equal(it.last, now); assert.equal(it.due, '2026-12-23'); }
+  // wenige Tage Abweichung bleiben gültig, sonst verlöre ein Gerät mit nachgehender Uhr den neueren Stand
+  const ahead = { ...base, last: +new Date(2026, 11, 24, 12), due: '2026-12-27' };
+  assert.equal(m(fixed, ahead).last, ahead.last); assert.equal(m(ahead, fixed).last, ahead.last);
+});
+
+test('zwei Tabs mit eigenem Stand: Zusammenführen bei bekannter Version verliert nichts', () => {
+  // Tab A hat gemeistert und hochgeladen, Tab B kennt noch den alten Stand und meldet eine neue Entscheidung
+  const open = mistake(100, 'flop:f_ip', 3), fresh = mistake(900, 'duel:root');
+  const account = withReview({ mastered: 1, done: [{ k: itemKey(open), at: 500 }] }), tabB = withReview({ items: [open, fresh] });
+  const next = merge(tabB, account);
+  assert.deepEqual(next.review.items.map(i => i.made), [900]); assert.equal(next.review.mastered, 1);
+  assert.ok(same(merge(next, account), next), 'noch einmal zusammenführen ändert nichts');
+});
+
+test('alter Kontostand ohne due (offener älterer Tab) verliert keine Fehler und keine Termine', () => {
+  const day = d => +new Date(2026, 11, d, 12);
+  const old = { ...defaults(), review: { items: [mistake(day(1), 'a', 1, { last: day(5) }), mistake(day(2), 'b', 2, { last: day(6) })], mastered: 3, seq: 2, today: null } };
+  const device = withReview({ items: [{ ...mistake(day(1), 'a', 2, { last: day(8) }), due: '2026-12-15' }, mistake(day(3), 'c')], mastered: 3 });
+  const m = merge(device, old);
+  assert.deepEqual(m.review.items.map(i => [i.spot, i.box, i.due]), [['a', 2, '2026-12-15'], ['b', 2, '2026-12-13'], ['c', 0, '2026-12-04']]);
+  assert.deepEqual(plan(merge(old, device)), plan(m));
+  assert.ok(same(merge(m, old), m)); assert.ok(same(normalize(m), m));
+});
+
+test('Übungen heute: neuerer Tag gewinnt, am selben Tag die größere Zahl', () => {
+  const t = (a, b) => merge(withReview({ today: a }), withReview({ today: b })).review.today;
+  const old = { d: '2026-12-21', n: 9 }, few = { d: '2026-12-22', n: 2 }, many = { d: '2026-12-22', n: 5 };
+  for (const [a, b, want] of [[old, few, few], [few, many, many], [null, few, few], [null, null, null], ['2026-12-01', few, few]]) {
+    assert.deepEqual(t(a, b), want); assert.deepEqual(t(b, a), want);
+  }
 });
 
 test('Statistik je Situation und Tag: höhere Anzahl gewinnt, beide Seiten bleiben erhalten', () => {

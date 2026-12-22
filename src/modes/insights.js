@@ -1,5 +1,6 @@
 // Auswertung über alle Modi: Ratings, Genauigkeit, größte Lecks, Empfehlung. Rein, ohne DOM.
 import { SPOTNAME, today } from './progress.js';
+import { dueItems, nextDue } from '../core/schedule.js';
 
 export const MODES = [
   { k: 'arena', name: 'Push/Fold-Arena', path: '/spielen/arena' },
@@ -21,7 +22,8 @@ export const LEVELS = [
 ];
 export const levelOf = r => [...LEVELS].reverse().find(l => r >= l.rating - 100) || LEVELS[0];
 
-export function insights(state) {
+export function insights(state, now = new Date()) {
+  const reviewDue = dueItems(state.review.items, now).length;
   const quiz = state.quiz, dash = state.dash;
   const played = MODES.map(m => { const s = state[m.k]; return { ...m, s, dec: s.accN, acc: s.accN ? s.accSum / s.accN : null }; });
   const totDec = played.reduce((a, m) => a + m.dec, 0);
@@ -38,7 +40,7 @@ export function insights(state) {
   const days = Object.keys(dash.days);
   // Serie: aufeinanderfolgende Tage mit Training, bis heute oder gestern
   let streak = 0;
-  const d = new Date();
+  const d = new Date(now);
   if (!dash.days[today(d)]?.n) d.setDate(d.getDate() - 1);
   while (dash.days[today(d)]?.n) { streak++; d.setDate(d.getDate() - 1); }
 
@@ -50,7 +52,8 @@ export function insights(state) {
   } else {
     const next = played.find(m => m.dec < 20);
     rec = next ? { kind: 'explore', text: `Du spielst sauber. Sammle als Nächstes Erfahrung im ${next.name}: Dort hast du erst ${next.dec} Entscheidungen.`, path: next.path, cta: 'Weiter' }
-      : { kind: 'keep', text: 'Keine auffälligen Lecks. Halte das Niveau und achte auf knappe Spots.', path: '/training/fehler', cta: 'Fehler wiederholen' };
+      : reviewDue ? { kind: 'keep', text: `Keine auffälligen Lecks. ${reviewDue} Fehler ${reviewDue === 1 ? 'ist' : 'sind'} heute fällig.`, path: '/training/fehler', cta: 'Fehler wiederholen' }
+        : { kind: 'keep', text: 'Keine auffälligen Lecks. Halte das Niveau und achte auf knappe Spots.', path: '/training', cta: 'Zum Training' };
   }
-  return { played, totDec, quizN, quizC, accAll, overall, spots, weak, strong, cls, order, trackedLoss, trackedN, activeDays: days.length, streak, rec, reviewOpen: state.review.items.length };
+  return { played, totDec, quizN, quizC, accAll, overall, spots, weak, strong, cls, order, trackedLoss, trackedN, activeDays: days.length, streak, rec, reviewOpen: state.review.items.length, reviewDue, reviewNext: nextDue(state.review.items, now) };
 }
