@@ -69,14 +69,15 @@ function SignIn({ s }) {
   );
 }
 
+const lessonText = s => s.lessons ? `, dazu Fortschritt in ${n(s.lessons, 'Lektion', 'Lektionen')}` : '';
 function LinkPrompt({ link }) {
   const { local, remote } = link;
   return (
     <section className="box" style={{ borderColor: 'color-mix(in srgb, var(--accent) 40%, transparent)' }}>
       <h3>Fortschritt mit deinem Konto verbinden?</h3>
-      <p>Du hast in diesem Browser {n(local.decisions, 'Entscheidung', 'Entscheidungen')} und {n(local.mistakes, 'offenen Fehler', 'offene Fehler')}.
-        {remote ? ` In deinem Konto sind ${n(remote.decisions, 'Entscheidung', 'Entscheidungen')} und ${n(remote.mistakes, 'offener Fehler', 'offene Fehler')} gespeichert.` : ' Dein Konto ist noch leer.'}</p>
-      <p className="muted">Beim Zusammenführen gewinnt pro Bereich der Stand mit mehr Entscheidungen; Fehlerlisten werden vereinigt. Vorher legen wir in diesem Browser automatisch eine Sicherung an.</p>
+      <p>Du hast in diesem Browser {n(local.decisions, 'Entscheidung', 'Entscheidungen')} und {n(local.mistakes, 'offenen Fehler', 'offene Fehler')}{lessonText(local)}.
+        {remote ? ` In deinem Konto sind ${n(remote.decisions, 'Entscheidung', 'Entscheidungen')} und ${n(remote.mistakes, 'offener Fehler', 'offene Fehler')}${lessonText(remote)} gespeichert.` : ' Dein Konto ist noch leer.'}</p>
+      <p className="muted">Beim Zusammenführen gewinnt pro Bereich der Stand mit mehr Entscheidungen; Fehlerlisten und Lektionen werden vereinigt. Vorher legen wir in diesem Browser automatisch eine Sicherung an.</p>
       <div className="actions" style={{ justifyContent: 'flex-start' }}>
         <button className="btn primary" autoFocus onClick={() => A.connect('merge')}>{remote ? 'Zusammenführen' : 'Verbinden'}</button>
         {remote && <button className="btn" onClick={() => A.connect('remote')}>Nur Stand des Kontos verwenden</button>}
@@ -156,7 +157,7 @@ function Backup() {
   return (
     <section className="box">
       <h3>Sicherung vom Verbinden</h3>
-      <p className="muted">Vor dem ersten Verbinden am {new Date(info.at).toLocaleString('de-DE')} wurde dieser Browser-Stand gesichert: {n(info.decisions, 'Entscheidung', 'Entscheidungen')}, {n(info.mistakes, 'offener Fehler', 'offene Fehler')}.</p>
+      <p className="muted">Vor dem ersten Verbinden am {new Date(info.at).toLocaleString('de-DE')} wurde dieser Browser-Stand gesichert: {n(info.decisions, 'Entscheidung', 'Entscheidungen')}, {n(info.mistakes, 'offener Fehler', 'offene Fehler')}{lessonText(info)}.</p>
       {!confirm ? <div><button className="btn" onClick={() => setConfirm(true)}>Sicherung wiederherstellen …</button></div>
         : <div className="actions" style={{ justifyContent: 'flex-start' }}>
             <button className="btn primary" onClick={() => { A.restoreBackup(); setConfirm(false); setInfo(A.backupInfo()); }}>Ersetzt den aktuellen Stand, auch im Konto</button>

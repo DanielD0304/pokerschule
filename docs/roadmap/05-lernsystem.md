@@ -13,10 +13,12 @@ Fünf kurze Lektionen, jeweils 5–8 Minuten, mit interaktiven Beispielen und di
 | Lektion | Kernidee | Verknüpfte Spots |
 |---|---|---|
 | Range-Vorteil | Wer mehr starke Hände auf einem Board hat, darf öfter setzen | Flop: C-Bet auf A72 gegen 765 |
-| Blocker | Karten in deiner Hand verändern die Hände des Gegners | River: Bluff mit Ass-Blocker |
+| Blocker | Karten in deiner Hand verändern die Hände des Gegners | River: Call gegen ein Overbet und Bluff, je mit und ohne Karte der Flush-Farbe |
 | Polarisierung | Groß setzen mit sehr starken Händen und Bluffs, mittlere Hände checken | River: Overbet oder Check |
 | Mindestverteidigung | Wie oft man gegen eine Einsatzgröße mindestens weitermachen muss | River: Bluff-Catching gegen ⅓ und ¾ Pot |
-| Einsatzgrößen | Klein mit Range-Vorteil, groß mit polarisierter Range | Flop und River im Vergleich |
+| Einsatzgrößen | Gute Hände klein bis mittel, sehr starke und ein Teil der Bluffs groß | River: Größe nach einem Check wählen |
+
+Geändert am 22.12.2026 bei der Umsetzung (#13): Die ersten Ideen „Bluff mit Ass-Blocker“ und „klein mit Range-Vorteil“ lassen sich mit den Solver-Daten nicht belegen. Die Lektionen lehren deshalb, was die Daten zeigen (Tabelle), und die Übung zu Einsatzgrößen nutzt nur den exakt gelösten River.
 
 Aufbau jeder Lektion: kurze Erklärung → interaktives Beispiel (Range-Matrix zum Antippen) → drei Kontrollfragen → „Jetzt üben“ mit 10 passenden Spots. Fortschritt pro Lektion wird gespeichert.
 

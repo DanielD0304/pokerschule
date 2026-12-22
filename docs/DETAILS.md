@@ -77,6 +77,25 @@ scheitern. Die Nachbildung von Supabase (Rollen, `auth.uid()`) liegt in `test/su
 `supabase/tests/database/` (`rls.test.sql`, `online.test.sql`) brauchen eine echte Supabase-Instanz und sind noch
 nicht gelaufen (#22).
 
+## Konzept-Lektionen
+
+`/lernen/lektion/:id` (`src/web/pages/Lesson.jsx`, erst beim Öffnen geladen): Verstehen, Beispiel mit Range-Matrix,
+drei Kontrollfragen, Übung mit genau zehn verschiedenen Spots aus `makeSpot` (`src/core/spots.js`).
+
+- **Inhalt** (`src/core/lessons.js`): Je Lektion berechnet `facts()` die Zahlen aus den Solver-Daten, die Texte setzen
+  sie ein. Hände zählen mit ihrer Reichweite (Startgewicht mal eigene Strategie auf dem Weg), weil Hände, die einen
+  Knoten nie erreichen, in den Daten nur eine Platzhalter-Strategie haben. `test/lessons.test.js` prüft jede
+  qualitative Aussage gegen `public/data`; nach einem neuen Solver-Lauf zeigt ein roter Test, welcher Text nicht mehr stimmt.
+- **Daten:** Range-Vorteil lädt die Flops A♠7♦2♣ und 7♥6♥5♣, Einsatzgrößen den Flop A♠7♦2♣ und `river-data.json`, die
+  übrigen nur `river-data.json`. Aussagen zu Einsatzgrößen stammen vom River, weil das Flop-Modell Turn und River nicht ausspielt.
+- **Übung:** Filter nach Situation, Board und Hand (Equity, Paar, Karten der Flush-Farbe). Zwischen Check oder Fold und
+  der besten anderen Option liegen mindestens 0,15 BB. Beim Range-Vorteil sind beide Flop-Größen zu einer Option „C-Bet“
+  zusammengefasst (EV der besseren Größe); bei Call oder Fold bleiben Hände weg, für die nur ein Raise richtig wäre. Antworten zählen für die Statistik, nicht für das Rating.
+- **Fortschritt** (`src/core/lessonlist.js`): Abschnitt `lessons` im Speicherstand, je Lektion `read`, `quiz` (alle drei
+  Fragen richtig) und `best` (beste Übung, 0 bis 10). Abgeschlossen heißt: `quiz` und mindestens eine beendete Übung.
+  Der Abschnitt ist additiv, die Schema-Version bleibt 2: `normalize()` ergänzt ihn bei alten Ständen. Beim
+  Zusammenführen zählt je Feld der weitere Fortschritt.
+
 ## Messung
 
 `scripts/measure.js` liest `expl` aus `flop/index.json`, `turn/index.json` und `river-data.json` und rechnet
@@ -154,6 +173,7 @@ zieht der Preis-Satz deshalb keinen Schluss.
 | Preflop, Push/Fold, HU-Baum | `src/core/preflop.js`, `pushfold.js`, `hutree.js`, `ranges.js`, `potodds.js` | `test/misc.test.js`, `test/solver-data.test.js` |
 | Flop-Auswahl | `src/core/flops.js` | `test/flops.test.js` |
 | Spots | `src/core/spots.js` | `test/community.test.js` |
+| Konzept-Lektionen | `src/core/lessons.js`, `lessonlist.js` | `test/lessons.test.js` |
 | „Warum?“ in der Analyse | `src/core/why.js` (Regeln oben) | `test/why.test.js` |
 | Speicherstand, Sync | `src/core/storage.js`, `sync.js` | `test/storage.test.js`, `test/sync.test.js` |
 | Wiederholungsplan | `src/core/schedule.js` | `test/schedule.test.js`, `test/sync.test.js` |

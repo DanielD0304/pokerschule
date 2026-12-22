@@ -1,5 +1,6 @@
 // Versionierter Speicherstand: ein Schlüssel, ein Objekt, Migration der alten v1-Schlüssel, Export und Import.
 import { START_RATING } from './rating.js';
+import { cleanLessons } from './lessonlist.js';
 import { migrateItem, trimDone } from './schedule.js';
 
 export const VERSION = 2;
@@ -21,6 +22,7 @@ export function defaults() {
     dash: { spots: {}, days: {} },
     // done: Schlüssel gemeisterter Fehler, damit sie beim Zusammenführen nicht zurückkommen (schedule.js)
     review: { items: [], mastered: 0, seq: 0, today: null, done: [] },
+    lessons: {}, // je Lektion { read, quiz, best }, siehe lessonlist.js
     ui: { tab: null, ageOk: false },
     // epoch: Zeitpunkt des letzten Zurücksetzens oder Imports; beim Zusammenführen gewinnt der neuere Stand ganz
     sync: { epoch: 0 },
@@ -35,6 +37,7 @@ export function normalize(raw) {
     if (k === 'version') continue;
     const v = raw?.[k];
     if (k === 'match') { out.match = isObj(v) && v.me > 0 && v.bot > 0 ? v : null; continue; }
+    if (k === 'lessons') { out.lessons = cleanLessons(v); continue; }
     if (isObj(v)) out[k] = { ...d[k], ...v };
   }
   // Fälligkeiten nachtragen. Bewusst ohne neue Version: Offene ältere Tabs schreiben weiter Stände ohne due ins Konto.
