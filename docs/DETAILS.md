@@ -34,6 +34,26 @@ solver/*.js ──(npm run solve:*)──> public/data/*.json ──(fetch bei B
    `challenge` (Wochen-Challenge) nutzen dieselbe Kernlogik und dieselben Daten, kopiert per
    `npm run functions:sync`. `test/` prüft, dass die Kopie aktuell ist.
 
+## Fehler-Training: Wiederholungsplan
+
+Seit 22.12.2026 (#16). Die Regeln stehen in `src/core/schedule.js`, geprüft mit `node --test test/schedule.test.js`.
+
+- **Plan:** Vier Stufen mit 1, 3, 7 und 21 Tagen Abstand. Ein neuer Fehler ist morgen fällig. Fällig und richtig: nächste
+  Stufe; nach den 21 Tagen richtig: gemeistert. Falsch: Stufe 1, morgen fällig. Vorzeitig („Trotzdem üben“) ändert eine
+  richtige Antwort weder Stufe noch Termin noch `last`, eine falsche setzt zurück.
+- **Speicherstand:** Je Eintrag in `review.items` die Stufe `box` (0 bis 3) und `due`, ein lokaler Kalendertag
+  `YYYY-MM-DD` in der Zeitzone des Geräts. Gerechnet wird mit Kalendertagen, damit die Sommerzeit nichts verschiebt.
+- **Alte Stände:** `normalize()` trägt `due` beim Laden, beim Import und beim Zusammenführen nach (aus `last`, sonst
+  `made`, plus Abstand der Stufe; ohne brauchbaren Zeitpunkt sofort fällig). Die Version bleibt 2, weil ältere, noch
+  offene Tabs weiter Stände ohne `due` ins Konto schreiben. Passt ein `due` nicht zu `box` und `last`, weil ein solcher
+  Tab geübt hat, wird es neu berechnet.
+- **Zusammenführen:** Dieselbe Situation (`made|spot|orig`) auf zwei Geräten: Der zuletzt geübte Stand gewinnt, dann die
+  höhere Stufe, dann der frühere Termin. Gemeisterte Fehler merkt sich `review.done` mit Zeitpunkt, sonst brächte sie
+  jede Synchronisierung vom Konto zurück. Gemeistert ist endgültig; ein neuer Fehler im selben Spot ist ein neuer Eintrag.
+- **Grenzen:** 200 offene Fehler (die am weitesten fortgeschrittenen fallen zuerst weg) und 500 gemerkte gemeisterte (die
+  zuletzt gemeisterten bleiben). Ein gemeisterter Fehler kann nur zurückkehren, wenn ein Gerät länger als 500 gemeisterte
+  Fehler nicht synchronisiert hat. Der Zähler `mastered` ist das Maximum beider Geräte, nicht die Summe.
+
 ## Datenbank
 
 Migrationen in `supabase/migrations/` (Stand 12.12.2026: vier Dateien), alle Tabellen mit Row Level Security.
@@ -71,6 +91,7 @@ Annahmeregel: `EXPERIMENTS.md`.
 | Flop-Auswahl | `src/core/flops.js` | `test/flops.test.js` |
 | Spots | `src/core/spots.js` | `test/community.test.js` |
 | Speicherstand, Sync | `src/core/storage.js`, `sync.js` | `test/storage.test.js`, `test/sync.test.js` |
+| Wiederholungsplan | `src/core/schedule.js` | `test/schedule.test.js`, `test/sync.test.js` |
 | Online, Community | `src/core/online.js`, `community.js` | `test/online.test.js`, `test/community.test.js` |
 | Turn-Solver | `solver/turnsolve.js` | `test/turnsolver.test.js` |
 | Solver-Daten | `public/data/` | `test/solver-data.test.js` (Struktur, Grenzen der Lösungsgüte) |

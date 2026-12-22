@@ -1,10 +1,10 @@
 // Zusammenführen zweier Speicherstände (Gerät und Konto). Rein, ohne Netz und DOM.
-// Regeln: Pro Bereich gewinnt der Stand mit mehr Entscheidungen, Fehlerlisten werden vereinigt.
+// Regeln: Pro Bereich gewinnt der Stand mit mehr Entscheidungen, Fehlerlisten werden vereinigt (ohne gemeisterte).
 // Hat ein Stand eine neuere Epoche (zurückgesetzt oder importiert), gewinnt er ganz.
 import { normalize } from './storage.js';
+import { itemKey, trimItems, trimDone } from './schedule.js';
 
 const MODES = ['arena', 'duel', 'flop', 'turn', 'river'];
-const MAX_REVIEW = 200;
 const clone = o => JSON.parse(JSON.stringify(o));
 const quizN = q => q.show.t + q.pre.t + q.odds.t;
 
@@ -20,19 +20,26 @@ export function summary(state) {
 /** true, wenn ein Stand nichts enthält, was beim Zusammenführen zählt. */
 export const isEmpty = state => { const s = summary(state); return !s.decisions && !s.hands && !s.mistakes; };
 
-const reviewKey = it => `${it.made ?? ''}|${it.spot ?? ''}|${it.orig ?? ''}`;
+/** Dieselbe Situation auf beiden Geräten: Der zuletzt geübte Stand zählt, sonst ginge ein späteres „falsch“ verloren. */
+const pickItem = (x, y) => {
+  const d = (y.last || 0) - (x.last || 0) || y.box - x.box || (y.due < x.due ? 1 : y.due > x.due ? -1 : 0) || (y.seen || 0) - (x.seen || 0);
+  return d > 0 ? y : x;
+};
+/** Übungen am neueren Tag, am selben Tag die größere Zahl. */
+function mergeToday(a, b) {
+  const day = t => String(t?.d ?? t ?? ''), n = t => t?.n || 0;
+  return day(b) > day(a) || (day(b) === day(a) && n(b) > n(a)) ? b : a;
+}
 function mergeReview(a, b) {
-  const byKey = new Map();
+  // gemeistert bleibt gemeistert, auch wenn das andere Gerät die Situation noch offen hat
+  const done = trimDone([...a.done, ...b.done]), gone = new Set(done.map(d => d.k)), byKey = new Map();
   for (const it of [...a.items, ...b.items]) {
-    const k = reviewKey(it), old = byKey.get(k);
-    // dieselbe Situation auf beiden Geräten: der weiter fortgeschrittene Lernstand zählt
-    if (!old || (it.box || 0) > (old.box || 0) || ((it.box || 0) === (old.box || 0) && (it.last || 0) > (old.last || 0))) byKey.set(k, it);
+    const k = itemKey(it), old = byKey.get(k);
+    if (!gone.has(k)) byKey.set(k, old ? pickItem(old, it) : it);
   }
-  let items = [...byKey.values()].sort((x, y) => (x.made || 0) - (y.made || 0));
-  if (items.length > MAX_REVIEW) items = [...items].sort((x, y) => y.box - x.box || x.made - y.made).slice(items.length - MAX_REVIEW).sort((x, y) => x.made - y.made);
   // ids neu vergeben, weil zwei Geräte unabhängig hochgezählt haben
-  items = items.map((it, i) => ({ ...it, id: i + 1 }));
-  return { ...a, items, mastered: Math.max(a.mastered, b.mastered), seq: items.length, today: a.today ?? b.today };
+  const items = trimItems([...byKey.values()]).map((it, i) => ({ ...it, id: i + 1 }));
+  return { ...a, items, mastered: Math.max(a.mastered, b.mastered, done.length), seq: items.length, today: mergeToday(a.today, b.today), done };
 }
 
 function mergeDash(a, b) {

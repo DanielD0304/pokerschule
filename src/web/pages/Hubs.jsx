@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useProgress } from '../useProgress.js';
+import { dueItems } from '../../core/schedule.js';
 import { enabled as accountsOn } from '../../modes/account.js';
 import { useAccount } from './Account.jsx';
 import { IconPlay, IconTarget, IconBook, IconRepeat, IconUsers, IconCalc, IconGrid, IconLayers, IconSpade } from '../icons.jsx';
@@ -30,7 +31,7 @@ export function PlayHub() {
 }
 
 export function TrainHub() {
-  const s = useProgress();
+  const s = useProgress(), due = dueItems(s.review.items, new Date()).length;
   return (<>
     <Head title="Training" text="Einzelne Situationen gezielt üben, vom Grundlagen-Quiz bis zum exakt gelösten River." />
     <h2>Solver-Training</h2>
@@ -38,7 +39,7 @@ export function TrainHub() {
       <Tile to="/training/flop" icon={IconTarget} title="Flop" text="C-Bet, Check-Raise, Verteidigen: 60 Boards nach Typ, gelöst auf Kombo-Ebene." meta={chip(`Rating ${Math.round(s.flop.rating)}`)} />
       <Tile to="/training/turn" icon={IconTarget} title="Turn" text="Zweite Barrel, Check-Back, Verteidigen. Gelöst samt River auf allen Karten." meta={chip(`Rating ${Math.round(s.turn.rating)}`)} />
       <Tile to="/training/river" icon={IconTarget} title="River" text="Value-Bet, Bluff, Bluff-Catcher, Overbets. Exakt gelöst." meta={chip(`Rating ${Math.round(s.river.rating)}`)} />
-      <Tile to="/training/fehler" icon={IconRepeat} title="Fehler-Training" text="Deine eigenen Fehler, bis du sie dreimal in Folge richtig löst." meta={chip(`${s.review.items.length} offen`)} />
+      <Tile to="/training/fehler" icon={IconRepeat} title="Fehler-Training" text="Deine eigenen Fehler, wiederholt nach 1, 3, 7 und 21 Tagen, bis sie sitzen." meta={<>{due > 0 && chip(`${due} heute fällig`)}{chip(`${s.review.items.length} offen`)}</>} />
     </div>
     <h2>Grundlagen-Quiz</h2>
     <div className="grid3">

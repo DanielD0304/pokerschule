@@ -67,3 +67,25 @@ test('Import lehnt fremde oder kaputte Dateien ab', () => {
   assert.throws(() => importState(JSON.stringify({ app: 'pokerschule', version: 2, data: 5 })), /keine Fortschrittsdatei/);
   assert.throws(() => importState(JSON.stringify({ app: 'pokerschule', version: 1, data: { version: 1 } })), /Keine Migration/);
 });
+
+test('alte Stände ohne Fälligkeit: Laden und Import tragen sie nach, kein Fehler geht verloren', () => {
+  const day = d => +new Date(2026, 11, d, 12);
+  const items = [
+    { id: 1, spot: 'flop:f_ip', orig: 0, made: day(1), last: 0, seen: 0, box: 0, labels: ['Check', 'Bet'] },
+    { id: 2, spot: 'flop:f_ip', orig: 1, made: day(1), last: day(4), seen: 1, box: 1 },
+    { id: 3, spot: 'river:r_ip', orig: 1, made: day(2), last: day(9), seen: 2, box: 2 },
+    { id: 4, spot: 'duel:root' },
+  ];
+  const old = { ...defaults(), review: { items, mastered: 6, seq: 4, today: { d: '2026-12-09', n: 2 } } };
+  const s = load(memStorage({ [KEY]: JSON.stringify(old) }));
+  assert.equal(s.version, 2, 'keine neue Version: ältere offene Tabs müssen den Stand weiter lesen können');
+  assert.deepEqual(s.review.items.map(i => [i.id, i.box, i.due]), [[1, 0, '2026-12-02'], [2, 1, '2026-12-07'], [3, 2, '2026-12-16'], [4, 0, '1970-01-01']]);
+  assert.deepEqual(s.review.items[0].labels, ['Check', 'Bet'], 'übrige Felder bleiben');
+  assert.equal(s.review.mastered, 6); assert.deepEqual(s.review.done, []);
+  assert.deepEqual(normalize(s), s, 'idempotent');
+  assert.deepEqual(importState(exportState(old)), s);
+  // v1-Schlüssel direkt
+  const v1 = load(memStorage({ [V1_KEYS.review]: JSON.stringify({ items, mastered: 6, seq: 4 }) }));
+  assert.deepEqual(v1.review.items, s.review.items);
+  assert.deepEqual(normalize({ review: { items: 'kaputt', done: 5 } }).review, defaults().review);
+});
