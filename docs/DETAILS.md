@@ -73,7 +73,7 @@ Rechnung, steht dort ein kurzer Hinweis, die übrige Analyse bleibt.
 | Größe | Rechnung |
 |---|---|
 | Range des Bots | Startgewicht mal seine Strategie an den Knoten auf dem gespielten Weg, an denen er handelt; Kombos mit deinen Karten zählen nicht. Duell: 169 Klassen, gewichtet mit den im Schnitt möglichen Kombos (`CPT`). |
-| River: seltene Züge | Der Solver wertet die River-EVs mit Zittern aus (`EPS_EV` = 0,005). Die Range rechnet dasselbe Zittern mit, sonst passten Preis und EV-Tabelle nicht zusammen. Ab 10 % Anteil steht das im Text. |
+| River: seltene Züge | Der Solver wertet die River-EVs mit Zittern aus (`EPS_EV` = 0,005). Die Range rechnet dasselbe Zittern mit, sonst passten Preis und EV-Tabelle nicht zusammen. Die Modell-Zeile nennt das immer, ab 10 % Anteil zusätzlich der Text. |
 | Leere Range | Kommt der Bot nach den gerundeten Strategien (ohne Zittern) mit keiner möglichen Hand an den Knoten, sagt der Text das und zeigt keine Verteilung. |
 | Equity | River: gewonnen 1, Split ½, verloren 0. Flop: exakt über alle 990 Turn-/River-Karten je Kombo. Duell: Klassen-Equity `EQ`. |
 | Verteilung | River: schlägst du / Split Pot / schlagen dich. Flop und Duell: Anteil der Range je Equity-Band (0–20, 20–40, 40–60, 60–80, 80–100 %; die untere Grenze gehört dazu). |
@@ -90,7 +90,7 @@ einer Nachkommastelle „unter 0,1 %“ und „über 99,9 %“). Die Strategien 
 | Satz | Bedingung |
 |---|---|
 | Equity im Schnitt | Flop und Duell ohne Preis-Satz; am Flop nicht vor der ersten Aktion des Bots (dann steht die Zahl am Anfang der Analyse) |
-| Call bringt mehr / weniger als Fold | EV-Tabelle und eigene Rechnung sehen denselben Sieger, beide mit mindestens 0,03 BB Abstand |
+| Call bringt mehr / weniger als Fold | EV-Tabelle und eigene Rechnung sehen denselben Sieger, beide mit mindestens 0,03 BB Abstand; liegt die eigene Rechnung darunter, muss sie die Tabelle auf 0,01 BB treffen |
 | Call und Fold praktisch gleich gut | Tabelle unter 0,03 BB, eigene Rechnung unter 0,1 BB Abstand |
 | „es gilt die Tabelle“ | sonst (gerundete Strategien bei dünnen Ranges); dann kein Schluss aus dem Preis |
 | Reaktion | Nach deinem Zug entscheidet der Bot, und der Zug ist weder Check noch Call noch Fold |
@@ -109,17 +109,17 @@ Option zu deiner Wahl, bei richtiger Wahl der zur nächstbesten. Es gilt die ers
 | `passiv` | Check/Call gegen Bet/Raise | diese Equity unter 50 % und mindestens 2 Punkte unter der gegen alle Hände | beide Equity-Werte |
 | `schwach` | Check/Call gegen Bet/Raise | diese Equity unter 50 % | Folds und diese Equity |
 | `probe` | Check gegen Bet | Bot setzt nach dem Check mit mindestens 25 % und öfter, als er auf die Bet foldet | beide Häufigkeiten |
-| `groesse` | Bet gegen andere Größe | auf beide Größen macht der Bot mit Händen weiter | Folds und Equity je Größe |
-| `value` | Bet/Raise gegen Check/Call/Fold | Equity gegen weitermachende Hände mindestens 50 % | diese Equity; am River „Value-Bet“ |
+| `groesse` | Bet gegen andere Größe | auf beide Größen macht der Bot mit Händen weiter, und bei der besseren foldet er mindestens 0,5 Punkte mehr oder deine Equity gegen den Rest ist mindestens 0,5 Punkte höher; sonst Regel `ev` | Folds und Equity je Größe |
+| `value` | Bet/Raise gegen Check/Call/Fold | Equity gegen weitermachende Hände mindestens 50 % | diese Equity; am River „Value-Bet“ ab 52 %, wenn weniger als die Hälfte davon Split Pots sind |
 | `folds` | Bet/Raise gegen Check/Call/Fold | darunter, und der Bot foldet einen Teil | Folds und Equity; am River „Bluff“, wenn die Equity unter 20 % liegt |
 | `alle-folden` | Bet/Raise | der Bot foldet alles | genau das |
-| `ev` | alles andere | – | nur der EV-Abstand, ausdrücklich ohne einzelnen Hauptgrund |
+| `ev` | alles andere | – | nur der EV-Abstand, ausdrücklich ohne einzelnen Hauptgrund; bei Call gegen Fold mit dem Hinweis, dass die gerundeten Strategien für die Preis-Rechnung zu ungenau sind |
 
 Laufzeit der Flop-Equity gegen alle Kombos: 40 bis 66 ms je Hand (22.12.2026, Windows 11, Node, fünf Hände mit
 `flopEquities()`), einmal je Hand gerechnet. `test/why.test.js` prüft die Regeln mit Handrechnungen und vergleicht über
 alle River-Spots, fünf Flop-Boards und das Duell mit EV-Tabelle und Einstufung. Stand 22.12.2026
 (`node --test test/why.test.js`, 2 799 River-Entscheidungen, davon 1 996 mit Preis): Der aus dem Anteil gerechnete
-Call-EV weicht am River im Median um 0,08 % des Pots von der Tabelle ab, bei 90 % um höchstens 1,2 %; in 11 Fällen
+Call-EV weicht am River im Median um 0,08 % des Pots von der Tabelle ab, bei 90 % um höchstens 1,2 %; in 9 Fällen
 zieht der Preis-Satz deshalb keinen Schluss.
 
 ## Dateien

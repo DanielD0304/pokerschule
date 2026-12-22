@@ -84,16 +84,17 @@ export function mixMatrix(mix, acts, names, colors, hl) {
  * scheitert die Rechnung, bleibt die übrige Analyse stehen.
  */
 export function whyBlock(compute) {
+  const nb = s => s.replace(/(\d) (%|BB)/g, '$1\u00a0$2'); // Zahl und Einheit nicht am Zeilenende trennen
   let y;
   try { y = compute(); } catch (e) {
     console.warn('„Warum?“ nicht berechenbar', e);
     return '<div class="why"><h3>Warum?</h3><p class="muted">Für diese Entscheidung ließ sich keine Begründung berechnen.</p></div>';
   }
-  const bars = y.bars.map(b => `<li><span>${b.label}</span><span class="track" aria-hidden="true"><i style="width:${(b.share * 100).toFixed(1)}%"></i></span><b>${b.text}</b></li>`).join('');
+  const bars = y.bars.map(b => `<li><span>${b.label}</span><span class="track" aria-hidden="true"><i style="width:${(b.share * 100).toFixed(1)}%"></i></span><b>${nb(b.text)}</b></li>`).join('');
   return `<div class="why"><h3>Warum?</h3>
     ${bars ? `<p>${y.title}</p><ul class="why-bars">${bars}</ul>` : ''}
-    ${y.points.length ? `<ul class="why-points">${y.points.map(p => `<li>${p.text}</li>`).join('')}</ul>` : ''}
-    <p><b>Einordnung:</b> ${y.verdict.text}</p></div>`;
+    ${y.points.length ? `<ul class="why-points">${y.points.map(p => `<li>${nb(p.text)}</li>`).join('')}</ul>` : ''}
+    <p><b>Einordnung:</b> ${nb(y.verdict.text)}</p></div>`;
 }
 
 /** Analyse einer Entscheidung: Einstufung, EV-Tabelle, Gleichgewicht, „Warum?“, Chart. */

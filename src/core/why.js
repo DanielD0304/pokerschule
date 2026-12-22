@@ -23,6 +23,10 @@ export const PROBE = .25;
 export const SHIFT = .02;
 /** River: Value-Bet ab dieser Equity gegen die weitermachenden Hände, Bluff unter BLUFF. */
 export const VALUE = .5, BLUFF = .2;
+/** Zwei Einsatzgrößen: Ab diesem Unterschied bei Folds oder Equity spricht eine Zahl für die bessere Größe. */
+export const CLEAR = .005;
+/** Weicht die eigene Rechnung weniger BB von der EV-Tabelle ab, bestätigt sie auch einen kleinen Vorsprung. */
+export const MATCH = .01;
 
 const nf = (x, d) => x.toFixed(d).replace('.', ',');
 const bb = x => nf(x, Math.abs(x - Math.round(x)) < .005 ? 0 : 2);
@@ -35,10 +39,13 @@ export function pct(x, d = 0) {
   if (p > 100 - step) return `über ${nf(100 - step, d)} %`;
   return nf(p, d) + ' %';
 }
-/** „nur 5 %“, aber „unter 1 %“ ohne „nur“. */
-const only = (x, d) => (x > 1e-9 && x * 100 < 10 ** -d ? '' : 'nur ') + pct(x, d);
+/** „nur 5 %“, aber „0 %“ und „unter 1 %“ ohne „nur“. */
+const only = (x, d) => (x * 100 < 10 ** -d ? '' : 'nur ') + pct(x, d);
 /** „nur 5 % der Hände“ oder „keine der Hände“. */
 const few = x => x < 1e-9 ? 'keine der Hände' : only(x, 0) + ' der Hände';
+/** „20 % seiner Hände“ und „gegen den Rest“; foldet er nie, gibt es keinen Rest. */
+const folded = r => r.fold < 1e-9 ? 'keine seiner Hände' : pct(r.fold) + ' seiner Hände';
+const rest = r => r.fold < 1e-9 ? 'gegen sie' : 'gegen den Rest';
 const isBet = a => a !== 'check' && a !== 'fold' && a !== 'call';
 const NAME = { check: 'Check', fold: 'Fold', call: 'Call', raise: 'Raise', '3bet': '3-Bet', '4bet': '4-Bet', jam: 'All-in' };
 const list = xs => xs.length < 2 ? xs.join('') : xs.slice(0, -1).join(', ') + ' und ' + xs[xs.length - 1];
@@ -83,14 +90,14 @@ const eqAgainst = (S, w) => { const W = sum(w); return W > 0 ? sum(w, (x, i) => 
 /** Strategie einer Hand an einem Knoten, auf Summe 1 gebracht (die Daten sind gerundet). */
 const row = (S, id, i) => { const r = S.tree[id].a.map((_, k) => S.strat(id, i, k)), t = sum(r); return t > 0 ? r.map(x => x / t) : r.map(() => 1 / r.length); };
 
-/** Reaktion der Gegner-Range auf Aktion k: Anteile je Antwort, Equity gegen die Hände, die weitermachen; null, wenn er nicht mehr entscheidet. */
+/** Reaktion der Gegner-Range auf Aktion k: Anteile je Antwort, Equity gegen die Hände, die weitermachen (split: Anteil geteilter Pots daran); null, wenn er nicht mehr entscheidet. */
 export function reaction(S, k) {
   const id = S.tree[S.id].c[k], n = S.tree[id], W = sum(S.w);
   if (n.t || n.p === S.pos || !(W > 0)) return null;
   const share = n.a.map(() => 0), cont = new Array(S.w.length).fill(0), fi = n.a.indexOf('fold');
   S.w.forEach((w, i) => { if (!(w > 0)) return; const r = row(S, id, i); r.forEach((x, a) => { share[a] += w * x / W; if (a !== fi) cont[i] += w * x; }); });
-  const fold = fi < 0 ? 0 : share[fi];
-  return { node: id, acts: n.a, share, fold, eqCont: sum(cont) > 1e-12 ? eqAgainst(S, cont) : null };
+  const fold = fi < 0 ? 0 : share[fi], C = sum(cont), on = C > 1e-12;
+  return { node: id, acts: n.a, share, fold, eqCont: on ? eqAgainst(S, cont) : null, split: on ? sum(cont, (w, i) => S.eq[i] === .5 ? w : 0) / C : 0 };
 }
 
 /** Preis eines Calls, der den Knoten beendet: benötigter und vorhandener Anteil am Pot; null, wenn es hier keinen solchen Call gibt. */
@@ -105,7 +112,7 @@ export function price(S) {
   const need = cost / t.pot, own = (share - need) * t.pot, table = S.ev[c] - S.ev[f];
   // Schluss nur, wenn eigene Rechnung und EV-Tabelle übereinstimmen
   const says = Math.abs(table) < TIE ? (Math.abs(own) < .1 ? 'gleich' : 'offen')
-    : Math.abs(own) >= TIE && own > 0 === table > 0 ? (table > 0 ? 'mehr' : 'weniger') : 'offen';
+    : (Math.abs(own) >= TIE || Math.abs(own - table) < MATCH) && own > 0 === table > 0 ? (table > 0 ? 'mehr' : 'weniger') : 'offen';
   return { cost, pot: t.pot, inv: t.inv, need, eq, share, exact: !d, says, split: S.kind === 'river' && S.w.some((w, i) => w > 0 && S.eq[i] === .5) };
 }
 
@@ -136,10 +143,10 @@ function priceText(p, pos) {
   const end = { mehr: 'Call bringt damit mehr als Fold.', weniger: 'Call bringt damit weniger als Fold.', gleich: 'Call und Fold sind damit praktisch gleich gut.',
     offen: 'Diese Rechnung mit gerundeten Strategien trifft die EV-Tabelle hier nicht genau; es gilt die Tabelle.' }[p.says];
   return p.exact ? `${base} Deine Equity ist ${pct(p.eq, 1)}${p.split ? ' (Split Pots zählen halb)' : ''}, und nach dem Call wird nicht mehr gesetzt. ${end}`
-    : `${base} Deine Equity allein (${pct(p.eq, 1)}) entscheidet das nicht, weil die Hand weitergeht. Das Modell schätzt deinen Anteil ${pos === 'SB' ? 'in Position' : 'außer Position'} auf ${pct(p.share, 1)}. ${end}`;
+    : `${base} Deine Equity ist ${pct(p.eq, 1)}. Weil die Hand weitergeht, zählt sie nicht eins zu eins: Das Modell schätzt deinen Anteil ${pos === 'SB' ? 'in Position' : 'außer Position'} auf ${pct(p.share, 1)}. ${end}`;
 }
 function reactionText(S, k, r) {
-  let s = `Auf ${S.labels[k]} antwortet seine Range so: ${r.acts.map((a, i) => `${NAME[a] || 'Bet'} ${pct(r.share[i])}`).join(', ')}.`;
+  let s = `Auf „${S.labels[k]}“ antwortet seine Range so: ${r.acts.map((a, i) => `${NAME[a] || 'Bet'} ${pct(r.share[i])}`).join(', ')}.`;
   if (r.eqCont !== null && r.fold > 0) s += ` Gegen die Hände, die weitermachen, hast du ${pct(r.eqCont, 1)} Equity.`;
   if (ownFreq(S, k) < OFFPATH) s += ' Deine Range spielt diesen Zug in der Lösung praktisch nie, deshalb ist die Reaktion darauf weniger verlässlich.';
   return s;
@@ -149,7 +156,7 @@ function blockerText(S, bet) {
     const id = S.tree[S.id].c[bet], fi = S.tree[id].a.indexOf('fold'), folds = S.w.map((_, i) => S.full[i] > 0 ? row(S, id, i)[fi] : 0);
     const b = blockers(S, i => 1 - folds[i], i => folds[i]);
     if (!b) return null;
-    const on = `auf ${S.labels[bet]}`;
+    const on = `auf „${S.labels[bet]}“`;
     return b.a > b.b
       ? `Blocker: Deine Karten nehmen dem Bot ${pct(b.a)} der Hände, die ${on} weitermachen, aber ${few(b.b)}, die folden. Er foldet dadurch etwas öfter.`
       : `Blocker: Deine Karten nehmen dem Bot ${pct(b.b)} der Hände, die ${on} folden, aber ${few(b.a)}, die weitermachen. Er foldet dadurch etwas seltener.`;
@@ -165,27 +172,29 @@ function blockerText(S, bet) {
 
 /** Hauptgrund, warum Option x vor Option y liegt: [Regel, Satz]. Setzt voraus, dass die EV-Tabelle x mindestens TIE vor y sieht. */
 function reason(S, x, y, P, R) {
-  const L = S.labels, act = S.tree[S.id].a, a = act[x], b = act[y], rx = R(x), ry = R(y), eqAll = P?.eq ?? eqAgainst(S, S.w);
+  const L = S.labels.map(l => `„${l}“`), act = S.tree[S.id].a, a = act[x], b = act[y], rx = R(x), ry = R(y), eqAll = P?.eq ?? eqAgainst(S, S.w);
   const have = P && (P.exact ? `Du hast ${pct(P.eq, 1)} Equity` : `Das Modell schätzt deinen Anteil auf ${pct(P.share, 1)}`);
   if (a === 'call' && b === 'fold' && P?.says === 'mehr') return ['preis+', `${have}, gebraucht werden nur ${pct(P.need, 1)}.`];
   if (a === 'fold' && b === 'call' && P?.says === 'weniger') return ['preis-', `${have}, gebraucht werden ${pct(P.need, 1)}.`];
   if (isBet(b) && !isBet(a) && ry?.eqCont != null && ry.eqCont < VALUE) {
-    if (a === 'fold') return ['fold-raise', `Der Bot foldet darauf ${pct(ry.fold)} seiner Hände, gegen den Rest hast du ${only(ry.eqCont, 1)} Equity. Das reicht nicht.`];
+    if (a === 'fold') return ['fold-raise', `Der Bot foldet darauf ${folded(ry)}, ${rest(ry)} hast du ${only(ry.eqCont, 1)} Equity. Das reicht nicht.`];
     if (ry.eqCont <= eqAll - SHIFT) return ['passiv', `Auf ${L[y]} machen Hände weiter, gegen die du ${only(ry.eqCont, 1)} Equity hast; gegen alle seine Hände hier sind es ${pct(eqAll, 1)}.`];
-    return ['schwach', `Auf ${L[y]} foldet der Bot ${pct(ry.fold)} seiner Hände, und gegen den Rest hast du ${only(ry.eqCont, 1)} Equity.`];
+    return ['schwach', `Auf ${L[y]} foldet der Bot ${folded(ry)}, und ${rest(ry)} hast du ${only(ry.eqCont, 1)} Equity.`];
   }
   if (a === 'check' && isBet(b) && rx) {
     const bets = 1 - rx.share[rx.acts.indexOf('check')];
     if (bets >= PROBE && bets > (ry?.fold ?? 0)) return ['probe', `Nach deinem Check setzt der Bot selbst mit ${pct(bets)} seiner Hände, auf ${L[y]} foldet er ${pct(ry?.fold ?? 0)}.`];
   }
-  if (isBet(a) && isBet(b) && rx?.eqCont != null && ry?.eqCont != null)
-    return ['groesse', `Auf ${L[x]} foldet der Bot ${pct(rx.fold)}, und gegen den Rest hast du ${pct(rx.eqCont, 1)} Equity; auf ${L[y]} sind es ${pct(ry.fold)} und ${pct(ry.eqCont, 1)}.`];
+  // Sprechen beide Zahlen für die schlechtere Größe, erklären sie nichts: dann bleibt es beim EV-Abstand
+  if (isBet(a) && isBet(b) && rx?.eqCont != null && ry?.eqCont != null && (rx.fold - ry.fold >= CLEAR || rx.eqCont - ry.eqCont >= CLEAR))
+    return ['groesse', `Auf ${L[x]} foldet der Bot ${folded(rx)}, und ${rest(rx)} hast du ${pct(rx.eqCont, 1)} Equity; auf ${L[y]} sind es ${pct(ry.fold)} und ${pct(ry.eqCont, 1)}.`];
   if (isBet(a) && !isBet(b) && rx?.eqCont != null) {
-    if (rx.eqCont >= VALUE) return ['value', `Auch gegen die Hände, die weitermachen, hast du ${pct(rx.eqCont, 1)} Equity.${S.kind === 'river' ? ' Das ist eine Value-Bet.' : ''}`];
-    if (rx.fold > 0) return ['folds', `Auf ${L[x]} foldet der Bot ${pct(rx.fold)} seiner Hände. Gegen den Rest hast du ${pct(rx.eqCont, 1)} Equity, zusammen bringt das mehr.${S.kind === 'river' && rx.eqCont < BLUFF ? ' Das ist ein Bluff.' : ''}`];
+    if (rx.eqCont >= VALUE) return ['value', `Auch gegen die Hände, die weitermachen, hast du ${pct(rx.eqCont, 1)} Equity.${S.kind === 'river' && rx.eqCont >= VALUE + SHIFT && rx.split < .5 ? ' Das ist eine Value-Bet.' : ''}`];
+    if (rx.fold > 0) return ['folds', `Auf ${L[x]} foldet der Bot ${folded(rx)}. Gegen den Rest hast du ${pct(rx.eqCont, 1)} Equity, zusammen bringt das mehr.${S.kind === 'river' && rx.eqCont < BLUFF ? ' Das ist ein Bluff.' : ''}`];
   }
   if (isBet(a) && rx?.fold >= 1) return ['alle-folden', `Auf ${L[x]} foldet der Bot alle seine Hände.`];
   if (S.empty) return ['ev', `Laut EV-Tabelle beträgt der Vorsprung ${nf(S.ev[x] - S.ev[y], 2)} BB.`];
+  if (P && !isBet(a) && !isBet(b)) return ['ev', `Der Vorsprung beträgt ${nf(S.ev[x] - S.ev[y], 2)} BB. Er kommt aus der EV-Tabelle; für die Rechnung mit dem Preis sind die gerundeten Strategien hier zu ungenau.`];
   return ['ev', `Der Vorsprung beträgt ${nf(S.ev[x] - S.ev[y], 2)} BB. Er ergibt sich aus dem ganzen Spielbaum, eine einzelne Zahl oben erklärt ihn nicht.`];
 }
 

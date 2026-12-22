@@ -11,7 +11,7 @@ import { $, cardsHTML, BACKS, nf, n2, sg, pc1, strCards, ratingCard, evCards, lo
 const NAME = { check: 'Check', lead: 'Bet ½', b33: 'Bet ⅓', b75: 'Bet ¾', b150: 'Overbet', fold: 'Fold', call: 'Call', raise: 'Raise' };
 const COL = { check: 'var(--surface-2)', fold: 'var(--surface-2)', call: 'var(--teal)', lead: 'var(--gold)', b33: 'var(--gold)', b75: 'var(--accent)', b150: 'var(--warn)', raise: 'var(--bad)' };
 const FRAC = { b33: '⅓ Pot', b75: '¾ Pot', b150: '1,5× Pot', lead: '½ Pot' };
-const model = expl => `Exakt gelöst für diesen Spielbaum, ausnutzbar um ${nf(expl, 3)} % des Pots. Grenze: Die Ranges stammen aus den vereinfachten früheren Stufen, und die Turn-Linie Check-Check ist vorgegeben.`;
+const model = expl => `Exakt gelöst für diesen Spielbaum, ausnutzbar um ${nf(expl, 3)} % des Pots. Grenze: Die Ranges stammen aus den vereinfachten früheren Stufen, und die Turn-Linie Check-Check ist vorgegeben. Unter „Warum?“ enthält die Range des Bots wie die EV-Rechnung 0,5 % beigemischte seltene Züge je Entscheidung.`;
 let H = null, last = null;
 const R = () => state.river;
 

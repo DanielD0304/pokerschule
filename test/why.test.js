@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { TIE, EPS_EV, BLOCK_DIFF, VALUE, pct, reach, flopEquities, reaction, price, blockers, distribution, explain, postflopWhy, duelWhy } from '../src/core/why.js';
+import { TIE, EPS_EV, BLOCK_DIFF, VALUE, SHIFT, CLEAR, pct, reach, flopEquities, reaction, price, blockers, distribution, explain, postflopWhy, duelWhy } from '../src/core/why.js';
 import { cardFromStr as c, CMB, labelId } from '../src/core/cards.js';
 import { exactEq } from '../src/core/equity.js';
 import { judge } from '../src/core/rating.js';
@@ -63,7 +63,7 @@ test('Handrechnung am kleinen River: Range, Preis, Reaktion, Einordnung', () => 
   const z = tiny({ k: 2 }), r = z.reactions[2];
   near(r.fold, (f4 + kk / 2) / W); near(r.share[0] + r.share[1], 1); near(r.eqCont, kk / 4 / (aa + kk / 2));
   assert.deepEqual([z.verdict.rule, z.verdict.best, z.verdict.other], ['passiv', 1, 2]);
-  assert.match(point(z, 'reaktion'), /^Auf Raise auf 15 antwortet seine Range so: Fold 33 %, Call 67 %\. Gegen die Hände, die weitermachen, hast du unter 0,1 % Equity\./);
+  assert.match(point(z, 'reaktion'), /^Auf „Raise auf 15“ antwortet seine Range so: Fold 33 %, Call 67 %\. Gegen die Hände, die weitermachen, hast du unter 0,1 % Equity\./);
   assert.match(point(z, 'reaktion'), /weniger verlässlich/); // deine Range erhöht hier nie
 });
 
@@ -117,8 +117,8 @@ test('Blocker: nur ab der festen Schwelle und nur in der Richtung der Zahlen', (
   assert.equal(blockers(S(BLOCK_DIFF - .001), a, b), null);
   const hit = blockers(S(BLOCK_DIFF + .001), a, b); near(hit.a, BLOCK_DIFF + .001); near(hit.b, 0);
   assert.equal(blockers(plain({ full: [100, 4], w: [100, 0], eq: [0, 1] }), a, b), null, 'winzige Gruppe zählt nicht');
-  assert.match(point(explain(S(.2)), 'blocker'), /20 % der Hände, die auf Bet 5 weitermachen, aber keine der Hände, die folden\. Er foldet dadurch etwas öfter/);
-  assert.match(point(explain(plain({ full: [10, 10], w: [9, 7], eq: [0, 1], fold: [0, 1] })), 'blocker'), /30 % der Hände, die auf Bet 5 folden, aber nur 10 % der Hände, die weitermachen\. Er foldet dadurch etwas seltener/);
+  assert.match(point(explain(S(.2)), 'blocker'), /20 % der Hände, die auf „Bet 5“ weitermachen, aber keine der Hände, die folden\. Er foldet dadurch etwas öfter/);
+  assert.match(point(explain(plain({ full: [10, 10], w: [9, 7], eq: [0, 1], fold: [0, 1] })), 'blocker'), /30 % der Hände, die auf „Bet 5“ folden, aber nur 10 % der Hände, die weitermachen\. Er foldet dadurch etwas seltener/);
   assert.equal(point(explain(S(.01)), 'blocker'), undefined);
   // gegnerische Bet am River: Hände, die dich schlagen, gegen Hände, die du schlägst
   const facing = w => explain({ ...plain({ full: [10, 10], w, eq: [0, 1] }), id: 'v', pos: 'BB', labels: ['Fold', 'Call 5'], ev: [-5, 0] });
@@ -144,7 +144,32 @@ test('Einordnung: Regeln für Bets, Checks und Größen', () => {
   const T3 = { ...plain({ w: [1], eq: [.9] }).tree, a: { p: 'SB', a: ['check', 'b', 'c'], c: ['t', 'v', 'v'] } };
   const three = o => v(plain({ w: [1, 1], eq: [.9, .1], fold: [0, 1], tree: T3, labels: ['Check', 'Klein', 'Groß'], ...o }));
   assert.match(three({ ev: [0, 1, 1.01], k: 0 }).text, /^Klein und Groß liegen .* praktisch gleich gut\. Groß ist besser als Check\./);
-  assert.equal(three({ ev: [0, 1, 2], k: 1 }).rule, 'groesse');
+  // Größen: nur, wenn mindestens eine Zahl für die bessere spricht. Hier: gleiche Reaktion auf beide
+  assert.equal(three({ ev: [0, 1, 2], k: 1 }).rule, 'ev');
+  const T4 = { ...T3, a: { ...T3.a, c: ['t', 'v', 'v2'] }, v2: { p: 'BB', a: ['fold', 'call'], c: ['f', 'g'] } };
+  const sizes = (small, big, ev) => three({ ev, k: ev[1] > ev[2] ? 2 : 1, tree: T4, strat: (id, i, k) => { const f = (id === 'v2' ? big : small)[i]; return k ? 1 - f : f; } });
+  // Groß: mehr Folds (nur schlechte Hände), höhere Equity der Hände, die bleiben, gegen dich
+  const more = sizes([0, .2], [0, .6], [0, 1, 2]); assert.equal(more.rule, 'groesse');
+  assert.match(more.text, /^Groß ist besser als Klein\. Auf „Groß“ foldet der Bot 30 % seiner Hände, und gegen den Rest hast du .* auf „Klein“ sind es 10 % und/);
+  assert.equal(sizes([.6, 0], [0, 0], [0, 1, 2]).rule, 'groesse', 'weniger Folds, aber mehr Equity');
+  assert.equal(sizes([0, 0], [.2, .8], [0, 2, 1]).rule, 'ev', 'Folds und Equity sprechen für die schlechtere Größe');
+});
+
+test('Einordnung: Begriffe und Formulierungen an den Rändern', () => {
+  const v = S => explain(S).verdict;
+  // genau 50 % oder überwiegend Split Pots: kein „Value-Bet“
+  for (const [eq, w] of [[[1, 0], [1, 1]], [[1, 0], [1 + SHIFT, 1]], [[.5, .5, 1], [4, 4, 1]]]) { const x = v(plain({ w, eq })); assert.equal(x.rule, 'value'); assert.doesNotMatch(x.text, /Value-Bet/); }
+  assert.match(v(plain({ w: [6, 4], eq: [1, 0] })).text, /60,0 % Equity\. Das ist eine Value-Bet/);
+  // foldet er nie, gibt es keinen „Rest“, und 0 % ist nicht „nur 0 %“
+  assert.match(v(plain({ ev: [1, 0], w: [1, 1], eq: [0, 0] })).text, /foldet der Bot keine seiner Hände, und gegen sie hast du 0 % Equity\./);
+  // Preis: kleiner Vorsprung zählt, wenn die eigene Rechnung ihn trifft; sonst Verweis auf die Tabelle statt auf den Spielbaum
+  const facing = (win, ev) => ({ ...plain({ w: [win, 1 - win], eq: [1, 0] }), id: 'v', pos: 'BB', labels: ['Fold', 'Call 5'], ev, k: 0 });
+  const near25 = facing(.251, [-5, -4.965]); // Call: 0,251 · 20 − 10 = −4,98, Vorsprung laut Tabelle 0,035, gerechnet 0,02
+  assert.equal(price({ ...near25, ev: [-5, -4.965] }).says, 'offen'); assert.equal(price({ ...near25, ev: [-5, -4.969] }).says, 'offen');
+  const hit = facing(.2514, [-5, -4.965]); assert.equal(price(hit).says, 'mehr'); // gerechnet 0,028
+  assert.equal(v({ ...hit, k: 1 }).rule, 'preis+');
+  assert.match(v({ ...near25, ev: [-5, -4.965] }).text, /Vorsprung beträgt 0,0[34] BB\. Er kommt aus der EV-Tabelle/);
+  assert.doesNotMatch(v(near25).text, /Spielbaum/);
 });
 
 test('Preis: Bei geschätzter Realisierung zählt die Schätzung, nicht die Equity', () => {
@@ -154,7 +179,7 @@ test('Preis: Bei geschätzter Realisierung zählt die Schätzung, nicht die Equi
   const p = price({ ...S, ev: [-1, 5 * share - 2.5] });
   near(p.need, .3); near(p.share, share); assert.equal(p.exact, false); assert.equal(p.says, 'weniger');
   const y = explain({ ...S, ev: [-1, 5 * share - 2.5], k: 1 });
-  assert.match(point(y, 'preis'), /Equity allein \(35,0 %\) entscheidet das nicht.*außer Position auf 25,9 %\. Call bringt damit weniger als Fold/);
+  assert.match(point(y, 'preis'), /Equity ist 35,0 %\. Weil die Hand weitergeht.*außer Position auf 25,9 %\. Call bringt damit weniger als Fold/);
   assert.equal(price({ ...S, ev: [-1, .5] }).says, 'offen'); // Tabelle widerspricht: kein Schluss
   assert.equal(price({ ...S, eq: [.4], ev: [-1, -.99] }).says, 'gleich');
   assert.match(point(explain({ ...S, ev: [-1, .5] }), 'preis'), /es gilt die Tabelle/);
@@ -204,6 +229,10 @@ function check(y, ev, k, acts, kind, where) {
   const [m, r] = [y.verdict.rule, y.reactions[j.bi]];
   if (/Value-Bet|Bluff/.test(all)) assert.equal(kind, 'river', where);
   if (m === 'value' && r) assert.ok(r.eqCont >= VALUE, where);
+  if (/Value-Bet/.test(all)) assert.ok(r.eqCont >= VALUE + SHIFT && r.split < .5, where);
+  assert.doesNotMatch(all, /nur 0 %|foldet darauf 0 %/, where);
+  // Größen: Die Zahlen sprechen nie beide für die schlechtere
+  if (m === 'groesse') { const o = y.reactions[k] ?? null; if (o && k !== j.bi) assert.ok(r.fold - o.fold >= CLEAR || r.eqCont - o.eqCont >= CLEAR, where); }
   if (m === 'preis+') assert.ok(p.share >= p.need, where);
   if (m === 'preis-') assert.ok(p.share <= p.need, where);
   // Call-EV aus Anteil · Pot − Einsatz gegen die Tabelle
