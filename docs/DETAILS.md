@@ -66,7 +66,8 @@ drei Kontrollfragen, Übung mit genau zehn verschiedenen Spots aus `makeSpot` (`
 - **Daten:** Range-Vorteil lädt die Flops A♠7♦2♣ und 7♥6♥5♣, Einsatzgrößen den Flop A♠7♦2♣ und `river-data.json`, die
   übrigen nur `river-data.json`. Aussagen zu Einsatzgrößen stammen vom River, weil das Flop-Modell Turn und River nicht ausspielt.
 - **Übung:** Filter nach Situation, Board und Hand (Equity, Paar, Karten der Flush-Farbe). Zwischen Check oder Fold und
-  der besten anderen Option liegen mindestens 0,15 BB. Antworten zählen für die Statistik, nicht für das Rating.
+  der besten anderen Option liegen mindestens 0,15 BB. Beim Range-Vorteil sind beide Flop-Größen zu einer Option „C-Bet“
+  zusammengefasst (EV der besseren Größe); bei Call oder Fold bleiben Hände weg, für die nur ein Raise richtig wäre. Antworten zählen für die Statistik, nicht für das Rating.
 - **Fortschritt** (`src/core/lessonlist.js`): Abschnitt `lessons` im Speicherstand, je Lektion `read`, `quiz` (alle drei
   Fragen richtig) und `best` (beste Übung, 0 bis 10). Abgeschlossen heißt: `quiz` und mindestens eine beendete Übung.
   Der Abschnitt ist additiv, die Schema-Version bleibt 2: `normalize()` ergänzt ihn bei alten Ständen. Beim

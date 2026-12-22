@@ -88,6 +88,7 @@ export function flushSuit(board) {
 }
 /** Zahl der eigenen Karten in dieser Farbe. */
 export const suitCount = (c, suit) => cardsOf(c).filter(x => (x & 3) === suit).length;
+const isSuited = c => { const [a, b] = cardsOf(c); return (a & 3) === (b & 3); };
 const catAt = (N, i) => category(scores(N.B, N.side)[i]);
 
 /**
@@ -135,10 +136,13 @@ const TERMS = {
 const terms = (...k) => k.map(x => TERMS[x]);
 const riverLimit = (...exp) => [
   MODEL.river(Math.max(...exp)),
-  'Vorgegeben sind drei Einsatzgrößen (⅓, ¾ und 1,5× Pot) und die Linie davor: C-Bet und Call am Flop, zweimal Check am Turn. Mit anderen Größen oder Linien können die Zahlen anders aussehen.',
+  'Vorgegeben sind die Größen (nach einem Check ⅓, ¾ oder 1,5× Pot; setzt der BB zuerst, dann immer ½ Pot; ein Raise geht immer auf das Dreifache) und die Linie davor: C-Bet und Call am Flop, zweimal Check am Turn. Mit anderen Größen oder Linien können die Zahlen anders aussehen.',
 ];
 const FLOP_LIMIT = 'Das Flop-Modell spielt Turn und River nicht aus. Es bevorzugt deshalb große Bets. Verlass dich auf den Vergleich der Boards, nicht auf die genauen Prozente und nicht auf die Einsatzgröße.';
 const weak = N => i => N.eq[i] !== null && N.eq[i] < .3;
+
+/** Übungen zu Call oder Fold: Ein Raise darf höchstens so viele BB (Gleichstand in grade()) vor beidem liegen, sonst wäre nur er richtig. */
+const RAISE_OK = .03;
 
 const LESSONS = {
   // ------------------------------------------------------------------ 1
@@ -205,8 +209,8 @@ const LESSONS = {
     limits: ({ a, b }) => [MODEL.flop(Math.max(a.expl, b.expl)), FLOP_LIMIT,
       'Equity und Anteil starker Hände gelten für die ganzen Ranges vor der ersten Aktion am Flop. Die C-Bet-Häufigkeit gilt, nachdem der BB gecheckt hat.'],
     practice: {
-      text: 'Fünfmal A♠ 7♦ 2♣, fünfmal 7♥ 6♥ 5♣: Du bist der SB, der BB hat gecheckt. C-Bet oder Check?',
-      parts: [{ key: 'flop:f_ip', boards: ['As7d2c'], n: 5 }, { key: 'flop:f_ip', boards: ['7h6h5c'], n: 5 }],
+      text: 'Fünfmal A♠ 7♦ 2♣, fünfmal 7♥ 6♥ 5♣: Du bist der SB, der BB hat gecheckt. C-Bet oder Check? Nach der Größe fragen wir nicht, weil das Flop-Modell dafür zu grob ist. Für die C-Bet zählt der EV der besseren der beiden Größen ⅓ und ¾ Pot.',
+      parts: [{ key: 'flop:f_ip', boards: ['As7d2c'], n: 5, oneBet: true }, { key: 'flop:f_ip', boards: ['7h6h5c'], n: 5, oneBet: true }],
     },
   },
 
@@ -231,7 +235,7 @@ const LESSONS = {
       return {
         k3: { with: hand(1), without: hand(0) }, flush, pairs: suitCompare(V, isPair(V), i => V.s(i, 0)),
         boards: all.length, holds: all.filter(x => x.with < x.without).length,
-        bluff: { over: bluff('b150'), check: bluff('check') }, flushFold: freq(nodeAt(ctx, 'river', 'As7d2c9c5c', 'r_vs150'), 'fold', i => catAt(nodeAt(ctx, 'river', 'As7d2c9c5c', 'r_vs150'), i) >= 5),
+        bluff: { over: bluff('b150'), check: bluff('check'), suited: freq(S, 'b150', i => weak(S)(i) && isSuited(S.c[i]) && !suitCount(S.c[i], flushSuit(S.B.board))) }, flushFold: freq(nodeAt(ctx, 'river', 'As7d2c9c5c', 'r_vs150'), 'fold', i => catAt(nodeAt(ctx, 'river', 'As7d2c9c5c', 'r_vs150'), i) >= 5),
         expl: [V.B.expl, S.B.expl],
       };
     },
@@ -246,7 +250,7 @@ const LESSONS = {
         `Das gilt nicht nur für diese Hand. Vergleicht man alle Hände mit genau einem Paar, die es mit und ohne Herz gibt, foldet der BB hier ${pct(f.pairs.with)} mit Herz und ${pct(f.pairs.without)} ohne.`,
       ] },
       { h: 'Den richtigen Bluff aussuchen', p: [
-        `Blocker helfen auch beim Setzen. Auf A♠ 7♦ 2♣ 9♣ 5♣ setzt der SB alle Hände mit weniger als 30 % Equity als Bluff. Welche Größe er nimmt, hängt aber am Kreuz: Mit genau einem Kreuz wählt er in ${pct(f.bluff.over.with)} der Fälle das Overbet, mit denselben Händen ohne Kreuz fast nie. Die bluffen dann kleiner.`,
+        `Blocker helfen auch beim Setzen. Auf A♠ 7♦ 2♣ 9♣ 5♣ setzt der SB alle Hände mit weniger als 30 % Equity als Bluff. Welche Größe er nimmt, hängt aber am Kreuz: Mit genau einem Kreuz wählt er in ${pct(f.bluff.over.with)} der Fälle das Overbet, mit denselben Händen ohne Kreuz fast nie. Die bluffen dann kleiner. Der Vergleich geht nur mit Händen aus zwei verschiedenen Farben, denn gleichfarbige haben kein oder zwei Kreuz. Schwache gleichfarbige Hände ohne Kreuz wählen das Overbet in ${pct(f.bluff.suited)} der Fälle. Das Kreuz ist also nicht der einzige Grund für einen großen Bluff.`,
         'Passend dazu foldet der BB seine Flushes gegen das Overbet nie. Hält der SB selbst ein Kreuz, hat der BB seltener einen Flush.',
       ] },
       { h: 'Wie weit die Regel trägt', p: [
@@ -283,8 +287,8 @@ const LESSONS = {
     practice: {
       text: 'River-Boards, auf denen ein Flush möglich ist. Erst Calls gegen ein Overbet mit und ohne Karte der Flush-Farbe, dazu Bluffs mit einer solchen Karte, bunt gemischt.',
       parts: [
-        { key: 'river:r_vs150', boards: ['As7d2c9c5c', 'Kc8h3s2cAc', 'Qh9h4cAc2c', 'Qh9h4c6c2h', 'AhKdQs2h6h', 'Ad5s4h9h7h'], n: 4, when: h => h.cat === 1 && h.suited === 1 },
-        { key: 'river:r_vs150', boards: ['As7d2c9c5c', 'Kc8h3s2cAc', 'Qh9h4cAc2c', 'Qh9h4c6c2h', 'AhKdQs2h6h', 'Ad5s4h9h7h'], n: 3, when: h => h.cat === 1 && h.suited === 0 },
+        { key: 'river:r_vs150', boards: ['As7d2c9c5c', 'Kc8h3s2cAc', 'Qh9h4cAc2c', 'Qh9h4c6c2h', 'AhKdQs2h6h', 'Ad5s4h9h7h'], n: 4, when: h => h.cat === 1 && h.suited === 1 && h.raise < RAISE_OK },
+        { key: 'river:r_vs150', boards: ['As7d2c9c5c', 'Kc8h3s2cAc', 'Qh9h4cAc2c', 'Qh9h4c6c2h', 'AhKdQs2h6h', 'Ad5s4h9h7h'], n: 3, when: h => h.cat === 1 && h.suited === 0 && h.raise < RAISE_OK },
         { key: 'river:r_ip', boards: ['As7d2c9c5c', 'Kc8h3s2cAc', 'Qh9h4c6c2h', 'AhKdQs2h6h', 'Ad5s4h9h7h'], n: 3, when: h => h.eq < .3 && h.suited === 1 },
       ],
     },
@@ -430,8 +434,8 @@ const LESSONS = {
     practice: {
       text: 'Du bist der BB am River. Fünfmal setzt der Gegner ⅓ Pot, fünfmal ¾ Pot. Deine Hände sind weder ganz stark noch ganz hoffnungslos: Callst du?',
       parts: [
-        { key: 'river:r_vs33', boards: ['Kc8h3sTd8c', 'Ad5s4h9h7h', 'As7d2c9c5c', 'Js7s3d9c6d', 'AhKdQs2h6h', 'Qh9h4c6c2h', '8d8s3cJhJd'], n: 5, when: h => h.eq >= .05 && h.eq < .7 },
-        { key: 'river:r_vs75', boards: ['Kc8h3sTd8c', 'Ad5s4h9h7h', 'As7d2c9sAc', 'Qh9h4cAc2c', 'Kc8h3s2cAc', 'Jd9c8dAsQd', '7h6h5cTs8h'], n: 5, when: h => h.eq >= .05 && h.eq < .7 },
+        { key: 'river:r_vs33', boards: ['Kc8h3sTd8c', 'Ad5s4h9h7h', 'As7d2c9c5c', 'Js7s3d9c6d', 'AhKdQs2h6h', 'Qh9h4c6c2h', '8d8s3cJhJd'], n: 5, when: h => h.eq >= .05 && h.eq < .7 && h.raise < RAISE_OK },
+        { key: 'river:r_vs75', boards: ['Kc8h3sTd8c', 'Ad5s4h9h7h', 'As7d2c9sAc', 'Qh9h4cAc2c', 'Kc8h3s2cAc', 'Jd9c8dAsQd', '7h6h5cTs8h'], n: 5, when: h => h.eq >= .05 && h.eq < .7 && h.raise < RAISE_OK },
       ],
     },
   },
@@ -488,7 +492,7 @@ const LESSONS = {
     ],
     example: {
       text: 'Gleiche durchschnittliche Equity, ganz andere Größen: Vergleiche die ersten beiden Boards. Die dritte Ansicht zeigt den Flop aus dem gröberen Modell.',
-      pick: 'AJs',
+      pick: 'QQ',
       views: [
         { label: 'River A♠7♦2♣9♣5♣ · SB nach Check', kind: 'river', board: 'As7d2c9c5c', node: 'r_ip' },
         { label: 'River 7♥6♥5♣J♦2♣ · SB nach Check', kind: 'river', board: '7h6h5cJd2c', node: 'r_ip' },
@@ -570,7 +574,12 @@ const gapOf = s => Math.abs(Math.max(...s.ev.slice(1)) - s.ev[0]);
 /** Was die Bedingung eines Übungsteils über die Hand des Spielers wissen darf. */
 function handFacts(ctx, spot) {
   const [board, i] = spot.ref, N = nodeAt(ctx, spot.kind, board, spot.node), suit = spot.kind === 'river' ? flushSuit(board) : -1;
-  return { eq: N.eq[i], cat: catAt(N, i), suited: suit >= 0 ? suitCount(N.c[i], suit) : 0 };
+  const r = spot.acts.indexOf('raise'), raise = r < 0 ? -Infinity : spot.ev[r] - Math.max(...spot.ev.filter((_, k) => k !== r));
+  return { eq: N.eq[i], cat: catAt(N, i), suited: suit >= 0 ? suitCount(N.c[i], suit) : 0, raise };
+}
+/** Fasst alle Einsatzgrößen zu einer Option „C-Bet“ zusammen; ihr EV ist der der besten Größe. Option 0 ist der Check. */
+function oneBet(s) {
+  return { ...s, acts: ['check', 'bet'], options: [s.options[0], 'C-Bet'], ev: [s.ev[0], Math.max(...s.ev.slice(1))], mix: [s.mix[0], sum(s.mix.slice(1))] };
 }
 /** Genau zehn verschiedene Spots, die zur Lektion passen (jede Starthand je Board und Situation höchstens einmal), gemischt. */
 export function practiceSpots(ctx, id, rand = Math.random) {
@@ -580,7 +589,7 @@ export function practiceSpots(ctx, id, rand = Math.random) {
     const sub = kind === 'flop' ? { flop: { ...ctx.flop, boards: ctx.flop.boards.filter(has) } } : { river: { spots: ctx.river.spots.filter(has) } };
     for (let n = 0, tries = 0; n < part.n; tries++) {
       if (tries > 5000) throw new Error('Zu wenige passende Spots für ' + id);
-      const s = makeSpot(sub, part.key, rand);
+      const raw = makeSpot(sub, part.key, rand), s = raw && part.oneBet ? oneBet(raw) : raw;
       if (!s || gapOf(s) < MIN_GAP) continue;
       const key = [s.key, s.ref[0], classOfInts(...s.hero)].join('|');
       if (seen.has(key) || (part.when && !part.when(handFacts(ctx, s)))) continue;

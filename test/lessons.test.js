@@ -8,6 +8,8 @@ import * as L from '../src/core/lessons.js';
 import { LESSON_LIST, PRACTICE_N, cleanLessons, mergeLessons, lessonDone, lessonStatus, isLesson } from '../src/core/lessonlist.js';
 import { load, save, defaults, normalize, exportState, importState, KEY, VERSION } from '../src/core/storage.js';
 import { merge, same, isEmpty, summary } from '../src/core/sync.js';
+import { answer } from '../src/core/spots.js';
+import { GOOD } from '../src/core/rating.js';
 import { flushSuit, nodeAt, freq, share, avgEv, inAction, mdf, bluffShare } from '../src/core/lessons.js';
 
 const read = f => JSON.parse(fs.readFileSync(new URL('../public/data/' + f, import.meta.url), 'utf8'));
@@ -82,9 +84,20 @@ test('je Lektion genau zehn verschiedene, passende Spots für viele Startwerte',
     assert.equal(new Set(spots.map(s => s.key + s.ref.join())).size, PRACTICE_N, `${id}/${seed} ohne Dublette`);
     for (const s of spots) assert.ok(Math.abs(Math.max(...s.ev.slice(1)) - s.ev[0]) >= .15, `${id}: spürbarer Unterschied`);
     const count = f => spots.filter(f).length;
+    // Bei Call oder Fold ist nie nur der Raise richtig: Das Bessere aus Call und Fold wertet die Einstufung als richtig
+    for (const s of spots.filter(s => s.node.startsWith('r_vs'))) {
+      const k = s.ev[1] > s.ev[0] ? 1 : 0;
+      assert.equal(s.acts.slice(0, 2).join(), 'fold,call'); assert.ok(GOOD.has(answer(s, k).q), `${id} ${s.ref}`);
+    }
     const facts = s => { const N = nodeAt(CTX[id], s.kind, s.ref[0], s.node); return { eq: N.eq[s.ref[1]], suited: s.kind === 'river' ? L.suitCount(N.c[s.ref[1]], flushSuit(s.ref[0])) : 0 }; };
     if (id === 'range-vorteil') {
       assert.ok(spots.every(s => s.key === 'flop:f_ip'));
+      // gefragt ist nur Check oder C-Bet, die Größe spielt keine Rolle
+      for (const s of spots) {
+        const N = nodeAt(CTX[id], 'flop', s.ref[0], 'f_ip'), e = [0, 1, 2].map(k => N.ev(s.ref[1], k));
+        assert.deepEqual(s.options, ['Check', 'C-Bet']); near(s.ev[0], e[0], 1e-9); near(s.ev[1], Math.max(e[1], e[2]), 1e-9);
+        near(s.mix[0] + s.mix[1], 1, 1e-3); near(s.mix[0], N.s(s.ref[1], 0), .02);
+      }
       assert.deepEqual([count(s => s.ref[0] === 'As7d2c'), count(s => s.ref[0] === '7h6h5c')], [5, 5]);
     }
     if (id === 'blocker') {
@@ -156,6 +169,7 @@ test('Blocker: Flush-Farbe bei Call und Bluff', () => {
   assert.ok(f.pairs.n >= 10 && f.pairs.without > f.pairs.with + .4);
   assert.ok(f.flush > .2 && f.flush < .4);
   assert.ok(f.bluff.over.with > .5 && f.bluff.over.without < .02, 'Overbet-Bluff nur mit Kreuz');
+  assert.ok(f.bluff.suited > .1 && f.bluff.suited < .3, 'gleichfarbige Hände ohne Kreuz wählen es teilweise');
   assert.ok(f.bluff.check.with < .005 && f.bluff.check.without < .005, 'alle schwachen Hände bluffen');
   assert.equal(freq(at('As7d2c9c5c', 'r_ip'), 'check', i => at('As7d2c9c5c', 'r_ip').eq[i] !== null && at('As7d2c9c5c', 'r_ip').eq[i] < .3), 0);
   assert.equal(f.flushFold, 0, 'BB foldet Flushes nie gegen das Overbet');
@@ -237,6 +251,10 @@ test('Einsatzgrößen: Größe folgt der Handstärke und der Spitze der Ranges',
   }
   assert.ok(over.few.length >= 5 && over.many.length >= 5);
   assert.ok(avg(over.few) > 2 * avg(over.many), `${avg(over.few)} gegen ${avg(over.many)}`);
+  // Beispielhand QQ: alle Kombos ähnlich stark, gut auf dem ersten Board (klein), sehr stark auf dem zweiten (Overbet)
+  const [v1, v2] = BUILT.einsatzgroessen.example.views.map(v => L.matrixView(CTX.einsatzgroessen, v).cells.find(c => c?.label === 'QQ'));
+  assert.ok(v1.eq > .8 && v1.eq < .9 && v1.mix[1] > .6 && v1.mix[3] < .01); assert.ok(v2.eq > .9 && v2.mix[3] > .95);
+  for (const b of ['As7d2c9c5c', '7h6h5cJd2c']) { const N = at(b, 'r_ip'), e = N.c.map((c, i) => N.w[i] >= 10 && Math.floor(c / 208) === 10 && Math.floor(c % 52 / 4) === 10 ? N.eq[i] : null).filter(x => x !== null); assert.ok(e.length >= 3 && Math.max(...e) - Math.min(...e) < .03, b); }
   assert.ok(flop.big > .5 && flop.small < .1, 'Flop-Modell: meist ¾ trotz Range-Vorteil');
 });
 
@@ -249,7 +267,9 @@ test('alter Stand ohne Lektionen: Abschnitt wird ergänzt, alles andere bleibt, 
   old.flop = { ...old.flop, rating: 1234, accN: 7 }; old.review.items = [{ id: 1, spot: 'flop:f_ip', made: 5, box: 1 }];
   assert.equal(VERSION, 2);
   const s = load(memStorage({ [KEY]: JSON.stringify(old) }));
-  assert.deepEqual(s, { ...old, lessons: {} });
+  // Abschnitt review nur grob: Das Laden darf dort Felder ergänzen (Wiederholungsplan)
+  assert.deepEqual({ ...s, review: null }, { ...old, lessons: {}, review: null });
+  assert.deepEqual(s.review.items.map(i => [i.id, i.spot, i.made, i.box]), [[1, 'flop:f_ip', 5, 1]]);
   assert.deepEqual(importState(JSON.stringify({ app: 'pokerschule', version: 2, data: old })).lessons, {});
 });
 

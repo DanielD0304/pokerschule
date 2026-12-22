@@ -18,7 +18,7 @@ import { SpotTable, SpotChoices, SpotFeedback, useLoad } from '../community.jsx'
 /** Name, Kürzel in der Matrix und Farbe je Aktion (Farben wie in den Trainingsmodi). */
 const ACT = {
   check: ['Check', 'Ch', '--surface-2'], fold: ['Fold', 'Fo', '--surface-2'], call: ['Call', 'Ca', '--teal'], raise: ['Raise', 'Ra', '--bad'],
-  donk: ['Bet ⅓', '⅓', '--gold'], b33: ['Bet ⅓', '⅓', '--gold'], b75: ['Bet ¾', '¾', '--accent'], b150: ['Overbet 1,5×', '1½', '--warn'],
+  donk: ['Bet ⅓', '⅓', '--gold'], b33: ['Bet ⅓', '⅓', '--gold'], b75: ['Bet ¾', '¾', '--accent'], b150: ['Overbet 1,5×', 'OB', '--warn'],
 };
 const tint = a => `color-mix(in srgb, var(${ACT[a][2]}) 75%, var(--surface))`;
 const pct = x => Math.round(x * 100) + ' %';
@@ -186,6 +186,9 @@ function HandDetail({ data, label }) {
 function Quiz({ lesson, onPassed, onNext }) {
   const [given, setGiven] = useState({});
   const qs = lesson.questions, n = Object.keys(given).length, good = qs.filter((q, i) => given[i] === q.right).length;
+  const first = useRef(null);
+  // Der Knopf verschwindet beim Zurücksetzen: Fokus und Ansicht wandern zur ersten Frage
+  const again = () => { setGiven({}); first.current?.focus({ preventScroll: true }); first.current?.scrollIntoView({ block: 'start' }); };
   const pick = (i, k) => {
     if (given[i] !== undefined) return;
     const next = { ...given, [i]: k };
@@ -196,7 +199,7 @@ function Quiz({ lesson, onPassed, onNext }) {
     {qs.map((q, i) => {
       const a = given[i], done = a !== undefined;
       return (
-        <section className="box" key={i} aria-labelledby={`frage-${i}`}>
+        <section className="box quiz-question" key={i} ref={i ? undefined : first} tabIndex={-1} aria-labelledby={`frage-${i}`}>
           <span className="eyebrow">Frage {i + 1} von {qs.length}</span>
           <h3 id={`frage-${i}`}>{q.q}</h3>
           <div className="quiz-options">
@@ -212,7 +215,7 @@ function Quiz({ lesson, onPassed, onNext }) {
     })}
     <div role="status">{n === qs.length && <p>{good === qs.length ? 'Alle drei richtig, Fragen bestanden.' : `${good} von ${qs.length} richtig. Für den Abschluss brauchst du alle drei; du kannst es beliebig oft versuchen.`}</p>}</div>
     <div className="actions" style={{ justifyContent: 'flex-start' }}>
-      {n === qs.length && good < qs.length && <button className="btn" onClick={() => setGiven({})}>Fragen noch einmal</button>}
+      {n === qs.length && good < qs.length && <button className="btn" onClick={again}>Fragen noch einmal</button>}
       <button className={'btn' + (n === qs.length ? ' primary' : '')} onClick={onNext}>Jetzt üben</button>
     </div>
   </>);
