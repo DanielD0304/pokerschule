@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useProgress } from '../useProgress.js';
 import { insights, levelOf } from '../../modes/insights.js';
+import { dueText } from '../../core/schedule.js';
 import { IconPlay, IconTarget, IconBook, IconRepeat, IconUsers } from '../icons.jsx';
 import { Spark, Card } from '../ui.jsx';
 
@@ -52,8 +53,10 @@ export default function Home() {
         <Link to="/training/fehler" className="tile">
           <span className="tile-icon"><IconRepeat /></span>
           <h3>Fehler wiederholen</h3>
-          <p>{ins.reviewOpen ? `${ins.reviewOpen} ${ins.reviewOpen === 1 ? 'Situation wartet' : 'Situationen warten'} darauf, dass du sie richtig löst.` : 'Noch keine offenen Fehler. Sie landen hier automatisch.'}</p>
-          <div className="tile-meta"><span className="chip">{state.review.mastered} gemeistert</span></div>
+          <p>{ins.reviewDue ? <b>{ins.reviewDue} Fehler heute fällig</b>
+            : ins.reviewOpen ? `Heute ist nichts fällig. Nächster Termin: ${dueText(ins.reviewNext, new Date())}`
+              : 'Noch keine offenen Fehler. Sie landen hier automatisch.'}</p>
+          <div className="tile-meta">{ins.reviewOpen > 0 && <span className="chip">{ins.reviewOpen} offen</span>}<span className="chip">{state.review.mastered} gemeistert</span></div>
         </Link>
         <Link to="/spielen/duell" className="tile">
           <span className="tile-icon"><IconPlay /></span>

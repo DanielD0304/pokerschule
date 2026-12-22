@@ -181,6 +181,15 @@ details[open] summary { margin-bottom: 8px; }
 .analysis { padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; }
 .analysis:empty { display: none; }
 .analysis .head { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.why { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 10px; background: var(--surface-2); min-width: 0; overflow-wrap: break-word; }
+.why h3 { margin: 0; }
+.why ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.why-bars { gap: 4px; font-size: .85rem; font-variant-numeric: tabular-nums; }
+.why-bars li { display: grid; grid-template-columns: 6.8em minmax(0, 1fr) 5em; gap: 8px; align-items: center; }
+.why-bars .track { height: 10px; border-radius: 3px; background: var(--line-strong); overflow: hidden; }
+.why-bars .track i { display: block; height: 100%; background: var(--teal); }
+.why-bars b { text-align: right; font-weight: 600; }
+.why-points { gap: 6px; font-size: .92rem; }
 .panel-title { display: flex; justify-content: space-between; align-items: baseline; }
 .badge { display: inline-flex; align-items: center; font-weight: 700; font-size: .82rem; padding: 3px 11px; border-radius: 999px; color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); white-space: nowrap; }
 table.evt { border-collapse: collapse; font-variant-numeric: tabular-nums; width: 100%; }

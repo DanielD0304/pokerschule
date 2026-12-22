@@ -1,6 +1,7 @@
 // Versionierter Speicherstand: ein Schlüssel, ein Objekt, Migration der alten v1-Schlüssel, Export und Import.
 import { START_RATING } from './rating.js';
 import { cleanLessons } from './lessonlist.js';
+import { migrateItem, trimDone } from './schedule.js';
 
 export const VERSION = 2;
 export const KEY = 'pokerschule';
@@ -19,7 +20,8 @@ export function defaults() {
     match: null,
     duel: modeState(), flop: modeState(), turn: modeState(), river: modeState(),
     dash: { spots: {}, days: {} },
-    review: { items: [], mastered: 0, seq: 0, today: null },
+    // done: Schlüssel gemeisterter Fehler, damit sie beim Zusammenführen nicht zurückkommen (schedule.js)
+    review: { items: [], mastered: 0, seq: 0, today: null, done: [] },
     lessons: {}, // je Lektion { read, quiz, best }, siehe lessonlist.js
     ui: { tab: null, ageOk: false },
     // epoch: Zeitpunkt des letzten Zurücksetzens oder Imports; beim Zusammenführen gewinnt der neuere Stand ganz
@@ -38,6 +40,9 @@ export function normalize(raw) {
     if (k === 'lessons') { out.lessons = cleanLessons(v); continue; }
     if (isObj(v)) out[k] = { ...d[k], ...v };
   }
+  // Fälligkeiten nachtragen. Bewusst ohne neue Version: Offene ältere Tabs schreiben weiter Stände ohne due ins Konto.
+  const items = Array.isArray(out.review.items) ? out.review.items : [];
+  out.review = { ...out.review, items: items.filter(isObj).map(migrateItem), done: trimDone(out.review.done) };
   out.version = VERSION;
   return out;
 }

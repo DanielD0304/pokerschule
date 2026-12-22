@@ -34,6 +34,29 @@ solver/*.js ──(npm run solve:*)──> public/data/*.json ──(fetch bei B
    `challenge` (Wochen-Challenge) nutzen dieselbe Kernlogik und dieselben Daten, kopiert per
    `npm run functions:sync`. `test/` prüft, dass die Kopie aktuell ist.
 
+## Fehler-Training: Wiederholungsplan
+
+Seit 22.12.2026 (#16). Die Regeln stehen in `src/core/schedule.js`, geprüft mit `node --test test/schedule.test.js`.
+
+- **Plan:** Vier Stufen mit 1, 3, 7 und 21 Tagen Abstand. Ein neuer Fehler ist morgen fällig. Fällig und richtig: nächste
+  Stufe; nach den 21 Tagen richtig: gemeistert. Falsch: Stufe 1, morgen fällig. Vorzeitig („Trotzdem üben“) ändert eine
+  richtige Antwort weder Stufe noch Termin noch `last`, eine falsche setzt zurück.
+- **Speicherstand:** Je Eintrag in `review.items` die Stufe `box` (0 bis 3) und `due`, ein lokaler Kalendertag
+  `YYYY-MM-DD` in der Zeitzone des Geräts. Gerechnet wird mit Kalendertagen, damit die Sommerzeit nichts verschiebt.
+- **Alte Stände:** `normalize()` trägt `due` beim Laden, beim Import und beim Zusammenführen nach (aus `last`, sonst
+  `made`, plus Abstand der Stufe; ohne brauchbaren Zeitpunkt sofort fällig). Die Version bleibt 2, weil ältere, noch
+  offene Tabs weiter Stände ohne `due` ins Konto schreiben. Weicht ein `due` um mehr als einen Tag von `last` plus
+  Abstand ab, weil ein solcher Tab geübt hat, wird es neu berechnet.
+- **Zusammenführen:** Dieselbe Situation (`made|spot|orig`) auf zwei Geräten: Der zuletzt geübte Stand gewinnt, dann die
+  höhere Stufe, dann der frühere Termin. Ein `last` mehr als 22 Tage in der Zukunft (falsch gestellte Uhr) zählt dabei
+  nicht. `syncOnce()` führt vor jedem Hochladen zusammen, auch bei bekannter Kontoversion: Zwei Tabs teilen sich diese
+  Version, haben aber je einen eigenen Stand. Gemeisterte Fehler merkt sich `review.done` mit Zeitpunkt, sonst brächte sie
+  jede Synchronisierung vom Konto zurück. Gemeistert ist endgültig; ein neuer Fehler im selben Spot ist ein neuer Eintrag.
+- **Grenzen:** 200 offene Fehler (die am weitesten fortgeschrittenen fallen zuerst weg, auch beim
+  Zusammenführen) und 500 gemerkte gemeisterte (die
+  zuletzt gemeisterten bleiben). Ein gemeisterter Fehler kann nur zurückkehren, wenn ein Gerät länger als 500 gemeisterte
+  Fehler nicht synchronisiert hat. Der Zähler `mastered` ist das Maximum beider Geräte, nicht die Summe.
+
 ## Datenbank
 
 Migrationen in `supabase/migrations/` (Stand 12.12.2026: vier Dateien), alle Tabellen mit Row Level Security.
@@ -80,6 +103,67 @@ Maximum, Median und das nach `w` (Häufigkeit des Boards) gewichtete Mittel; daz
 `dist/`, und einen SHA-256 über alle Dateien in `public/data` als Stand der Solver-Daten. Verfahren und
 Annahmeregel: `EXPERIMENTS.md`.
 
+## „Warum?“ in der Analyse
+
+`src/core/why.js` begründet jede Entscheidung in Flop, River und Preflop-Duell aus den Solver-Daten (Roadmap 05, C-02;
+der Turn hat den Abschnitt noch nicht). Das Modul ist rein: `postflopWhy()` und `duelWhy()` bekommen Lösung, Knoten,
+Hand, EVs und Wahl und liefern Zahlen und fertige Sätze; `whyBlock()` in `src/modes/dom.js` zeigt sie an. Scheitert die
+Rechnung, steht dort ein kurzer Hinweis, die übrige Analyse bleibt.
+
+**Zahlen**
+
+| Größe | Rechnung |
+|---|---|
+| Range des Bots | Startgewicht mal seine Strategie an den Knoten auf dem gespielten Weg, an denen er handelt; Kombos mit deinen Karten zählen nicht. Duell: 169 Klassen, gewichtet mit den im Schnitt möglichen Kombos (`CPT`). |
+| River: seltene Züge | Der Solver wertet die River-EVs mit Zittern aus (`EPS_EV` = 0,005). Die Range rechnet dasselbe Zittern mit, sonst passten Preis und EV-Tabelle nicht zusammen. Die Modell-Zeile nennt das immer, ab 10 % Anteil zusätzlich der Text. |
+| Leere Range | Kommt der Bot nach den gerundeten Strategien (ohne Zittern) mit keiner möglichen Hand an den Knoten, sagt der Text das und zeigt keine Verteilung. |
+| Equity | River: gewonnen 1, Split ½, verloren 0. Flop: exakt über alle 990 Turn-/River-Karten je Kombo. Duell: Klassen-Equity `EQ`. |
+| Verteilung | River: schlägst du / Split Pot / schlagen dich. Flop und Duell: Anteil der Range je Equity-Band (0–20, 20–40, 40–60, 60–80, 80–100 %; die untere Grenze gehört dazu). |
+| Preis | Nur wenn ein Call die Setzrunden beendet: Kosten ÷ Pot nach dem Call. Verglichen mit der Equity (River, All-in) oder mit dem Anteil, den das Modell nach Equity-Realisierung (`fR`) rechnet (Flop, übriges Duell). |
+| Reaktion | Gewichtete Anteile von Fold, Call und Raise auf deine Bet, für deine Wahl und die beste Option; dazu deine Equity gegen die Hände, die weitermachen. |
+| Blocker | Anteil der Kombos, den deine Karten aus einer Gruppe entfernen. Bei einer eigenen Bet: weitermachen gegen folden. Gegen eine Bet am River: Hände, die dich schlagen, gegen Hände, die du schlägst. |
+
+Prozente sind gerundet; „0 %“ und „100 %“ stehen nur, wenn der Wert exakt ist, sonst „unter 1 %“ oder „über 99 %“ (mit
+einer Nachkommastelle „unter 0,1 %“ und „über 99,9 %“). Die Strategien in den Daten sind auf ganze Prozent gerundet
+(Duell: Promille).
+
+**Wann ein Satz erscheint**
+
+| Satz | Bedingung |
+|---|---|
+| Equity im Schnitt | Flop und Duell ohne Preis-Satz; am Flop nicht vor der ersten Aktion des Bots (dann steht die Zahl am Anfang der Analyse) |
+| Call bringt mehr / weniger als Fold | EV-Tabelle und eigene Rechnung sehen denselben Sieger, beide mit mindestens 0,03 BB Abstand; liegt die eigene Rechnung darunter, muss sie die Tabelle auf 0,01 BB treffen |
+| Call und Fold praktisch gleich gut | Tabelle unter 0,03 BB, eigene Rechnung unter 0,1 BB Abstand |
+| „es gilt die Tabelle“ | sonst (gerundete Strategien bei dünnen Ranges); dann kein Schluss aus dem Preis |
+| Reaktion | Nach deinem Zug entscheidet der Bot, und der Zug ist weder Check noch Call noch Fold |
+| „weniger verlässlich“ | Deine Range spielt den Zug in der Lösung unter 0,5 % |
+| Blocker | Unterschied der Gruppen mindestens 5 Prozentpunkte, jede Gruppe mindestens 5 % der Range; am River gegen eine Bet nur, wenn sich deine Equity auch in die genannte Richtung ändert |
+
+**Einordnung.** Beste Option und Gleichstand kommen aus `judge()` in `rating.js`. Erklärt wird der Abstand der besten
+Option zu deiner Wahl, bei richtiger Wahl der zur nächstbesten. Es gilt die erste zutreffende Regel:
+
+| Regel | Beste Option gegen | Bedingung | Aussage |
+|---|---|---|---|
+| `gleich` | – | deine Wahl liegt unter 0,03 BB hinter der besten, eine weitere Option auch | praktisch gleich gut |
+| `preis+` | Call gegen Fold | Preis-Satz sagt „mehr“ | Equity bzw. geschätzter Anteil und Preis |
+| `preis-` | Fold gegen Call | Preis-Satz sagt „weniger“ | dieselben Zahlen |
+| `fold-raise` | Fold gegen Bet/Raise | Equity gegen weitermachende Hände unter 50 % | Folds und diese Equity reichen nicht |
+| `passiv` | Check/Call gegen Bet/Raise | diese Equity unter 50 % und mindestens 2 Punkte unter der gegen alle Hände | beide Equity-Werte |
+| `schwach` | Check/Call gegen Bet/Raise | diese Equity unter 50 % | Folds und diese Equity |
+| `probe` | Check gegen Bet | Bot setzt nach dem Check mit mindestens 25 % und öfter, als er auf die Bet foldet | beide Häufigkeiten |
+| `groesse` | Bet gegen andere Größe | auf beide Größen macht der Bot mit Händen weiter, und bei der besseren foldet er mindestens 0,5 Punkte mehr oder deine Equity gegen den Rest ist mindestens 0,5 Punkte höher; sonst Regel `ev` | Folds und Equity je Größe |
+| `value` | Bet/Raise gegen Check/Call/Fold | Equity gegen weitermachende Hände mindestens 50 % | diese Equity; am River „Value-Bet“ ab 52 %, wenn weniger als die Hälfte davon Split Pots sind |
+| `folds` | Bet/Raise gegen Check/Call/Fold | darunter, und der Bot foldet einen Teil | Folds und Equity; am River „Bluff“, wenn die Equity unter 20 % liegt |
+| `alle-folden` | Bet/Raise | der Bot foldet alles | genau das |
+| `ev` | alles andere | – | nur der EV-Abstand, ausdrücklich ohne einzelnen Hauptgrund; bei Call gegen Fold mit dem Hinweis, dass die gerundeten Strategien für die Preis-Rechnung zu ungenau sind |
+
+Laufzeit der Flop-Equity gegen alle Kombos: 40 bis 66 ms je Hand (22.12.2026, Windows 11, Node, fünf Hände mit
+`flopEquities()`), einmal je Hand gerechnet. `test/why.test.js` prüft die Regeln mit Handrechnungen und vergleicht über
+alle River-Spots, fünf Flop-Boards und das Duell mit EV-Tabelle und Einstufung. Stand 22.12.2026
+(`node --test test/why.test.js`, 2 799 River-Entscheidungen, davon 1 996 mit Preis): Der aus dem Anteil gerechnete
+Call-EV weicht am River im Median um 0,08 % des Pots von der Tabelle ab, bei 90 % um höchstens 1,2 %; in 9 Fällen
+zieht der Preis-Satz deshalb keinen Schluss.
+
 ## Dateien
 
 | Bereich | Dateien | Getestet in |
@@ -90,7 +174,10 @@ Annahmeregel: `EXPERIMENTS.md`.
 | Flop-Auswahl | `src/core/flops.js` | `test/flops.test.js` |
 | Spots | `src/core/spots.js` | `test/community.test.js` |
 | Konzept-Lektionen | `src/core/lessons.js`, `lessonlist.js` | `test/lessons.test.js` |
+| „Warum?“ in der Analyse | `src/core/why.js` (Regeln oben) | `test/why.test.js` |
 | Speicherstand, Sync | `src/core/storage.js`, `sync.js` | `test/storage.test.js`, `test/sync.test.js` |
+| Wiederholungsplan | `src/core/schedule.js` | `test/schedule.test.js`, `test/sync.test.js` |
+| Fehler-Training, Texte aus dem Speicherstand maskiert (`esc()`) | `src/modes/review.js`, `dom.js` | `test/dom.test.js` |
 | Online, Community | `src/core/online.js`, `community.js` | `test/online.test.js`, `test/community.test.js` |
 | Turn-Solver | `solver/turnsolve.js` | `test/turnsolver.test.js` |
 | Solver-Daten | `public/data/` | `test/solver-data.test.js` (Struktur, Grenzen der Lösungsgüte) |
