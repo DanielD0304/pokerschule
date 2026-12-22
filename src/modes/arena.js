@@ -7,7 +7,7 @@ import { evalSpot } from '../core/pushfold.js';
 import { state, persist, renderHeader } from './store.js';
 import { track, saveMistake } from './progress.js';
 import { tables, bots } from './data.js';
-import { $, cardsHTML, BACKS, boardHTML, b1, sg, pc1, ratingCard, logHTML, pushLog, decisionBlock, modelNote, analysis, setButtons } from './dom.js';
+import { $, esc, cardsHTML, BACKS, boardHTML, b1, sg, pc1, ratingCard, logHTML, pushLog, decisionBlock, modelNote, analysis, setButtons } from './dom.js';
 
 const ACT = { push: 'All-in', fold: 'Fold', call: 'Call' };
 const MODEL = 'Exakte Preflop-Equity aller 169 Starthände gegen die Strategie des gewählten Bots. Grenze: Es gibt nur All-in oder Fold.';
@@ -17,8 +17,8 @@ const A = () => state.arena;
 function render() {
   const ar = A();
   $('ar-stats').innerHTML = ratingCard(ar, lastDelta, 'zuletzt') +
-    `<div class="stat"><span class="k">Matches</span><span class="v">${ar.mw} : ${ar.m - ar.mw}</span><span class="d">gewonnen : verloren</span></div>
-     <div class="stat"><span class="k">Glücksbereinigt</span><span class="v ${ar.ev > 0 ? 'up' : ar.ev < 0 ? 'down' : ''}">${sg(ar.ev, 1)}</span><span class="d">BB über ${ar.hands} Hände (nach Karten: ${sg(ar.real, 1)})</span></div>`;
+    `<div class="stat"><span class="k">Matches</span><span class="v">${esc(ar.mw)} : ${ar.m - ar.mw}</span><span class="d">gewonnen : verloren</span></div>
+     <div class="stat"><span class="k">Glücksbereinigt</span><span class="v ${ar.ev > 0 ? 'up' : ar.ev < 0 ? 'down' : ''}">${sg(ar.ev, 1)}</span><span class="d">BB über ${esc(ar.hands)} Hände (nach Karten: ${sg(ar.real, 1)})</span></div>`;
   $('ar-log').innerHTML = logHTML(ar.log);
   renderHeader();
 }
@@ -37,7 +37,7 @@ function renderTable(reveal, boardN) {
     <span class="potline">Pot ${b1(h.betMe + h.betBot)} BB</span>
     ${seat('Du', cardsHTML(h.me), h.stMe, h.betMe, h.lblMe, h.pos, true)}
     <div class="arlog">${h.log.map(x => `<span>${x}</span>`).join('')}</div>`;
-  $('ar-match').innerHTML = `<span>Hand <b>${mt.n}</b> im Match</span><span>Startstack ${mt.start} BB</span><span>Gegner: ${bot.name}</span><span>Effektiver Stack: <b>${b1(h.S)} BB</b></span>`;
+  $('ar-match').innerHTML = `<span>Hand <b>${esc(mt.n)}</b> im Match</span><span>Startstack ${esc(mt.start)} BB</span><span>Gegner: ${bot.name}</span><span>Effektiver Stack: <b>${b1(h.S)} BB</b></span>`;
 }
 const act = list => setButtons('ar-actions', list, decide);
 const next = (html, label = 'Nächste Hand', fn = newHand) => analysis('ar-fb', html, label, fn);
@@ -87,7 +87,7 @@ function afterHand(html) {
   const mt = state.match, ar = A();
   if (mt.me <= .001 || mt.bot <= .001) {
     const won = mt.bot <= .001; ar.m++; if (won) ar.mw++;
-    html += `<div class="matchend ${won ? 'good' : 'bad'}"><b>${won ? 'Match gewonnen!' : 'Match verloren.'}</b> Nach ${mt.n === 1 ? 'einer Hand' : mt.n + ' Händen'} ${won ? 'hat der Bot' : 'hast du'} keine Chips mehr.</div>`;
+    html += `<div class="matchend ${won ? 'good' : 'bad'}"><b>${won ? 'Match gewonnen!' : 'Match verloren.'}</b> Nach ${mt.n === 1 ? 'einer Hand' : esc(mt.n) + ' Händen'} ${won ? 'hat der Bot' : 'hast du'} keine Chips mehr.</div>`;
     mt.me = 0; persist(); render();
     return next(html, 'Neues Match', newMatch);
   }

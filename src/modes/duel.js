@@ -7,7 +7,7 @@ import { fR } from '../core/hutree.js';
 import { state, persist, renderHeader } from './store.js';
 import { track, saveMistake } from './progress.js';
 import { hu } from './data.js';
-import { $, cardsHTML, BACKS, boardHTML, nf, sg, pc1, ratingCard, evCards, logHTML, pushLog, worstOf, decisionBlock, mixText, mixMatrix, modelNote, analysis, sampleIndex } from './dom.js';
+import { $, esc, cardsHTML, BACKS, boardHTML, nf, sg, pc1, ratingCard, evCards, logHTML, pushLog, worstOf, decisionBlock, mixText, mixMatrix, modelNote, analysis, sampleIndex } from './dom.js';
 
 const NODE = {
   root: { pot: 1.5, face: 'Du bist im Small Blind (Button) und handelst zuerst.', lab: { fold: 'Fold', raise: 'Raise auf 2,5' } },
@@ -24,7 +24,7 @@ const D = () => state.duel;
 
 function render() {
   const ds = D();
-  $('du-stats').innerHTML = ratingCard(ds, last) + evCards(ds, 'EV-Bilanz', `BB glücksbereinigt, ${ds.hands} Hände`);
+  $('du-stats').innerHTML = ratingCard(ds, last) + evCards(ds, 'EV-Bilanz', `BB glücksbereinigt, ${esc(ds.hands)} Hände`);
   $('du-log').innerHTML = logHTML(ds.log);
   renderHeader();
 }

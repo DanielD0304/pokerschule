@@ -8,7 +8,7 @@ import { state, persist, renderHeader } from './store.js';
 import { track, saveMistake } from './progress.js';
 import { flopIndex, flopBoard, loadFlopBoard } from './data.js';
 import { TAGS, pickBoard } from '../core/flops.js';
-import { $, cardsHTML, BACKS, SLOT, nf, sg, pc1, strCards, ratingCard, evCards, logHTML, pushLog, worstOf, decisionBlock, mixText, mixMatrix, modelNote, analysis, pickW, sampleIndex } from './dom.js';
+import { $, esc, cardsHTML, BACKS, SLOT, nf, sg, pc1, strCards, ratingCard, evCards, logHTML, pushLog, worstOf, decisionBlock, mixText, mixMatrix, modelNote, analysis, pickW, sampleIndex } from './dom.js';
 
 export const FNODE = {
   f_root: { pot: 5, face: 'Du handelst zuerst (out of position).', lab: { check: 'Check', donk: 'Bet 1,65 (⅓ Pot)' } },
@@ -58,7 +58,7 @@ export function describe(me, board) {
 
 function render() {
   const fs = F();
-  $('fl-stats').innerHTML = ratingCard(fs, last) + evCards(fs, 'EV-Bilanz', `BB glücksbereinigt, ${fs.hands} Hände`);
+  $('fl-stats').innerHTML = ratingCard(fs, last) + evCards(fs, 'EV-Bilanz', `BB glücksbereinigt, ${esc(fs.hands)} Hände`);
   $('fl-log').innerHTML = logHTML(fs.log);
   renderHeader();
 }

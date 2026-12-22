@@ -75,5 +75,6 @@ Annahmeregel: `EXPERIMENTS.md`.
 | Turn-Solver | `solver/turnsolve.js` | `test/turnsolver.test.js` |
 | Solver-Daten | `public/data/` | `test/solver-data.test.js` (Struktur, Grenzen der Lösungsgüte) |
 | Messung | `scripts/measure.js` | `test/measure.test.js` |
+| Texte aus dem Speicherstand maskiert (`esc()`) | `src/modes/dom.js`, Spielmodi, `backup.js` | `test/escape.test.js` |
 | Datenbank | `supabase/migrations/` | `test/database.test.js`, `test/rls.test.js`, `supabase/tests/` |
 | Modi, Oberfläche | `src/modes/`, `src/web/` | nicht getestet (#35) |

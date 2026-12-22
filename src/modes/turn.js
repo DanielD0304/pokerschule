@@ -9,7 +9,7 @@ import { state, persist, renderHeader } from './store.js';
 import { track, saveMistake } from './progress.js';
 import { turnIndex, turnSpot, loadTurnSpot } from './data.js';
 import { describe } from './flop.js';
-import { $, cardsHTML, BACKS, SLOT, nf, n2, sg, pc1, strCards, ratingCard, evCards, logHTML, pushLog, worstOf, decisionBlock, mixText, mixMatrix, modelNote, analysis, pickW, sampleIndex } from './dom.js';
+import { $, esc, cardsHTML, BACKS, SLOT, nf, n2, sg, pc1, strCards, ratingCard, evCards, logHTML, pushLog, worstOf, decisionBlock, mixText, mixMatrix, modelNote, analysis, pickW, sampleIndex } from './dom.js';
 
 const NAME = { check: 'Check', lead: 'Bet ½', b33: 'Bet ⅓', b75: 'Bet ¾', b150: 'Overbet', fold: 'Fold', call: 'Call', raise: 'Raise' };
 const COL = { check: 'var(--surface-2)', fold: 'var(--surface-2)', call: 'var(--teal)', lead: 'var(--gold)', b33: 'var(--gold)', b75: 'var(--accent)', b150: 'var(--warn)', raise: 'var(--bad)' };
@@ -37,7 +37,7 @@ const parseBoard = s => Array.from({ length: s.length / 2 }, (_, k) => icard('23
 
 function render() {
   const ts = TU();
-  $('tu-stats').innerHTML = ratingCard(ts, last) + evCards(ts, 'EV-Bilanz', `BB, ${ts.hands} Hände (River ohne weiteres Setzen gerechnet)`);
+  $('tu-stats').innerHTML = ratingCard(ts, last) + evCards(ts, 'EV-Bilanz', `BB, ${esc(ts.hands)} Hände (River ohne weiteres Setzen gerechnet)`);
   $('tu-log').innerHTML = logHTML(ts.log);
   renderHeader();
 }
