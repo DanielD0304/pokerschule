@@ -79,8 +79,26 @@ export function mixMatrix(mix, acts, names, colors, hl) {
   return `<div class="matrix-wrap"><div class="matrix" role="img" aria-label="Strategie-Tabelle, Details je Hand im Tooltip">${o}</div></div><div class="legend">${legend}<span>Fahre über eine Hand für die genauen Anteile.</span></div>`;
 }
 
-/** Analyse einer Entscheidung: Einstufung, EV-Tabelle, Gleichgewicht, Chart. */
-export function decisionBlock({ index, face, r, labels, ev, chosen, mixText, extra = '', chart = '', chartTitle = 'Strategie-Chart für diese Situation' }) {
+/**
+ * Abschnitt „Warum?“ aus src/core/why.js: Balken mit Text, Gründe, Einordnung. compute liefert das Ergebnis;
+ * scheitert die Rechnung, bleibt die übrige Analyse stehen.
+ */
+export function whyBlock(compute) {
+  const nb = s => s.replace(/(\d) (%|BB)/g, '$1\u00a0$2'); // Zahl und Einheit nicht am Zeilenende trennen
+  let y;
+  try { y = compute(); } catch (e) {
+    console.warn('„Warum?“ nicht berechenbar', e);
+    return '<div class="why"><h3>Warum?</h3><p class="muted">Für diese Entscheidung ließ sich keine Begründung berechnen.</p></div>';
+  }
+  const bars = y.bars.map(b => `<li><span>${b.label}</span><span class="track" aria-hidden="true"><i style="width:${(b.share * 100).toFixed(1)}%"></i></span><b>${nb(b.text)}</b></li>`).join('');
+  return `<div class="why"><h3>Warum?</h3>
+    ${bars ? `<p>${y.title}</p><ul class="why-bars">${bars}</ul>` : ''}
+    ${y.points.length ? `<ul class="why-points">${y.points.map(p => `<li>${nb(p.text)}</li>`).join('')}</ul>` : ''}
+    <p><b>Einordnung:</b> ${nb(y.verdict.text)}</p></div>`;
+}
+
+/** Analyse einer Entscheidung: Einstufung, EV-Tabelle, Gleichgewicht, „Warum?“, Chart. */
+export function decisionBlock({ index, face, r, labels, ev, chosen, mixText, extra = '', why = '', chart = '', chartTitle = 'Strategie-Chart für diese Situation' }) {
   const verdict = r.q === 'eq' ? 'Die besten Optionen sind praktisch gleich gut.' : r.correct ? `${labels[chosen]} war richtig.` : `Besser wäre <b>${labels[r.bi]}</b> gewesen. EV-Verlust: <b>${nf(r.loss)} BB</b>.`;
   const rows = labels.map((l, k) => `<tr class="${k === r.bi && r.q !== 'eq' ? 'best' : ''} ${k === chosen ? 'mine' : ''}"><td>${l}${k === chosen ? ' (deine Wahl)' : ''}</td><td class="num">${sg(ev[k])} BB</td></tr>`).join('');
   return `<div class="decision" style="display:flex;flex-direction:column;gap:10px;${index ? 'border-top:1px solid var(--line);padding-top:12px' : ''}">
@@ -88,6 +106,7 @@ export function decisionBlock({ index, face, r, labels, ev, chosen, mixText, ext
     <div class="head">${badge(r.q)}<span>${verdict}</span>${r.q !== 'eq' ? `<span class="muted math">Rating ${r.delta >= 0 ? '+' : '−'}${Math.abs(r.delta)}</span>` : ''}</div>
     <div style="overflow-x:auto"><table class="evt">${rows}</table></div>
     ${mixText ? `<p>Das Gleichgewicht spielt deine Hand hier so: <b>${mixText}</b>.${extra ? ' ' + extra : ''}</p>` : extra ? `<p>${extra}</p>` : ''}
+    ${why}
     ${chart ? `<details><summary>${chartTitle}</summary><div style="margin-top:10px;display:flex;flex-direction:column;gap:8px">${chart}</div></details>` : ''}
   </div>`;
 }
