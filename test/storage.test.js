@@ -91,9 +91,9 @@ test('alte Stände ohne Fälligkeit: Laden und Import tragen sie nach, kein Fehl
 });
 
 test('normalize: beschädigte Felder fallen auf den Standard zurück, der Rest bleibt', () => {
-  const s = normalize({ version: 2, arena: { rating: 1234, n: 5, hist: null, cls: null, accN: null, log: 'x' }, quiz: { show: null, best: 4 }, dash: { spots: null, days: [] }, review: { items: null, mastered: 3, today: { d: '2026-12-22', n: 1 } }, ui: null });
+  const s = normalize({ version: 2, arena: { rating: 1234, n: 5, hist: null, cls: null, accN: null, log: 'x', hands: '7', ev: {} }, quiz: { show: null, best: 4 }, dash: { spots: null, days: [] }, review: { items: null, mastered: 3, today: { d: '2026-12-22', n: 1 } }, ui: null });
   const d = defaults();
-  assert.deepEqual([s.arena.rating, s.arena.n, s.arena.hist, s.arena.cls, s.arena.accN, s.arena.log], [1234, 5, d.arena.hist, {}, 0, []]);
+  assert.deepEqual([s.arena.rating, s.arena.n, s.arena.hist, s.arena.cls, s.arena.accN, s.arena.log, s.arena.hands, s.arena.ev], [1234, 5, d.arena.hist, {}, 0, [], 0, 0]);
   assert.deepEqual([s.quiz.show, s.quiz.best, s.dash, s.ui], [d.quiz.show, 4, d.dash, d.ui]);
   assert.deepEqual([s.review.items, s.review.mastered, s.review.today], [[], 3, { d: '2026-12-22', n: 1 }]);
 });

@@ -13,7 +13,8 @@
     // Startet die App nicht (Datei einer alten Version fehlt, Fehler im Startcode), bliebe die Seite leer: einmal neu laden, sonst Hinweis zeigen.
     addEventListener('error', function (e) {
       var s = e.target && e.target.tagName === 'SCRIPT', key = 'pokerschule.neugeladen', now = Date.now();
-      if (e.target !== window && !s) return;
+      // nur eigene Dateien, keine Bilder und keine Skripte von Browser-Erweiterungen
+      if ((e.target !== window && !s) || String((s ? e.target.src : e.filename) || '').indexOf(location.origin + '/') !== 0) return;
       setTimeout(function () {
         var root = document.getElementById('root');
         if (!root || root.childNodes.length) return;

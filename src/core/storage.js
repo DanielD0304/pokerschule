@@ -30,8 +30,8 @@ export function defaults() {
 }
 
 const isObj = v => v !== null && typeof v === 'object' && !Array.isArray(v);
-/** Passt ein Wert zur Art des Standardwerts? Ein leeres Feld oder ein Text statt einer Liste brächte die Oberfläche zum Absturz. */
-const fits = (d, v) => d === null || (v !== null && v !== undefined && Array.isArray(d) === Array.isArray(v) && (typeof d === 'object') === (typeof v === 'object'));
+/** Passt ein Wert zur Art des Standardwerts? Ein leeres Feld brächte die Oberfläche zum Absturz, ein Text statt einer Zahl ergäbe NaN. */
+const fits = (d, v) => d === null || (v !== null && typeof d === typeof v && Array.isArray(d) === Array.isArray(v));
 const fill = (d, v) => { const o = { ...d, ...v }; for (const f of Object.keys(d)) if (!fits(d[f], o[f])) o[f] = d[f]; return o; };
 /** Füllt fehlende und beschädigte Felder aus den Standardwerten auf (eine Ebene tief je Abschnitt). */
 export function normalize(raw) {
