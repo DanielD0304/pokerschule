@@ -156,7 +156,11 @@ const fakeClient = {
       eq: (c, v) => { p.push(v); w.push(`${c} = $${p.length}`); return b; },
       contains: (c, v) => { p.push(v); w.push(`${c} @> $${p.length}`); return b; },
       order: c => { order.push(c); return b; },
-      range: (from, to) => { limit = `limit ${Math.min(1000, to - from + 1)} offset ${from}`; return b; },
+      range: (from, to) => {
+        // Ohne eindeutige letzte Sortierspalte darf Postgres die Zeilen je Seite anders ordnen; PGlite tut es nur selten
+        if (!['id', 'match_id'].includes(order.at(-1))) throw new Error(`${table}: seitenweise ohne eindeutige Sortierung`);
+        limit = `limit ${Math.min(1000, to - from + 1)} offset ${from}`; return b;
+      },
       maybeSingle: () => { one = true; return b; },
       then: (ok, fail) => q(`select to_jsonb(t) as r from (select ${cols} from public.${table} where ${w.join(' and ')} ${order.length ? 'order by ' + order.join(', ') : ''} ${limit}) t`, p)
         .then(rows => ({ data: one ? rows[0]?.r ?? null : rows.map(x => x.r) }), error => ({ data: null, error })).then(ok, fail),
