@@ -4,6 +4,10 @@
 -- Spaltenrechte (grant select (…)) scheiden aus: Sie gelten je Rolle, nicht je Zeile, und sperrten auch das eigene Profil.
 -- Keine Daten betroffen: keine Tabelle, Spalte oder Zeile ändert sich.
 --
+-- Reihenfolge: zuerst diese Migration einspielen, direkt danach die Website veröffentlichen. Dazwischen zeigt die alte
+-- Website auf /spieler/:name keine fremden Profile. Umgekehrt fehlt der neuen Website die Funktion, und die Zeilen
+-- bleiben offen. Alles andere liest nur das eigene Profil und läuft in beiden Fällen weiter.
+--
 -- Zurücknehmen (öffnet öffentliche Profile wieder mit allen Spalten):
 --   alter policy "Profile: eigenes lesen" on public.profiles using (is_public or id = (select auth.uid()));
 --   alter policy "Profile: eigenes lesen" on public.profiles rename to "Profile: eigenes oder öffentliches lesen";
