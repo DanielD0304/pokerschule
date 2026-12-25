@@ -48,7 +48,7 @@ Functions bekommen den `service_role`-Schlüssel automatisch.
 
 - [ ] *Authentication → URL Configuration:* Site URL zuerst speichern, danach die Redirect URLs eintragen (beides
       gleichzeitig zu speichern hat am 18.12.2026 die Redirect URLs verworfen). Site URL `https://pokerschule.vercel.app`, Redirect URLs
-      `https://pokerschule.vercel.app/konto` und `http://localhost:5173/konto`. Für Preview-Deploys siehe Issue #51.
+      `https://pokerschule.vercel.app/konto` und `http://localhost:5173/konto`. Vorschauen brauchen keinen Eintrag, sie laufen ohne Konto.
 - [ ] *Sign In / Providers:* Email an, „Confirm email“ an, anonyme Anmeldung aus (Standard bei neuen Projekten).
 - [ ] *Authentication → Emails → SMTP Settings:* Zugangsdaten des Anbieters aus Schritt 1 eintragen. Erst danach
       lassen sich die Vorlagen bearbeiten.
@@ -66,8 +66,8 @@ Functions bekommen den `service_role`-Schlüssel automatisch.
 
 ## 6. Website (D in Vercel)
 
-- [ ] *Project → Settings → Environment Variables:* `VITE_SUPABASE_URL` und `VITE_SUPABASE_ANON_KEY` für Production
-      setzen. Für Preview erst nach der Entscheidung in Issue #51.
+- [ ] *Project → Settings → Environment Variables:* `VITE_SUPABASE_URL` und `VITE_SUPABASE_ANON_KEY` nur für Production
+      setzen, nicht für Preview und Development (Entscheidung vom 25.12.2026 in `ROADMAP.md`).
 - [ ] Neu deployen.
 
 ## 7. Abnahme (D und C)

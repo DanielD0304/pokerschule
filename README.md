@@ -118,4 +118,4 @@ npm run solve     # alle fünf Solver nacheinander (etwa 1 Stunde, davon Turn ~5
 
 Impressum, Datenschutzerklärung und Altershinweis sind in der App enthalten (Fußzeile). **Vor dem öffentlichen Betrieb müssen die gelb markierten Platzhalter in `src/web/pages/Legal.jsx` ausgefüllt werden.** Die Texte sind Vorlagen und keine Rechtsberatung.
 
-Lizenz: Alle Rechte vorbehalten, siehe [LICENSE](LICENSE). Die Schrift JetBrains Mono steht unter der SIL Open Font License 1.1 (`public/fonts/OFL-JetBrainsMono.txt`).
+Lizenz: proprietär, alle Rechte vorbehalten. Der Code ist öffentlich einsehbar, darf aber ohne Zustimmung nicht genutzt, verändert oder weitergegeben werden, siehe [LICENSE](LICENSE). Die Schrift JetBrains Mono steht unter der SIL Open Font License 1.1 (`public/fonts/OFL-JetBrainsMono.txt`).
