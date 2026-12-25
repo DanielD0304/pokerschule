@@ -61,7 +61,7 @@ Ohne Docker: `node --test test/online-server.test.js` spielt ganze Matches zwisc
 | Match-Liste, nach dem Ende die vollständige Analyse | `matches` | beide Spieler |
 | Online-Rating, Bilanz | `profiles.online` | wie das Profil (öffentlich, wenn eingeschaltet) |
 
-Anfragen an `online` tragen im Feld `action` den Zweig in `handle()` (`queue`, `act`, `resign` …), alles Weitere steht in eigenen Feldern. Der Spielzug steht in `move`: `{ "action": "act", "match": "…", "move": "raise" }`.
+Anfragen an `online` tragen im Feld `action` den Zweig in `handle()` (`queue`, `act`, `resign` …), alles Weitere steht in eigenen Feldern. Ein Spielzug sieht so aus: `{ "action": "act", "match": "…", "hand": 3, "node": "root", "move": "raise" }`. `hand` und `node` nennen die Stelle, die der Spieler gesehen hat; ist die Hand schon weiter, lehnt der Server den Zug ab. Sonst würde ein doppelter Klick auf „Fold“ auch die nächste Hand folden.
 
 Ablauf eines Zugs: Browser → `online` (Zug prüfen, Zustand fortschreiben, ggf. neu mischen) → `online_save` speichert Zustand und beide Sichten in einem Schritt, nur wenn seit dem Lesen niemand anderes geschrieben hat → Realtime meldet die neue Sicht an beide Browser.
 

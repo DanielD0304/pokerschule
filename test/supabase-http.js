@@ -40,6 +40,8 @@ function filters(params) {
   return w.length ? ' where ' + w.join(' and ') : '';
 }
 async function rpc(run, fn, args) {
+  const [f] = await run('select proretset from pg_proc where oid = to_regproc($1)', ['public.' + ident(fn)]);
+  if (!f || f.proretset) throw new Error(`${fn}: unbekannt oder liefert mehrere Zeilen, das ist nicht nachgebaut`);
   const types = await run(`select a.name, format_type(a.type, null) as type from pg_proc p, unnest(p.proargnames, p.proargtypes::oid[]) as a(name, type)
     where p.oid = to_regproc($1)`, ['public.' + ident(fn)]);
   const used = types.filter(t => Object.hasOwn(args, t.name));
@@ -84,9 +86,12 @@ async function rest(req, url, token) {
 
 // ---------- Realtime (nur match_seats) ----------
 const channels = new Set();
+/** Nutzer-ids, bei denen gerade keine Realtime-Meldungen ankommen. */
+export const muted = new Set();
 /** Schickt jedem Abonnenten seine geänderten Plätze; gelesen wird mit seinen Rechten, also mit Row Level Security. */
 async function publish() {
   for (const ch of channels) {
+    if (muted.has(ch.token)) continue;
     const rows = await asToken(ch.token, run => run(`select * from public.match_seats where ${ch.filter.replace(/^user_id=eq\.([0-9a-f-]{36})$/, "user_id = '$1'")} order by view ->> 'now'`));
     for (const row of rows) {
       const key = row.match_id, now = JSON.stringify(row.view);

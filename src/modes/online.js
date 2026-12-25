@@ -135,10 +135,14 @@ export const acceptInvite = code => run(async () => {
   if (r?.match) await loadMatch(r.match);
 });
 
-/** Spielzug, z. B. 'fold' oder 'push'. */
-export const act = move => run(async () => {
-  const v = st.view; if (!v) return;
-  await call('act', { match: v.id, move });
+/**
+ * Spielzug, z. B. 'fold' oder 'push'. hand und node sagen dem Server, für welche Stelle er gilt.
+ * Ein zweiter Klick, während der erste noch läuft, tut nichts.
+ */
+export const act = async move => st.busy ? null : run(async () => {
+  const v = st.view; if (!v?.hand) return;
+  // Neue Sicht selbst laden: Bis Realtime sie meldet, stünden sonst die alten Knöpfe noch da
+  try { await call('act', { match: v.id, hand: v.hand.no, node: v.hand.node, move }); } finally { await loadMatch(v.id); }
 });
 export const resign = () => run(() => call('resign', { match: st.view.id }));
 export const rematch = () => run(async () => {

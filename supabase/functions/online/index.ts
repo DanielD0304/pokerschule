@@ -174,6 +174,9 @@ async function handle(uid: string, body: any) {
     }
     case 'act':
       return withMatch(String(body.match), uid, (S, seat, _seen, now) => {
+        // Der Zug gilt nur für die Stelle, die der Spieler gesehen hat. Sonst träfe ein doppelter Klick oder ein Zug genau
+        // beim Ablauf der Bedenkzeit die nächste Hand: Der Big Blind ist dort sofort wieder dran.
+        if (S.hand && (S.hand.no !== body.hand || S.hand.node !== body.node)) throw new Fail('Dein Zug kam zu spät, die Hand ist schon weiter.', 409);
         const r = O.act(ctx, S, seat, String(body.move), now);
         if (!r.ok && !r.changed) throw new Fail(r.error, 409);
         return r;

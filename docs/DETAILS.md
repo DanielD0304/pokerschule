@@ -326,7 +326,8 @@ Konfiguration: `knip.json`.
 | Neuladen nach Fehlern | `src/core/recover.js`, `src/web/ErrorBoundary.jsx`, Startskript in `index.html` | `test/recover.test.js` (nur die Regeln) |
 | Wiederholungsplan | `src/core/schedule.js` | `test/schedule.test.js`, `test/sync.test.js` |
 | Fehler-Training, Texte aus dem Speicherstand maskiert (`esc()`) | `src/modes/review.js`, `dom.js` | `test/dom.test.js` |
-| Online, Community | `src/core/online.js`, `community.js` | `test/online.test.js`, `test/online-server.test.js` (mit Edge Function), `test/community.test.js` |
+| Online, Community | `src/core/online.js`, `community.js` | `test/online.test.js`, `test/community.test.js` |
+| Online, Browser und Server zusammen | `src/modes/online.js`, `supabase/functions/online/` | `test/online-server.test.js` |
 | Turn-Solver | `solver/turnsolve.js` | `test/turnsolver.test.js` |
 | Solver-Daten | `public/data/` | `test/solver-data.test.js` (Struktur, Grenzen der Lösungsgüte) |
 | Messung | `scripts/measure.js` | `test/measure.test.js` |
@@ -334,4 +335,4 @@ Konfiguration: `knip.json`.
 | Texte aus dem Speicherstand maskiert (`esc()`) | `src/modes/dom.js`, Spielmodi, `backup.js` | `test/escape.test.js` |
 | Datenbank | `supabase/migrations/` | `test/database.test.js`, `test/rls.test.js`, `supabase/tests/` |
 | Datenexport, Konto löschen | `src/core/export.js`, `export_account()`, `delete_account()` | `test/datenschutz.test.js` (Inhalt und Reste; nicht der Klickweg) |
-| Modi, Oberfläche | `src/modes/`, `src/web/` | nicht getestet (#35) |
+| Übrige Modi, Oberfläche | `src/modes/`, `src/web/` | nicht getestet (#35) |

@@ -4,9 +4,10 @@
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { calls, close, loadFunction, player, q, unsupported } from './supabase-http.js';
+import { calls, close, loadFunction, muted, player, q, unsupported } from './supabase-http.js';
 import { ACTION_NAME, BANK_MS, DUEL_HANDS, THINK_MS } from '../src/core/online.js';
 
+if (unsupported && process.env.CI) throw new Error(unsupported); // in der CI nicht still überspringen
 const opts = { skip: unsupported };
 if (!unsupported) await loadFunction('online');
 const players = [];
@@ -108,6 +109,33 @@ test('Gegnersuche, Preflop-Duell mit echten Zügen über alle zehn Hände', opts
   assert.equal(view(a).record.hands.length, DUEL_HANDS);
   assert.equal(view(a).record.result.reason, 'hands');
   for (const p of [a, b]) assert.equal((await ratings(p, 'duel')).games, 1);
+});
+
+test('Ein doppelter Klick foldet nicht die nächste Hand, der eigene Zug erscheint auch ohne Realtime', opts, async () => {
+  const [a, b] = [await newPlayer('Gero'), await newPlayer('Hedi')];
+  await b.online.acceptInvite(await a.online.createInvite('pf20'));
+  await until(() => view(a) && view(b), 'Match bei beiden');
+  const [sb, bb] = view(a).hand.turn.who === 'me' ? [a, b] : [b, a];
+  await move(sb, 'push');
+  await until(() => view(bb).hand.turn.who === 'me', 'Big Blind am Zug');
+  // Veraltete Züge direkt an den Server: Der Spieler ist dran und darf folden, aber die Stelle (hier) oder die Hand (unten) ist vorbei
+  const late = async (hand, node) => {
+    const { error } = await bb.sb.functions.invoke('online', { body: { action: 'act', match: view(bb).id, hand, node, move: 'fold' } });
+    assert.match((await error.context.json()).error, /zu spät/);
+  };
+  await late(1, 'pf_sb');
+  // Nach dem Fold ist der Big Blind als Small Blind der nächsten Hand sofort wieder dran, und Fold ist dort auch erlaubt
+  muted.add(bb.id);
+  const from = calls.length;
+  await Promise.all([bb.online.act('fold'), bb.online.act('fold')]);
+  assert.equal(view(bb).handNo, 2);
+  assert.deepEqual([view(bb).hand.turn.who, view(bb).hand.log], ['me', []]);
+  assert.deepEqual(calls.slice(from).map(c => c.status), [200]);
+  assert.equal(bb.online.getOnline().error, null);
+  await late(1, view(bb).hand.node);
+  muted.delete(bb.id);
+  await move(bb, 'fold');
+  await until(() => [a, b].every(p => view(p).handNo === 3), 'dritte Hand');
 });
 
 test('Läuft die Bedenkzeit ab, meldet der Browser das, und der Zug zählt als Fold', opts, async t => {
