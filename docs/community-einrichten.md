@@ -48,5 +48,5 @@ Alle neuen Tabellen haben Row Level Security ohne Richtlinien. Browser greifen n
 
 ## 4. Betrieb
 
-- Kosten: Ranglisten sind einfache Abfragen; die Wochen-Challenge braucht etwa 22 Function-Aufrufe je Teilnahme.
+- Kosten: Ranglisten sind einfache Abfragen; die Wochen-Challenge braucht etwa 22 Function-Aufrufe je Teilnahme (aus dem Ablauf gerechnet, nicht gemessen: Abruf, Start und 20 Antworten; dazu je Seitenaufruf die Liste früherer Wochen).
 - Für viele Nutzer (mehrere Tausend Profile) lohnt sich später ein Index oder eine vorberechnete Tabelle für `leaderboard()`; heute rechnet die Funktion bei jedem Aufruf über alle Profile.

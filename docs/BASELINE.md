@@ -10,6 +10,8 @@ Prozent des Pots, die ein perfekter Gegner im Schnitt gegen die Strategie gewinn
 
 Befehl: `npm run measure` · Stand: 12.12.2026, Commit `89a9c27` (main), Solver-Daten `306aa52208ed`
 
+Nachgemessen am 25.12.2026, Commit `d001d25` (main): alle Werte und der Stand der Solver-Daten unverändert.
+
 | Stufe | Spots | Maximum | Median | Mittel | Grenze im Test |
 |---|---|---|---|---|---|
 | Flop | 60 | 0,0070 % | 0,0020 % | 0,0022 % | < 0,05 % |
@@ -24,6 +26,7 @@ Befehl: `npm run build && npm run measure`
 
 | Stand | Einstieg JS + CSS, gzip | Anlass |
 |---|---|---|
+| 25.12.2026, Commit `d001d25` (main) | 161,2 KB | Zwischenwerte aus den PRs vom 22.12.2026: 151,9 KB nach #87 (Vite 8), 160,1 KB nach #88 bis #90 („Warum?“, Lektionen, Fälligkeiten), 160,2 KB nach #92, 161,2 KB nach #93 (Fehlergrenze) |
 | 18.12.2026, Branch `claude/vite-6` | 155,7 KB | Vite 6.4.6, plugin-react 4.7.0 (#60); +1,1 KB, weil das CommonJS-Plugin von Vite 6 React-Module in träge `require`-Hüllen packt |
 | 18.12.2026, Commit `3a04a62` (main) | 154,6 KB | Stand vor #60, nach den Dependabot-Updates (u. a. React 19.3) |
 | 12.12.2026, Branch `claude/react-router` | 131,9 KB | react-router 7.18.7 (#10) |
@@ -40,24 +43,28 @@ Frühere Angabe: rund 96 KB (Stand 9.10.2026, `docs/roadmap/00-uebersicht.md`, B
 
 ## Tests
 
-Befehl: `npm test` · Stand: 12.12.2026, Windows 11, Node 24.19
+Befehl: `npm test`, Build mit `npm run build` · Windows 11, Node 24.19 · Die Abdeckung gilt für `src/core`, Grenzen: Zeilen und
+Funktionen 80 %, Zweige 70 %.
 
-| Größe | Wert |
+| Stand | Tests | Laufzeit lokal | Zeilen | Zweige | Funktionen | Build |
+|---|---|---|---|---|---|---|
+| 25.12.2026, Commit `d001d25` (main) | 187 von 187 grün | 2:06 min (gleichzeitig mit Lint und Build; Evaluator mit 1 Mio. Händen 2:05 min) | 99,82 % | 96,96 % | 99,68 % | 3,0 s |
+| 12.12.2026, Branch `claude/projekt-standard`, mit `test/measure.test.js` | 94 von 94 grün | 53 s bis 1:56 min je nach Last (zwei Läufe; Evaluator mit 1 Mio. Händen macht den Großteil aus) | 99,70 % | 95,43 % | 99,71 % | 5,6 s |
+
+Laufzeit in der CI (GitHub Actions):
+
+| Stand | Wert |
 |---|---|
-| Tests | 94 von 94 grün (Branch `claude/projekt-standard`, mit `test/measure.test.js`) |
-| Laufzeit lokal | 53 s bis 1:56 min je nach Last (zwei Läufe; Evaluator mit 1 Mio. Händen macht den Großteil aus) |
-| Laufzeit CI (Tests + Build) | 1:20 bis 1:40 min (GitHub Actions, Oktober 2026) |
-| Abdeckung `src/core` Zeilen | 99,70 % (Grenze 80 %) |
-| Abdeckung `src/core` Zweige | 95,43 % (Grenze 70 %) |
-| Abdeckung `src/core` Funktionen | 99,71 % (Grenze 80 %) |
-| Build (`npm run build`) | 5,6 s |
+| 22.12.2026, fünf Läufe auf main (`gh run view <id> --json jobs`) | Job `test` 0:44 bis 1:26 min, Job `build` 9 bis 14 s |
+| Oktober 2026 (Befehl unbekannt) | Tests und Build zusammen 1:20 bis 1:40 min |
 
-`src/modes` und `src/web` (rund 4 200 Zeilen) sind nicht durch Tests abgedeckt (#35).
+`src/modes` und `src/web` zählt die Abdeckung nicht mit (#35): 4 809 Zeilen JS und JSX am 25.12.2026
+(`git ls-files src/modes src/web | grep -E '\.jsx?$' | xargs wc -l`), rund 4 200 am 12.12.2026 (Befehl unbekannt).
 
 ## Lint
 
-Befehl: `npm run lint` · Stand: 12.12.2026 · 0 Fehler, 5 Warnungen (`react-hooks/exhaustive-deps` in
-`src/web/ModeHost.jsx` und `src/web/pages/Groups.jsx`).
+Befehl: `npm run lint` · Stand: 25.12.2026, Commit `d001d25` · 0 Fehler, 5 Warnungen (`react-hooks/exhaustive-deps` in
+`src/web/ModeHost.jsx` und `src/web/pages/Groups.jsx`), wie am 12.12.2026.
 
 ## Sicherheit
 
@@ -67,3 +74,16 @@ Befehl: `npm run lint` · Stand: 12.12.2026 · 0 Fehler, 5 Warnungen (`react-hoo
 | 18.12.2026, vor #60 (Vite 5.4.21) | 0 | 3: Vite kritisch (Dev-Server im Netz erlaubt Codeausführung, behoben ab 6.4.6) plus 8 ältere Vite-Meldungen, esbuild mittel, semver mittel |
 | 12.12.2026, nach #10 (react-router 7.18.7, Vite 5.4.21) | 0 | 2: Vite hoch (8 Meldungen, nur Dev-Server, behoben erst ab Vite 6.4.4), esbuild mittel |
 | 12.12.2026, vorher | 3 hoch (`react-router-dom` und Abhängigkeiten) | 5 (1 mittel, 4 hoch) |
+
+## Laufzeit der Solver
+
+Angaben aus den Commits und PRs der jeweiligen Läufe, 16 Threads; seitdem nicht neu gemessen.
+
+| Befehl | Laufzeit | Stand |
+|---|---|---|
+| `npm run solve:turn` (600 Iterationen, 60 Spots) | rund 100 min | 11.10.2026, Commit `45b028f` (PR #7) |
+| `npm run solve:flop` (1 000 Iterationen, 60 Boards) | 9 min | 10.10.2026, Commit `e97d61e` (PR #6) |
+| `npm run solve:preflop`, `solve:hu`, `solve:river` | nicht gemessen | – |
+
+Frühere Angabe in der README: „etwa 1 Stunde, davon Turn ~50 Min.“ (11.10.2026, Commit `719c73d`). Sie entstand, als erst 30 von
+60 Turn-Spots fertig waren; der vollständige Lauf dauerte rund 100 Minuten.

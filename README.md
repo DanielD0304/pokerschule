@@ -38,7 +38,7 @@ npm run preview   # Build lokal ansehen
 npm run measure   # Kennzahl: Lösungsgüte je Stufe und Startdownload (nach build)
 ```
 
-Der Evaluator-Test vergleicht 1 Mio. zufällige Hände mit einer unabhängigen Referenzbewertung und dauert etwa eine Minute. Die CI (`.github/workflows/ci.yml`) führt bei jedem Push Tests, Build und Messung aus; jeder PR gegen `main` bekommt ein automatisches Review (`claude-review.yml`). Arbeitsweise und Regeln: [CLAUDE.md](CLAUDE.md), Ziele und Entscheidungen: [docs/ROADMAP.md](docs/ROADMAP.md), Kennzahlen: [docs/BASELINE.md](docs/BASELINE.md).
+Der Evaluator-Test vergleicht 1 Mio. zufällige Hände mit einer unabhängigen Referenzbewertung und macht den Großteil der Testlaufzeit aus (gemessene Zeiten: [docs/BASELINE.md](docs/BASELINE.md)). Die CI (`.github/workflows/ci.yml`) führt bei jedem Push Tests, Build und Messung aus; jeder PR gegen `main` bekommt ein automatisches Review (`claude-review.yml`). Arbeitsweise und Regeln: [CLAUDE.md](CLAUDE.md), Ziele und Entscheidungen: [docs/ROADMAP.md](docs/ROADMAP.md), Kennzahlen: [docs/BASELINE.md](docs/BASELINE.md).
 
 ### Aufbau
 
@@ -100,12 +100,14 @@ Die Skripte in `solver/` erzeugen die Daten in `public/data/` neu:
 | `riversolve.js [iter]` | `river-data.json` | 24 River-Spots auf den 12 festen Flop-Boards, exakt gelöst, mit Lösungsgüte je Spot |
 
 ```bash
-npm run solve     # alle fünf Solver nacheinander (etwa 1 Stunde, davon Turn ~50 Min. auf 16 Threads), schreibt nach public/data/
+npm run solve     # alle fünf Solver nacheinander (allein Flop und Turn rund 110 Min. auf 16 Threads), schreibt nach public/data/
 ```
 
-**Lösungsgüte** heißt: So viel Prozent des Pots könnte ein perfekter Gegenspieler im Schnitt gegen die Strategie gewinnen. Aktuell liegen alle River-Spots bei höchstens 0,1 % und alle Flop-Boards unter 0,01 % des Pots (im Rahmen des jeweiligen Modells). Die Werte stehen in den Daten und in jeder Analyse.
+Laufzeiten auf 16 Threads: Flop 9 Minuten (`npm run solve:flop`, 10.10.2026), Turn rund 100 Minuten (`npm run solve:turn`, 11.10.2026). Die übrigen Läufe und die Gesamtzeit sind nicht gemessen, siehe [docs/BASELINE.md](docs/BASELINE.md).
 
-**Seltene Knoten am River:** Führt der BB im Gleichgewicht nie, lernt der SB an `r_vsLead` sonst nichts und antwortet unsinnig. Der River-Solver lässt deshalb, wie der Turn-Solver, jeden Spieler beim Weitergeben der Reichweite jede Aktion mit mindestens ε / Zahl der Aktionen spielen („Zittern“): ε sinkt in der ersten Hälfte der Iterationen von 0,05 auf 0, nur die Lead-Entscheidung des BB behält mindestens 0,005. Dazu kommen abwechselnde Updates (erst SB, dann BB), und die Durchschnittsstrategie zählt erst ab drei Vierteln der Iterationen. EVs je Aktion werden mit ε = 0,005 ausgewertet, die Lösungsgüte exakt ohne Zittern. Ergebnis mit 1500 Iterationen: Lösungsgüte höchstens 0,074 % des Pots, und eine SB-Hand verliert an `r_vsLead` im Mittel 0,03 BB (höchstens 0,09 BB je Spot) gegenüber ihrer besten Option (vorher bis zu 2 BB).
+**Lösungsgüte** heißt: So viel Prozent des Pots könnte ein perfekter Gegenspieler im Schnitt gegen die Strategie gewinnen. Gemessen am 25.12.2026 mit `npm run measure`: Flop höchstens 0,007 %, Turn höchstens 0,272 %, River höchstens 0,074 % des Pots (im Rahmen des jeweiligen Modells). Mediane und Datenstand: [docs/BASELINE.md](docs/BASELINE.md). Die Werte stehen in den Daten und in jeder Analyse.
+
+**Seltene Knoten am River:** Führt der BB im Gleichgewicht nie, lernt der SB an `r_vsLead` sonst nichts und antwortet unsinnig. Der River-Solver lässt deshalb, wie der Turn-Solver, jeden Spieler beim Weitergeben der Reichweite jede Aktion mit mindestens ε / Zahl der Aktionen spielen („Zittern“): ε sinkt in der ersten Hälfte der Iterationen von 0,05 auf 0, nur die Lead-Entscheidung des BB behält mindestens 0,005. Dazu kommen abwechselnde Updates (erst SB, dann BB), und die Durchschnittsstrategie zählt erst ab drei Vierteln der Iterationen. EVs je Aktion werden mit ε = 0,005 ausgewertet, die Lösungsgüte exakt ohne Zittern. Ergebnis mit 1500 Iterationen (`npm run solve:river`, 11.10.2026): Lösungsgüte höchstens 0,074 % des Pots, und eine SB-Hand verliert an `r_vsLead` im Mittel 0,03 BB (höchstens 0,09 BB je Spot) gegenüber ihrer besten Option (vorher bis zu 2 BB; Rechenweg für diese Verluste in PR #8, kein Befehl im Repo).
 
 ## Grenzen der Modelle
 

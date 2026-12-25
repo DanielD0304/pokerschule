@@ -6,7 +6,7 @@ Stand: 9. Oktober 2026 · Grundlage: Lastenheft Pokerschule, Website auf https:/
 
 Die Pokerschule läuft als Website ohne Server: Spielen gegen Bots (Arena, Preflop-Duell), Training (Flop, River, Fehler-Training, drei Quiz), Lernen, Statistik und eine Rangliste gegen Referenzspieler. Jede Entscheidung wird gegen einen Solver bewertet, der Fortschritt liegt im Browser.
 
-Phase 1 des Lastenhefts ist abgeschlossen. Aus Phase 2 sind zwei Punkte bereits erfüllt: Solver-Daten werden pro Modus nachgeladen (B-02), und der Startdownload liegt bei rund 96 KB statt der geforderten 500 KB.
+Phase 1 des Lastenhefts ist abgeschlossen. Aus Phase 2 sind zwei Punkte bereits erfüllt: Solver-Daten werden pro Modus nachgeladen (B-02), und der Startdownload liegt bei rund 96 KB (9.10.2026, Befehl unbekannt) statt der geforderten 500 KB. Am 25.12.2026 sind es 161,2 KB gzip (`npm run build && npm run measure`, siehe [BASELINE.md](../BASELINE.md)).
 
 ## Ziel
 
