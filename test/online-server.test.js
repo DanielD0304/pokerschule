@@ -1,0 +1,164 @@
+// Online-Spiel im Ganzen: src/modes/online.js (Browser) und supabase/functions/online (Server) spielen miteinander,
+// mit echtem supabase-js auf beiden Seiten und Postgres in PGlite (test/supabase-http.js). Fängt Fehler, die erst zwischen
+// beiden entstehen, etwa ein falsch benanntes Feld in der Anfrage (#104).
+import { test, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { calls, close, loadFunction, muted, player, q, unsupported } from './supabase-http.js';
+import { ACTION_NAME, BANK_MS, DUEL_HANDS, THINK_MS } from '../src/core/online.js';
+
+if (unsupported && process.env.CI) throw new Error(unsupported); // in der CI nicht still überspringen
+const opts = { skip: unsupported };
+if (!unsupported) await loadFunction('online');
+const players = [];
+const newPlayer = async name => { const p = await player(name); await p.online.startOnline(); players.push(p); return p; };
+after(async () => { players.forEach(p => p.logout()); await close(); });
+
+const view = p => p.online.getOnline().view;
+/** Wartet, bis cond gilt (auch asynchron). setImmediate, weil ein Test setTimeout anhält. */
+async function until(cond, what) {
+  for (const end = performance.now() + 15000; !await cond();) {
+    if (performance.now() > end) throw new Error('kommt nicht: ' + what);
+    await new Promise(r => { setImmediate(r); });
+  }
+}
+/** Macht einen Zug wie ein Klick auf den Knopf und prüft, dass er ankommt. Liefert den Zug. */
+async function move(p, a) {
+  const before = view(p), hand = before.hand;
+  await p.online.act(a);
+  assert.equal(p.online.getOnline().error, null, `„${a}“ wird angenommen`);
+  await until(() => view(p).now > before.now || view(p).hand?.turn?.who !== 'me' || view(p).hand.no !== hand.no || view(p).status !== 'active', 'neue Sicht nach dem Zug');
+  return { hand: hand.no, seat: before.seat, a };
+}
+/** Spielt das Match mit den Knöpfen, die die Sicht anbietet, zu Ende. In jeder dritten Hand immer der höchste Einsatz, sonst reihum: So kommt jede Zugart vor. */
+async function playOut(a, b) {
+  const moves = [], id = view(a).id;
+  while (view(a).status === 'active') {
+    const p = [a, b].find(x => view(x).hand?.options.length);
+    assert.ok(p, 'einer von beiden ist am Zug');
+    const { no, options: o } = view(p).hand;
+    moves.push(await move(p, o[no % 3 === 2 ? o.length - 1 : moves.length % o.length].a));
+    assert.ok(moves.length < 200, 'das Match endet');
+  }
+  await until(() => [a, b].every(p => view(p).id === id && view(p).status === 'finished'), 'Ende bei beiden');
+  return moves;
+}
+/** Der Server hat genau die geklickten Züge verbucht, beide sehen dieselbe Analyse, und das Match ist gespeichert. */
+async function checkRecord(a, b, moves) {
+  const r = view(a).record, mine = view(a).id;
+  assert.deepEqual(view(b).record, r);
+  assert.deepEqual(r.hands.flatMap(h => h.log.filter(l => l.a !== 'auto').map(l => ({ hand: h.no, seat: l.seat, a: l.a }))), moves);
+  assert.equal(r.decisions.length, moves.length);
+  assert.ok(r.decisions.every(d => !d.timeout));
+  const [m] = await q('select status, record from public.matches where id = $1', [mine]);
+  assert.equal(m.status, 'finished');
+  for (const p of [a, b]) {
+    const [h] = await p.online.history();
+    assert.equal(h.id, mine);
+    assert.equal(h.seat, view(p).seat);
+    assert.deepEqual(h.record, r);
+  }
+}
+const ratings = async (p, kind) => (await q('select online -> $2 as o from public.profiles where id = $1', [p.id, kind]))[0].o;
+
+test('Einladung, Push/Fold mit echten Zügen bis zum Ende, Revanche, Aufgeben', opts, async () => {
+  const [a, b] = [await newPlayer('Anna'), await newPlayer('Bea')];
+  const code = await a.online.createInvite('pf10');
+  assert.match(code, /^[A-Z2-9]{8}$/);
+  assert.deepEqual(await b.online.peekInvite(code), { name: 'Anna', format: 'pf10', own: false });
+  await b.online.acceptInvite(code);
+  await until(() => view(a) && view(b), 'Match bei beiden');
+  assert.equal(view(a).opp.name, 'Bea');
+
+  // Ablehnen: nicht am Zug, kein erlaubter Zug. Beides ändert nichts.
+  const [on, off] = view(a).hand.turn.who === 'me' ? [a, b] : [b, a];
+  for (const [p, x, msg] of [[off, 'fold', 'Du bist nicht am Zug.'], [on, '3bet', 'Diese Aktion ist hier nicht möglich.'], [on, 'act', 'Diese Aktion ist hier nicht möglich.']]) {
+    await p.online.act(x);
+    assert.equal(p.online.getOnline().error, msg);
+  }
+  assert.equal(view(on).hand.turn.who, 'me');
+
+  const moves = await playOut(a, b);
+  await checkRecord(a, b, moves);
+  for (const p of [a, b]) if (view(p).record.result.score !== null) assert.equal((await ratings(p, 'pf')).games, 1);
+
+  const old = view(a).id;
+  await a.online.rematch();
+  await until(() => view(b).rematch[1], 'Angebot beim Gegner');
+  await b.online.rematch();
+  await until(() => [a, b].every(p => view(p).id !== old && view(p).status === 'active'), 'neues Match');
+  assert.equal(view(a).seat, 1, 'Plätze sind getauscht');
+  await b.online.resign();
+  await until(() => [a, b].every(p => view(p).status === 'finished'), 'Ende nach Aufgeben');
+  assert.equal(view(a).record.result.reason, 'resign');
+});
+
+test('Gegnersuche, Preflop-Duell mit echten Zügen über alle zehn Hände', opts, async () => {
+  const [a, b] = [await newPlayer('Cem'), await newPlayer('Dora')];
+  const queued = async (p, n) => (await q('select 1 from public.online_queue where user_id = $1', [p.id])).length === n;
+  a.online.findOpponent('duel');
+  await until(() => queued(a, 1), 'Platz in der Warteschlange');
+  a.online.cancelSearch();
+  await until(() => queued(a, 0), 'Suche abgebrochen');
+  a.online.findOpponent('duel');
+  await until(() => queued(a, 1), 'Platz in der Warteschlange');
+  b.online.findOpponent('duel');
+  await until(() => view(a)?.status === 'active' && view(b)?.status === 'active', 'Match bei beiden');
+  const moves = await playOut(a, b);
+  await checkRecord(a, b, moves);
+  assert.equal(view(a).record.hands.length, DUEL_HANDS);
+  assert.equal(view(a).record.result.reason, 'hands');
+  for (const p of [a, b]) assert.equal((await ratings(p, 'duel')).games, 1);
+});
+
+test('Ein doppelter Klick foldet nicht die nächste Hand, der eigene Zug erscheint auch ohne Realtime', opts, async () => {
+  const [a, b] = [await newPlayer('Gero'), await newPlayer('Hedi')];
+  await b.online.acceptInvite(await a.online.createInvite('pf20'));
+  await until(() => view(a) && view(b), 'Match bei beiden');
+  const [sb, bb] = view(a).hand.turn.who === 'me' ? [a, b] : [b, a];
+  await move(sb, 'push');
+  await until(() => view(bb).hand.turn.who === 'me', 'Big Blind am Zug');
+  // Veraltete Züge direkt an den Server: Der Spieler ist dran und darf folden, aber die Stelle (hier) oder die Hand (unten) ist vorbei
+  const late = async (hand, node) => {
+    const { error } = await bb.sb.functions.invoke('online', { body: { action: 'act', match: view(bb).id, hand, node, move: 'fold' } });
+    assert.match((await error.context.json()).error, /zu spät/);
+  };
+  await late(1, 'pf_sb');
+  // Nach dem Fold ist der Big Blind als Small Blind der nächsten Hand sofort wieder dran, und Fold ist dort auch erlaubt
+  muted.add(bb.id);
+  const from = calls.length;
+  await Promise.all([bb.online.act('fold'), bb.online.act('fold')]);
+  assert.equal(view(bb).handNo, 2);
+  assert.deepEqual([view(bb).hand.turn.who, view(bb).hand.log], ['me', []]);
+  assert.deepEqual(calls.slice(from).map(c => c.status), [200]);
+  assert.equal(bb.online.getOnline().error, null);
+  await late(1, view(bb).hand.node);
+  muted.delete(bb.id);
+  await move(bb, 'fold');
+  await until(() => [a, b].every(p => view(p).handNo === 3), 'dritte Hand');
+});
+
+test('Läuft die Bedenkzeit ab, meldet der Browser das, und der Zug zählt als Fold', opts, async t => {
+  const [a, b] = [await newPlayer('Emil'), await newPlayer('Fine')];
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: Date.now() });
+  await b.online.acceptInvite(await a.online.createInvite('pf20'));
+  await until(() => view(a) && view(b), 'Match bei beiden');
+  const slow = view(a).hand.turn.who === 'me' ? a : b;
+  t.mock.timers.tick(THINK_MS + BANK_MS + 700);
+  await until(() => [a, b].every(p => view(p).handNo === 2), 'nächste Hand');
+  assert.deepEqual(view(slow).hands[0].log, [{ who: 'me', a: 'fold', timeout: true }]);
+  // Der nächste Zug kommt wieder an
+  await move([a, b].find(p => view(p).hand.turn.who === 'me'), 'fold');
+  await until(() => [a, b].every(p => view(p).handNo === 3), 'dritte Hand');
+});
+
+test('Jede Aktion der Edge Function wurde vom Browser aufgerufen und keine andere', opts, () => {
+  const source = fs.readFileSync(new URL('../supabase/functions/online/index.ts', import.meta.url), 'utf8');
+  const known = [...source.matchAll(/^ {4}case '(\w+)':/gm)].map(m => m[1]);
+  assert.ok(known.length >= 9);
+  assert.deepEqual([...new Set(calls.map(c => c.body.action))].sort(), known.sort());
+  assert.ok(!calls.some(c => c.data?.error === 'Unbekannte Aktion.' || c.status >= 500));
+  // Jede Zugart beider Spielarten wurde angenommen
+  const played = calls.filter(c => c.body.action === 'act' && c.status === 200).map(c => c.body.move);
+  assert.deepEqual([...new Set(played)].sort(), Object.keys(ACTION_NAME).sort());
+});

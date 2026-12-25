@@ -110,6 +110,12 @@ scheitern. Die Nachbildung von Supabase (Rollen, `auth.uid()`) liegt in `test/su
 `supabase/tests/database/` (`rls.test.sql`, `online.test.sql`) brauchen eine echte Supabase-Instanz und sind noch
 nicht gelaufen (#22).
 
+`test/online-server.test.js` prüft Browser und Server zusammen: `src/modes/online.js` und die Edge Function `online`
+spielen ganze Matches miteinander, beide mit dem echten `supabase-js`, dessen Anfragen `test/supabase-http.js` an PGlite
+weitergibt. Jeder Zweig der Edge Function muss dabei vom Browser aufgerufen werden, ein neuer ohne Aufruf lässt den Test
+scheitern. Node lädt die Function direkt als TypeScript, dafür braucht es Node ab 22.18, sonst wird der Test übersprungen.
+Die Edge Function `challenge` hat noch keinen solchen Test.
+
 ## Datenschutz
 
 Was wo liegt, wozu, wie lange, und was Datenexport und „Konto löschen“ davon erfassen. Stand 25.12.2026, geprüft mit
@@ -321,6 +327,7 @@ Konfiguration: `knip.json`.
 | Wiederholungsplan | `src/core/schedule.js` | `test/schedule.test.js`, `test/sync.test.js` |
 | Fehler-Training, Texte aus dem Speicherstand maskiert (`esc()`) | `src/modes/review.js`, `dom.js` | `test/dom.test.js` |
 | Online, Community | `src/core/online.js`, `community.js` | `test/online.test.js`, `test/community.test.js` |
+| Online, Browser und Server zusammen | `src/modes/online.js`, `supabase/functions/online/` | `test/online-server.test.js` |
 | Turn-Solver | `solver/turnsolve.js` | `test/turnsolver.test.js` |
 | Solver-Daten | `public/data/` | `test/solver-data.test.js` (Struktur, Grenzen der Lösungsgüte) |
 | Messung | `scripts/measure.js` | `test/measure.test.js` |
@@ -328,4 +335,4 @@ Konfiguration: `knip.json`.
 | Texte aus dem Speicherstand maskiert (`esc()`) | `src/modes/dom.js`, Spielmodi, `backup.js` | `test/escape.test.js` |
 | Datenbank | `supabase/migrations/` | `test/database.test.js`, `test/rls.test.js`, `supabase/tests/` |
 | Datenexport, Konto löschen | `src/core/export.js`, `export_account()`, `delete_account()` | `test/datenschutz.test.js` (Inhalt und Reste; nicht der Klickweg) |
-| Modi, Oberfläche | `src/modes/`, `src/web/` | nicht getestet (#35) |
+| Übrige Modi, Oberfläche | `src/modes/`, `src/web/` | nicht getestet (#35) |
