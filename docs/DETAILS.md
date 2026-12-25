@@ -103,6 +103,12 @@ Maximum, Median und das nach `w` (Häufigkeit des Boards) gewichtete Mittel; daz
 `dist/`, und einen SHA-256 über alle Dateien in `public/data` als Stand der Solver-Daten. Verfahren und
 Annahmeregel: `EXPERIMENTS.md`.
 
+`scripts/release-notes.js` macht aus `BASELINE.md` die Kennzahlen für ein Release: die Tabelle der Lösungsgüte mit
+Datum, Commit und Stand der Solver-Daten und die oberste Zeile der Tabelle „Startdownload“. Es rechnet die Lösungsgüte
+aus den aktuellen Daten nach und bricht bei einer Abweichung über die Rundung (vier Nachkommastellen) hinaus ab, ebenso
+bei fehlenden Tabellen oder einer Version, die nicht zu `package.json` passt. Ablauf: `CLAUDE.md`, „Milestone
+abschließen“.
+
 ## „Warum?“ in der Analyse
 
 `src/core/why.js` begründet jede Entscheidung in Flop, River und Preflop-Duell aus den Solver-Daten (Roadmap 05, C-02;
@@ -198,6 +204,7 @@ Ohne Fehlergrenze entfernt React bei jedem Fehler die ganze Oberfläche; im dunk
 | Turn-Solver | `solver/turnsolve.js` | `test/turnsolver.test.js` |
 | Solver-Daten | `public/data/` | `test/solver-data.test.js` (Struktur, Grenzen der Lösungsgüte) |
 | Messung | `scripts/measure.js` | `test/measure.test.js` |
+| Release-Notes | `scripts/release-notes.js` | `test/release-notes.test.js` |
 | Texte aus dem Speicherstand maskiert (`esc()`) | `src/modes/dom.js`, Spielmodi, `backup.js` | `test/escape.test.js` |
 | Datenbank | `supabase/migrations/` | `test/database.test.js`, `test/rls.test.js`, `supabase/tests/` |
 | Modi, Oberfläche | `src/modes/`, `src/web/` | nicht getestet (#35) |

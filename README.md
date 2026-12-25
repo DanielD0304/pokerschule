@@ -35,6 +35,7 @@ npm run lint      # ESLint
 npm run build     # Produktions-Build nach dist/
 npm run preview   # Build lokal ansehen
 npm run measure   # Kennzahl: Lösungsgüte je Stufe und Startdownload (nach build)
+npm run release:notes   # Kennzahlen aus docs/BASELINE.md für die Release-Notes (Ablauf in CLAUDE.md)
 ```
 
 Der Evaluator-Test vergleicht 1 Mio. zufällige Hände mit einer unabhängigen Referenzbewertung und dauert etwa eine Minute. Die CI (`.github/workflows/ci.yml`) führt bei jedem Push Tests, Build und Messung aus; jeder PR gegen `main` bekommt ein automatisches Review (`claude-review.yml`). Arbeitsweise und Regeln: [CLAUDE.md](CLAUDE.md), Ziele und Entscheidungen: [docs/ROADMAP.md](docs/ROADMAP.md), Kennzahlen: [docs/BASELINE.md](docs/BASELINE.md).

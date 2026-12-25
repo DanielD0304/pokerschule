@@ -4,6 +4,7 @@ dist/
 Thumbs.db
 *.log
 coverage/
+/release-notes.md
 .env
 .env.local
 supabase/.temp/

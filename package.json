@@ -17,6 +17,7 @@
     "lint": "eslint .",
     "measure": "node scripts/measure.js",
     "functions:sync": "node scripts/sync-functions.js",
+    "release:notes": "node scripts/release-notes.js",
     "solve:preflop": "node solver/precompute.js 30000",
     "solve:hu": "node solver/cfr.js 3000",
     "solve:flop": "node solver/flopsolve.js 1000",
