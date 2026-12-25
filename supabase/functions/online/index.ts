@@ -174,7 +174,7 @@ async function handle(uid: string, body: any) {
     }
     case 'act':
       return withMatch(String(body.match), uid, (S, seat, _seen, now) => {
-        const r = O.act(ctx, S, seat, String(body.action), now);
+        const r = O.act(ctx, S, seat, String(body.move), now);
         if (!r.ok && !r.changed) throw new Fail(r.error, 409);
         return r;
       });

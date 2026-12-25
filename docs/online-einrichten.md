@@ -43,6 +43,8 @@ npx supabase start
 npx supabase functions serve online
 ```
 
+Ohne Docker: `node --test test/online-server.test.js` spielt ganze Matches zwischen dem Browser-Modul `src/modes/online.js` und der Edge Function durch, mit PGlite statt Supabase. Realtime, Auth und PostgREST sind dort nachgebaut (`test/supabase-http.js`).
+
 ## 3. Betrieb
 
 - **Meldungen** stehen in der Tabelle `reports` (Dashboard → *Table Editor*).
@@ -59,7 +61,9 @@ npx supabase functions serve online
 | Match-Liste, nach dem Ende die vollständige Analyse | `matches` | beide Spieler |
 | Online-Rating, Bilanz | `profiles.online` | wie das Profil (öffentlich, wenn eingeschaltet) |
 
-Ablauf einer Aktion: Browser → `online` (Aktion prüfen, Zustand fortschreiben, ggf. neu mischen) → `online_save` speichert Zustand und beide Sichten in einem Schritt, nur wenn seit dem Lesen niemand anderes geschrieben hat → Realtime meldet die neue Sicht an beide Browser.
+Anfragen an `online` tragen im Feld `action` den Zweig in `handle()` (`queue`, `act`, `resign` …), alles Weitere steht in eigenen Feldern. Der Spielzug steht in `move`: `{ "action": "act", "match": "…", "move": "raise" }`.
+
+Ablauf eines Zugs: Browser → `online` (Zug prüfen, Zustand fortschreiben, ggf. neu mischen) → `online_save` speichert Zustand und beide Sichten in einem Schritt, nur wenn seit dem Lesen niemand anderes geschrieben hat → Realtime meldet die neue Sicht an beide Browser.
 
 **Mischen:** `crypto.getRandomValues` mit Verwerfen ungleich verteilter Werte, Fisher-Yates. Vor jeder Hand steht in der Sicht der SHA-256 von `salt:deck`; nach dem Match liegen Deck und Salt offen, und die Analyse-Seite prüft im Browser nach (`verifyRecord` in `src/core/online.js`).
 

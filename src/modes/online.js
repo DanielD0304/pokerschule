@@ -14,6 +14,7 @@ const set = patch => { st = { ...st, ...patch }; listeners.forEach(fn => fn()); 
 /** Server-Zeit (ms), aus dem Zeitstempel der letzten Sicht geschätzt. */
 export const serverNow = () => Date.now() + st.offset;
 
+/** Ruft die Edge Function auf. action ist der Zweig dort (handle() in index.ts), body die Angaben dazu, ohne eigenes Feld action. */
 async function call(action, body = {}) {
   const sb = await supabase();
   const { data, error } = await sb.functions.invoke('online', { body: { action, ...body } });
@@ -134,9 +135,10 @@ export const acceptInvite = code => run(async () => {
   if (r?.match) await loadMatch(r.match);
 });
 
-export const act = action => run(async () => {
+/** Spielzug, z. B. 'fold' oder 'push'. */
+export const act = move => run(async () => {
   const v = st.view; if (!v) return;
-  await call('act', { match: v.id, action });
+  await call('act', { match: v.id, move });
 });
 export const resign = () => run(() => call('resign', { match: st.view.id }));
 export const rematch = () => run(async () => {
