@@ -95,7 +95,7 @@ const catAt = (N, i) => category(scores(N.B, N.side)[i]);
  * Vergleicht dieselbe Starthand mit genau einer und ohne Karte der Flush-Farbe (je Starthand-Klasse, damit nicht
  * verschieden starke Hände verglichen werden): { n Klassen, with, without } als Mittel von f(i).
  */
-export function suitCompare(N, ok, f) {
+function suitCompare(N, ok, f) {
   const suit = flushSuit(N.B.board), cls = new Map();
   N.c.forEach((c, i) => {
     const k = suitCount(c, suit); if (!N.w[i] || k > 1 || !ok(i)) return;

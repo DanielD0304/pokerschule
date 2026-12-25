@@ -16,7 +16,7 @@ Closes #
 ## Tests
 
 - [ ] `npm test` grün (Abdeckungsgrenzen inklusive)
-- [ ] `npm run lint` grün
+- [ ] `npm run lint` und `npm run knip` grün
 - [ ] `npm run build` grün
 - [ ] Neue Logik in `src/core` hat Tests
 

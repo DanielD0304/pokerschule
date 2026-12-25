@@ -20,11 +20,8 @@ export const BOARDS = {
 export const PERIODS = { all: 'Gesamt', week: 'Diese Woche', month: 'Dieser Monat' };
 export const MIN_DECISIONS = 200;   // so viele Entscheidungen, bevor jemand in einer globalen Rangliste erscheint
 export const MIN_MATCHES = MIN_RANKED; // Online: gewertete Matches
-export const INACTIVE_DAYS = 30;    // danach ausgeblendet, nicht gelöscht
+const INACTIVE_DAYS = 30;    // danach ausgeblendet, nicht gelöscht
 export const GROUP_MAX = 50;
-export const GROUP_NAME_RE = /^[^<>]{3,40}$/;
-export const INVITE_DAYS = 7;
-export const CODE_RE = /^[A-Z2-9]{8}$/;
 export const SET_MAX_SPOTS = 12;
 
 const DAY = 86400000;

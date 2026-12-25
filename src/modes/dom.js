@@ -27,7 +27,7 @@ export const strCards = cs => cs.map(c => (rc(c.r) === 'T' ? '10' : rc(c.r)) + S
 export const badge = q => `<span class="badge" style="--c:var(${QUAL[q][1]})">${QUAL[q][0]}</span>`;
 export const modelNote = text => `<p class="model"><span class="chip">Modell</span> ${text}</p>`;
 
-export function spark(h) {
+function spark(h) {
   const v = h.slice(-60); if (v.length < 2) return '';
   const W = 170, H = 36, mn = Math.min(...v) - 5, mx = Math.max(...v) + 5;
   const pts = v.map((y, i) => [i / (v.length - 1) * (W - 6) + 3, H - 3 - (y - mn) / (mx - mn) * (H - 6)]);
@@ -51,7 +51,7 @@ export function logHTML(log) {
     : '<p class="muted">Noch keine Hände gespielt.</p>';
 }
 export function pushLog(ms, entry) { ms.log.unshift(entry); ms.log = ms.log.slice(0, 12); }
-export const WORST = ['blun', 'mist', 'inacc', 'eq', 'sharp', 'best'];
+const WORST = ['blun', 'mist', 'inacc', 'eq', 'sharp', 'best'];
 export const worstOf = qs => qs.slice().sort((a, b) => WORST.indexOf(a) - WORST.indexOf(b))[0] || null;
 
 /** Gewichtete Zufallsauswahl eines Index aus list mit Gewichten w, nur Einträge mit ok(x). */

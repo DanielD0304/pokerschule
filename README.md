@@ -32,6 +32,7 @@ npm ci
 npm run dev       # Entwicklungsserver auf http://localhost:5173
 npm test          # Tests mit Abdeckungsprüfung (Kernlogik ≥ 80 %)
 npm run lint      # ESLint
+npm run knip      # toter Code: unbenutzte Dateien, Exporte und Abhängigkeiten
 npm run build     # Produktions-Build nach dist/
 npm run preview   # Build lokal ansehen
 npm run measure   # Kennzahl: Lösungsgüte je Stufe und Startdownload (nach build)

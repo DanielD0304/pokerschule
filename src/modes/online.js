@@ -59,7 +59,7 @@ export async function startOnline() {
   pingTimer = setInterval(ping, PING_MS);
   document.addEventListener('visibilitychange', onVisible);
 }
-export function stopOnline() {
+function stopOnline() {
   if (channel) supabase().then(sb => sb.removeChannel(channel)).catch(() => {});
   channel = null; uid = null;
   clearInterval(pingTimer); clearTimeout(tick); clearTimeout(queueTimer);

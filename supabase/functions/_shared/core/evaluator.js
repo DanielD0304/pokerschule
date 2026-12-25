@@ -21,8 +21,6 @@ function topBits(mask, n) {
   return v << (4 * (5 - n));
 }
 
-export const CAT = ['Höchste Karte', 'Ein Paar', 'Zwei Paare', 'Drilling', 'Straße', 'Flush', 'Full House', 'Vierling', 'Straight Flush'];
-
 export function eval7(c) {
   cnt.fill(0); sm.fill(0);
   let rm = 0;

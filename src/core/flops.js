@@ -124,7 +124,7 @@ export function allocate(k, weights, min) {
   }
   return out;
 }
-export const MIN_PER_TYPE = { 'u-mono': 4, trips: 1, 'p-rainbow': 3, 'p-twotone': 3, 'u-rainbow': 3, 'u-twotone': 3 };
+const MIN_PER_TYPE = { 'u-mono': 4, trips: 1, 'p-rainbow': 3, 'p-twotone': 3, 'u-rainbow': 3, 'u-twotone': 3 };
 
 /**
  * Wählt k Boards, die zusammen alle Flops möglichst gut vertreten (gewichtete k-Medoids je Typ).

@@ -48,7 +48,7 @@ export function dataHash(dir = join(root, 'public/data')) {
 }
 
 // Startdownload: alles, was index.html direkt einbindet (JS und CSS), gzip-komprimiert.
-export function startBundle() {
+function startBundle() {
   const html = join(root, 'dist/index.html');
   if (!existsSync(html)) return null;
   const files = [...readFileSync(html, 'utf8').matchAll(/(?:src|href)="\/?(assets\/[^"]+\.(?:js|css))"/g)].map(m => m[1]);

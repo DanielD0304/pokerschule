@@ -12,21 +12,23 @@ export const TIE = .03;
 /** Zittern, mit dem der River-Solver die EVs auswertet (EPS_EV in solver/riversolve.js). */
 export const EPS_EV = .005;
 /** Ab diesem Anteil beigemischter seltener Züge weist der Text darauf hin (nur River). */
-export const NOISE = .1;
+const NOISE = .1;
 /** Blocker nennen wir nur ab diesem Unterschied zwischen den Gruppen; jede Gruppe muss mindestens BLOCK_GROUP der Range sein. */
-export const BLOCK_DIFF = .05, BLOCK_GROUP = .05;
+export const BLOCK_DIFF = .05;
+const BLOCK_GROUP = .05;
 /** Aktionen, die deine Range seltener spielt, gelten als „kommt praktisch nicht vor“. */
-export const OFFPATH = .005;
+const OFFPATH = .005;
 /** Nach einem Check: ab dieser Häufigkeit nennen wir, dass der Gegner selbst setzt (und nur, wenn er öfter setzt, als er auf deine Bet foldet). */
-export const PROBE = .25;
+const PROBE = .25;
 /** Um so viel muss deine Equity gegen die weitermachenden Hände unter der gegen alle liegen, damit wir beide vergleichen. */
 export const SHIFT = .02;
 /** River: Value-Bet ab dieser Equity gegen die weitermachenden Hände, Bluff unter BLUFF. */
-export const VALUE = .5, BLUFF = .2;
+export const VALUE = .5;
+const BLUFF = .2;
 /** Zwei Einsatzgrößen: Ab diesem Unterschied bei Folds oder Equity spricht eine Zahl für die bessere Größe. */
 export const CLEAR = .005;
 /** Weicht die eigene Rechnung weniger BB von der EV-Tabelle ab, bestätigt sie auch einen kleinen Vorsprung. */
-export const MATCH = .01;
+const MATCH = .01;
 
 const nf = (x, d) => x.toFixed(d).replace('.', ',');
 const bb = x => nf(x, Math.abs(x - Math.round(x)) < .005 ? 0 : 2);
