@@ -120,7 +120,7 @@ nicht abfragen. Danach `npm run measure`, `npm run functions:sync` und `npm test
 | Solver | `solver/` (`precompute.js`, `cfr.js`, `flopsolve.js`, `turnsolve.js`, `riversolve.js`) |
 | Solver-Daten | `public/data/` (pro Modus nachgeladen), Kopie in `supabase/functions/_shared/` |
 | Backend | `supabase/migrations/`, `supabase/tests/` (pgTAP), `supabase/functions/` (`online`, `challenge`) |
-| Tests | `test/*.test.js` (node:test), `test/database.test.js` (Migrationen in PGlite), `test/rls.test.js` (Zugriffsmatrix je Tabelle) |
+| Tests | `test/*.test.js` (node:test), `test/database.test.js` (Migrationen in PGlite), `test/rls.test.js` (Zugriffsmatrix je Tabelle), `test/datenschutz.test.js` (Datenexport, Konto löschen) |
 | Messung | `scripts/measure.js`, `docs/EXPERIMENTS.md`, `docs/experiments/log.csv`, `docs/BASELINE.md` |
 | CI und Review | `.github/workflows/ci.yml` (Jobs `test`, `build`, `lint` mit ESLint und knip), `functions-deploy.yml` (Edge Functions nach Merge auf `main`), `claude-review.yml`, `claude.yml`, `codeql.yml`; `.github/dependabot.yml` |
 | Vorlagen | `.github/ISSUE_TEMPLATE/` (Fehler, Funktion, Experiment), `.github/pull_request_template.md` |
