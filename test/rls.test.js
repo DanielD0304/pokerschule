@@ -6,9 +6,10 @@
 // Ergebnisse je Zugriff:
 //   denied  – Postgres lehnt ab (Fehler 42501: kein Recht oder Verstoß gegen eine Richtlinie)
 //   hidden  – kein Fehler, aber RLS blendet die fremden Zeilen aus (0 Zeilen gelesen bzw. betroffen)
-//   visible – die fremden Zeilen sind lesbar (nur bei Absicht, z. B. öffentliches Profil)
+//   visible – die Zeilen sind lesbar (nur in der Gegenprobe mit den eigenen; fremde Zeilen gibt keine Tabelle frei)
 //   partial – nur ein Teil ist lesbar (Gegenprobe: B sieht im Match den eigenen Platz, nicht den von C)
 // Ändern, Anlegen und Löschen fremder Daten ist nie erlaubt; zusätzlich muss jede Tabelle danach unverändert sein.
+// Öffentliche Profile liefert nur die Funktion public_profile(); welche Spalten sie zeigt, steht in PUBLIC_PROFILE.
 import { test } from 'node:test';
 import { supabaseDb } from './supabase-pglite.js';
 
@@ -53,11 +54,12 @@ const CLOSED = ops('denied', 'denied', 'denied', 'denied');
  * (gültig bis auf die Rechte). own: ob B die eigenen Zeilen direkt lesen darf (Gegenprobe, dass where trifft).
  */
 const MATRIX = {
+  // Auch öffentliche Profile (Opt-in) sind über die Tabelle nicht lesbar, sonst wären id und active_at sichtbar (#76).
   profiles: [
     { name: 'privates Profil von B', where: `id = '${B}'`, set: `display_name = 'Gekapert'`, insert: `(id) values ('${D}')`,
-      anon: ops('hidden', 'denied', 'denied', 'denied'), user: ops('hidden', 'denied', 'hidden', 'denied'), own: 'visible' },
+      anon: CLOSED, user: ops('hidden', 'denied', 'hidden', 'denied'), own: 'visible' },
     { name: 'öffentliches Profil von C (Opt-in)', where: `id = '${C}'`, set: `display_name = 'Gekapert'`, insert: `(id) values ('${D}')`,
-      anon: ops('visible', 'denied', 'denied', 'denied'), user: ops('visible', 'denied', 'hidden', 'denied'), own: 'visible', ownUid: C },
+      anon: CLOSED, user: ops('hidden', 'denied', 'hidden', 'denied'), own: 'visible', ownUid: C },
   ],
   progress: [{ where: `user_id = '${B}'`, set: `data = '{"x":1}'`, insert: `(user_id, data) values ('${D}', '{}')`,
     anon: CLOSED, user: ops('hidden', 'denied', 'hidden', 'denied'), own: 'visible' }],
@@ -156,6 +158,20 @@ for (const [table, cases] of Object.entries(MATRIX)) {
     });
   }
 }
+
+/** Alles, was ein öffentliches Profil zeigt (Seite /spieler/:name). Eine Spalte mehr ist eine Datenschutz-Entscheidung. */
+const PUBLIC_PROFILE = ['display_name', 'avatar', 'rating', 'ratings', 'counts', 'decisions', 'online', 'weekly', 'created_at'];
+test('öffentliches Profil: Besucher und fremde Nutzer sehen genau die Spalten der Profilseite', async () => {
+  for (const [who, uid] of [['Besucher ohne Konto', null], ['fremder Nutzer', A]]) {
+    const rows = await as(uid, () => q(`select * from public.public_profile('Cem')`));
+    eq(rows.map(r => r.display_name), ['Cem'], who);
+    eq(Object.keys(rows[0]), PUBLIC_PROFILE, `${who}: Spalten`);
+    if (JSON.stringify(rows).includes(C)) throw new Error(`${who}: Nutzer-id sichtbar`);
+  }
+});
+test('privates Profil: public_profile() liefert Besuchern und fremden Nutzern nichts', async () => {
+  for (const uid of [null, A]) eq(await as(uid, () => q(`select * from public.public_profile('Bea')`)), [], uid ? 'fremder Nutzer' : 'Besucher ohne Konto');
+});
 
 test('RLS-Prüfung erkennt eine Tabelle ohne RLS und eine Sicht ohne security_invoker', async () => {
   await db.exec(`create table public.zz_ohne_rls (id int); create view public.zz_sicht as select 1 as x;`);

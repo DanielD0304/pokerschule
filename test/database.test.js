@@ -1,4 +1,4 @@
-// Datenbank: Migrationen und Zugriffsrechte für Ranglisten, Freunde, Gruppen und Wochen-Challenge (Roadmap 03).
+// Datenbank: Migrationen und Zugriffsrechte für Profile, Ranglisten, Freunde, Gruppen und Wochen-Challenge (Roadmap 03).
 // Läuft ohne Docker in PGlite, Supabase-Auth nachgebildet (test/supabase-pglite.js). Die Tests ersetzen keinen
 // Lauf gegen ein echtes Supabase-Projekt (supabase test db), prüfen aber jede Funktion und jedes Recht.
 // Die systematische Prüfung fremder Zugriffe je Tabelle steht in test/rls.test.js.
@@ -29,6 +29,27 @@ await t('Profil-Update setzt Aktivität und Verlauf', async () => {
 await t('Nutzer setzen weder weekly noch active_at', async () => {
   await fails(() => as(A, () => q(`update public.profiles set weekly = '{"best":1}' where id = auth.uid()`)), /permission/);
   await fails(() => as(A, () => q(`update public.profiles set active_at = now() where id = auth.uid()`)), /permission/);
+});
+await t('eigenes Profil: select * und update … returning * liefern alle Spalten', async () => {
+  const all = (await q(`select column_name as c from information_schema.columns where table_schema = 'public' and table_name = 'profiles' order by ordinal_position`)).map(r => r.c);
+  for (const c of ['id', 'is_public', 'active_at', 'updated_at']) if (!all.includes(c)) throw new Error('Spalte fehlt: ' + c);
+  const own = await as(A, () => q(`select * from public.profiles`));
+  eq(own.map(r => r.id), [A], 'nur das eigene, obwohl Cem öffentlich ist'); eq(Object.keys(own[0]), all, 'select *');
+  // auch ein privates Profil (Bea) bleibt für die Besitzerin vollständig
+  const upd = await as(B, () => q(`update public.profiles set avatar = 'spade' where id = auth.uid() returning *`));
+  eq(upd.map(r => [r.id, r.avatar]), [[B, 'spade']]); eq(Object.keys(upd[0]), all, 'returning *');
+});
+await t('public_profile: Groß- und Kleinschreibung egal, nur öffentliche Profile, keine Platzhalter', async () => {
+  await db.exec(`update public.profiles set online = '{"pf":{"rating":1100,"games":3,"w":2,"d":0,"l":1}}', weekly = '{"played":2,"best":4}' where id = '${A}'`);
+  for (const [uid, name] of [[null, 'Anna'], [C, 'anna'], [A, 'ANNA']]) {
+    const [p, ...more] = await as(uid, () => q(`select * from public.public_profile($1)`, [name]));
+    eq(more.length, 0);
+    eq([p.display_name, p.rating, p.ratings.flop, p.counts.flop, p.decisions, p.online.pf.games, p.weekly.best], ['Anna', 1500, 1540, 250, 250, 3, 4], name);
+  }
+  // privat (auch für die Besitzerin selbst), unbekannt, Muster, leer
+  for (const [uid, name] of [[null, 'Bea'], [A, 'bea'], [B, 'Bea'], [null, 'Gibtsnicht'], [null, '%'], [null, 'A_na'], [null, ''], [null, null]])
+    eq(await as(uid, () => q(`select * from public.public_profile($1)`, [name])), [], String(name));
+  await db.exec(`update public.profiles set online = '{}', weekly = '{}' where id = '${A}'`);
 });
 await t('neue Tabellen sind für Browser gesperrt', async () => {
   for (const tb of ['rating_history', 'friendships', 'friend_links', 'groups', 'group_members', 'group_invites', 'group_sets', 'group_set_progress', 'weekly', 'weekly_entries'])

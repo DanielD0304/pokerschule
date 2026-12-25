@@ -28,7 +28,7 @@ export function Datenschutz() {
       <ul>
         <li><b>E-Mail-Adresse</b>, um dir Anmeldelinks zu schicken und dein Konto zu erkennen. Bei Anmeldung mit Apple oder Google erhalten wir von dort deine E-Mail-Adresse und eine Kennung, keine weiteren Profildaten.</li>
         <li><b>Lernfortschritt</b>: den Speicherstand (Ratings, Statistiken, gespeicherte Fehler, Einstellungen) und jede bewertete Entscheidung mit Modus, Situation, Einstufung, EV-Verlust und Zeitpunkt.</li>
-        <li><b>Profil</b>: einen selbst gewählten Anzeigenamen und Avatar sowie deine Ratings. Öffentlich sichtbar ist das Profil nur, wenn du es einschaltest.</li>
+        <li><b>Profil</b>: einen selbst gewählten Anzeigenamen und Avatar sowie deine Ratings. Öffentlich sichtbar ist das Profil nur, wenn du es einschaltest. Es zeigt dann Anzeigename, Avatar, Ratings, die Zahl deiner Entscheidungen, deine Online-Bilanz, Teilnahmen und beste Platzierung in der Wochen-Challenge und seit wann du dabei bist, aber nicht den Zeitpunkt deiner letzten Aktivität.</li>
       </ul>
       <p>Wir erheben keinen Klarnamen, kein Geburtsdatum und keine Zahlungsdaten. Zweck ist, deinen Fortschritt auf mehreren Geräten bereitzustellen (Art. 6 Abs. 1 lit. b DSGVO, Nutzungsvertrag). Beim Anlegen bestätigst du, mindestens 18 Jahre alt zu sein.</p>
       <p>Die Daten liegen bei <Ph>[Supabase, Inc., 970 Toa Payoh North #07-04, Singapur 318992]</Ph> in einem Rechenzentrum in der EU (Frankfurt am Main). Mit Supabase besteht ein Auftragsverarbeitungsvertrag; für mögliche Zugriffe aus Drittländern gelten <Ph>[Standardvertragsklauseln / Angaben prüfen]</Ph>. Damit du angemeldet bleibst, legt die Website ein Anmelde-Token im lokalen Speicher deines Browsers ab.</p>
