@@ -81,12 +81,48 @@ Commit-Nachrichten: `add:`, `fix:`, `perf:`, `test:`, `docs:` und ein deutscher 
 
 Sind alle Issues eines Milestones geschlossen:
 
-1. `npm run build && npm run measure` auf `main`, Werte in `docs/BASELINE.md` (mit Datum und Commit), PR wie üblich.
-2. Nach dem Merge: Tag `v<x.y.z>` auf `main` (Milestone M<n> → `v0.<n+1>.0`, Korrekturen danach als Patch) und
-   GitHub-Release mit generierten Notes und den Kennzahlen aus `docs/BASELINE.md`:
-   `gh release create v0.1.0 --target main --generate-notes --notes-file <kennzahlen.md>`. Tag und Release erst nach
-   Daniels Freigabe.
-3. Milestone und Übersichts-Issue schließen, offene Reste in den nächsten Milestone verschieben.
+1. **Abschluss-PR.** Auf aktuellem `main` messen, Werte in `docs/BASELINE.md` (Lösungsgüte mit Datum, Commit und Stand
+   der Solver-Daten, Startdownload als neue Zeile oben), im selben PR die Version in `package.json` und
+   `package-lock.json` anheben:
+
+   ```bash
+   npm run build
+   npm run measure
+   npm version 0.1.0 --no-git-tag-version
+   ```
+
+2. **Notes erzeugen**, nach dem Merge auf aktuellem `main`:
+
+   ```bash
+   git switch main
+   git pull --ff-only
+   npm run build
+   npm run release:notes -- v0.1.0 release-notes.md
+   ```
+
+   Das Skript zieht die Kennzahlen aus `docs/BASELINE.md`. Es bricht ab, wenn die Lösungsgüte nicht zu den aktuellen
+   Daten passt oder `package.json` eine andere Version hat; dann erst per PR korrigieren. Weicht der Startdownload vom
+   Build ab, warnt es nur. `release-notes.md` steht in `.gitignore`.
+3. **Freigabe.** Version, Commit und Inhalt von `release-notes.md` Daniel zeigen und auf sein Ja warten. Erst danach:
+
+   ```bash
+   gh release create v0.1.0 --target main --generate-notes --notes-file release-notes.md
+   ```
+
+   Der Befehl legt auch den Tag auf `main` an. Die Kennzahlen stehen im Release oben, darunter die generierten Notes.
+   Ist `main` seit der Freigabe weitergelaufen, zurück zu Schritt 2.
+4. Milestone und Übersichts-Issue schließen, offene Reste in den nächsten Milestone verschieben.
+
+**Versionen** (`v<x.y.z>`, `package.json` ohne `v`):
+
+- **Minor** bei jedem abgeschlossenen Milestone: `M<n>` → `v0.<n+1>.0`, also M0 → `v0.1.0`.
+- **Patch** für eine Korrektur, die nicht bis zum nächsten Milestone warten soll: `v0.1.0` → `v0.1.1`. Die Version kommt
+  im PR der Korrektur mit (`npm version patch --no-git-tag-version`), dann ab Schritt 2. Der Tag umfasst alles, was auf
+  `main` liegt, auch fertige Teile des nächsten Milestones.
+- Sonst kein Release: Ein Merge auf `main` geht auf Produktion, bekommt aber keinen Tag. `v1.0.0` entscheidet Daniel.
+
+Alle Befehle laufen in Git Bash und PowerShell. Die Notes nicht mit `>` umleiten: npm schreibt eigene Zeilen dazu, und
+PowerShell kann die Umlaute verfälschen.
 
 ## Befehle
 
@@ -101,6 +137,7 @@ npm run build              # Produktions-Build nach dist/ (~6 s)
 npm run preview            # Build lokal ansehen
 npm run measure            # Kennzahl: Lösungsgüte je Stufe, Startdownload (nach build); --csv für das Log
 npm run functions:sync     # Kernlogik und Solver-Daten in supabase/functions/_shared kopieren (Tests prüfen das)
+npm run release:notes      # Kennzahlen aus docs/BASELINE.md für die Release-Notes; -- v0.1.0 release-notes.md schreibt die Datei
 npm run solve:preflop      # Preflop-Equity und Push/Fold-Nash -> pf-data.json
 npm run solve:hu           # Heads-up 100 BB per CFR+ -> hu-strat.json
 npm run solve:flop         # 60 Flop-Boards, ~9 Min. auf 16 Threads (--fehlende setzt fort)
@@ -124,6 +161,7 @@ nicht abfragen. Danach `npm run measure`, `npm run functions:sync` und `npm test
 | Backend | `supabase/migrations/`, `supabase/tests/` (pgTAP), `supabase/functions/` (`online`, `challenge`) |
 | Tests | `test/*.test.js` (node:test), `test/database.test.js` (Migrationen in PGlite), `test/rls.test.js` (Zugriffsmatrix je Tabelle), `test/datenschutz.test.js` (Datenexport, Konto löschen) |
 | Messung | `scripts/measure.js`, `docs/EXPERIMENTS.md`, `docs/experiments/log.csv`, `docs/BASELINE.md` |
+| Release-Notes | `scripts/release-notes.js` |
 | CI und Review | `.github/workflows/ci.yml` (Jobs `test`, `build`, `lint` mit ESLint und knip), `functions-deploy.yml` (Edge Functions nach Merge auf `main`), `claude-review.yml`, `claude.yml`, `codeql.yml`; `.github/dependabot.yml` |
 | Vorlagen | `.github/ISSUE_TEMPLATE/` (Fehler, Funktion, Experiment), `.github/pull_request_template.md` |
 | Doku | `docs/ROADMAP.md` (Einstieg), `docs/roadmap/` (Feature-Dokumente), `docs/DETAILS.md`, `docs/*-einrichten.md` |
