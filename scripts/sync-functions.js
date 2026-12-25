@@ -9,7 +9,7 @@ const FILES = {
   'src/core/online.js': 'core/online.js', 'src/core/cards.js': 'core/cards.js', 'src/core/evaluator.js': 'core/evaluator.js',
   'src/core/equity.js': 'core/equity.js', 'src/core/rating.js': 'core/rating.js', 'src/core/pushfold.js': 'core/pushfold.js',
   'src/core/hutree.js': 'core/hutree.js', 'src/core/preflop.js': 'core/preflop.js',
-  'src/core/spots.js': 'core/spots.js', 'src/core/community.js': 'core/community.js', 'src/core/flops.js': 'core/flops.js',
+  'src/core/spots.js': 'core/spots.js', 'src/core/community.js': 'core/community.js',
   'public/data/pf-data.json': 'data/pf-data.json', 'public/data/hu-tree.json': 'data/hu-tree.json', 'public/data/hu-strat.json': 'data/hu-strat.json',
   'public/data/river-data.json': 'data/river-data.json',
 };

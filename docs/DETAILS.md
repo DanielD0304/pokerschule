@@ -195,6 +195,8 @@ Konfiguration: `knip.json`.
 - **Exporte, die nur Tests nutzen,** gelten als genutzt und bleiben. Nur in der eigenen Datei genutzt: `export` weglassen.
 - **Nur von einer Edge Function genutzt:** Die Functions importieren die Kopie in `_shared`, die knip nicht prüft. Fehlt ein
   Test, meldet knip das Original in `src/core` deshalb fälschlich als unbenutzt. Dann einen Test schreiben, nicht löschen.
+  Umgekehrt meldet knip keine Kopie, die keine Function mehr braucht; die Liste `FILES` in `scripts/sync-functions.js`
+  von Hand kurz halten.
 - **Ausnahme `npm`:** knip liest das Präfix der Deno-Importe (`npm:@supabase/supabase-js@2`) als Paketnamen.
 - **`"node": false`:** Das Node-Plugin nähme jede Datei in jedem `test/` als Einstieg, auch in den Worktrees unter
   `.claude/`, und übersähe unbenutzte Hilfsdateien der Tests.
