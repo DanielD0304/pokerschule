@@ -34,6 +34,30 @@ solver/*.js ──(npm run solve:*)──> public/data/*.json ──(fetch bei B
    `challenge` (Wochen-Challenge) nutzen dieselbe Kernlogik und dieselben Daten, kopiert per
    `npm run functions:sync`. `test/` prüft, dass die Kopie aktuell ist.
 
+## Hosting und GitHub
+
+Stand 25.12.2026.
+
+| Umgebung | Anbieter und Auslöser | Supabase |
+|---|---|---|
+| Production, `pokerschule.vercel.app` | Vercel, jeder Merge auf `main` | `VITE_SUPABASE_URL` und `VITE_SUPABASE_ANON_KEY` gesetzt, Konten an |
+| Vorschau je PR, `pokerschule-git-<branch>-….vercel.app` | Vercel, jeder Push auf einen Branch; nur mit Vercel-Login erreichbar | keine Variablen, Konten aus (Entscheidung in `ROADMAP.md`; Einstellung in Vercel noch zu bestätigen, #51) |
+| lokal | `npm run dev` | aus, außer mit eigener `.env.local` |
+
+Netlify ist nicht verbunden (auf GitHub gibt es nur Deployments von Vercel); `netlify.toml` bleibt als Alternative liegen.
+Ob eine Vorschau wirklich ohne Supabase läuft, zeigt ihre Seite `/konto`: Dort steht dann „Konten sind auf dieser
+Installation nicht eingerichtet“. Änderungen am Konto lassen sich deshalb nicht in der Vorschau testen, nur lokal.
+
+| GitHub-Einstellung | Stand | Prüfen mit `gh api repos/DanielD0304/pokerschule/…` |
+|---|---|---|
+| Ruleset „main schützen“: nur per PR (ohne Pflicht-Approval), Pflicht-Checks `test` und `build`, kein Force-Push, kein Löschen, keine Ausnahmen | aktiv | `rules/branches/main` |
+| Dependabot-Warnungen und -Sicherheitsupdates | an | `vulnerability-alerts` (204), `automated-security-fixes` |
+| Secret Scanning mit Push Protection | an | `--jq .security_and_analysis` auf das Repo selbst |
+| Private Meldung von Schwachstellen | an | `private-vulnerability-reporting` |
+
+`lint`, CodeQL und das Claude-Review laufen auf jedem PR, sind aber keine Pflicht-Checks. Wird ein CI-Job `test` oder
+`build` umbenannt, muss das Ruleset mitziehen, sonst lässt sich kein PR mehr mergen.
+
 ## Fehler-Training: Wiederholungsplan
 
 Seit 22.12.2026 (#16). Die Regeln stehen in `src/core/schedule.js`, geprüft mit `node --test test/schedule.test.js`.

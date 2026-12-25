@@ -35,7 +35,9 @@ dann fragen.
 5. Doku nachziehen (`docs/DETAILS.md`, bei Kennzahlen `docs/BASELINE.md`, bei Entscheidungen `docs/ROADMAP.md`,
    README bei sichtbaren Änderungen). Nach Änderungen an `src/core` oder `public/data`: `npm run functions:sync`.
 6. PR gegen `main` mit `Closes #N` nach `.github/pull_request_template.md`, Messwerte in die Beschreibung. Bei
-   UI-Änderungen kommt der Link zum Preview-Deploy in den PR (Vercel kommentiert ihn im PR). Daniel mergt.
+   UI-Änderungen kommt der Link zum Preview-Deploy in den PR (Vercel kommentiert ihn im PR); Vorschauen sollen ohne Konto laufen (Prüfung in #51) und liegen hinter dem Vercel-Login. Daniel mergt.
+   `main` ist geschützt (Ruleset „main schützen“, seit 25.12.2026): nur per PR, Pflicht-Checks `test` und `build`, kein
+   Force-Push, kein Löschen, ohne Ausnahme für Admins. Einzelheiten: `docs/DETAILS.md`, „Hosting und GitHub“.
 7. Übersichts-Issue abhaken. Neue Funde als eigenes Issue mit Milestone und Labels anlegen, nicht nebenbei
    miterledigen.
 

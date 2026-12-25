@@ -51,7 +51,7 @@ Unter *Authentication*:
 
 Lokal: `.env.example` nach `.env.local` kopieren und ausfüllen, dann `npm run dev`.
 
-Vercel: unter *Project → Settings → Environment Variables* `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` und optional `VITE_AUTH_PROVIDERS` setzen und neu deployen. Der anon-Schlüssel landet im ausgelieferten JavaScript; das ist so vorgesehen, die Daten schützt Row Level Security.
+Vercel: unter *Project → Settings → Environment Variables* `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` und optional `VITE_AUTH_PROVIDERS` setzen, nur für die Umgebung *Production*, und neu deployen. Vorschauen sollen ohne Konto laufen, deshalb bekommen *Preview* und *Development* keine Werte. Der anon-Schlüssel landet im ausgelieferten JavaScript; das ist so vorgesehen, die Daten schützt Row Level Security.
 
 ## 5. Vor dem Start
 
