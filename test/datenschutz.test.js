@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import fs from 'node:fs';
 import { supabaseDb } from './supabase-pglite.js';
-import { createMatch, matchRecord, resign, viewFor } from '../src/core/online.js';
+import { checkTimeouts, createMatch, matchRecord, resign, viewFor } from '../src/core/online.js';
 
 const { db, as, q } = await supabaseDb();
 const eq = (a, b, m) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${m}: erwartet ${JSON.stringify(b)}, bekommen ${JSON.stringify(a)}`); };
@@ -43,11 +43,10 @@ const TABLES = {
   weekly: { person: false },
 };
 /**
- * Was delete_account() stehen lässt. matches: Die Matches der Gegner behalten die id ohne Namen (Absicht).
- * Fehler aus #95, nach der Behebung entfernen: match_seats behält den Namen in der Analyse eines beendeten Matches
- * (view.record in der Sicht des Gegners), match_secrets Name und id im Zustand eines laufenden.
+ * Was delete_account() stehen lässt (Absicht): in matches die id ohne Namen, damit die Gegner ihre Matches behalten,
+ * in match_secrets die id im Zustand eines laufenden Matches, bis der Gegner es beendet.
  */
-const LEFT = { matches: ['id'], match_seats: ['name'], match_secrets: ['id', 'name'] };
+const LEFT = { matches: ['id'], match_secrets: ['id'] };
 /**
  * uuid-Spalten ohne Fremdschlüssel. Zeigt eine auf einen Nutzer, räumt kein „on delete cascade“ sie weg; eine neue
  * Spalte hier nur eintragen, wenn das geklärt ist. matches.players: Absicht, siehe LEFT. friendships.requested_by ist
@@ -143,11 +142,70 @@ test('Datenexport enthält genau die Tabellen aus dem Verzeichnis (Lücken: #94)
   eq(names(t => t.export).map(k => TABLES[k].export).filter(f => !new RegExp(`(^|,)\\s*${f}\\s*(,|$)`).test(file)), [], 'fehlen in der Exportdatei');
 });
 
+/** Speichert einen Zustand wie die Edge Function (save() in supabase/functions/online/index.ts). */
+async function save(state, version) {
+  const finish = state.status === 'finished' ? { record: matchRecord(state), online: [], fair: [] } : null;
+  const [r] = await q(`select public.online_save($1, $2, $3, $4, $5) as ok`, [state.id, version, state, [0, 1].map(seat => viewFor(null, state, seat, 2000)), finish]);
+  return r.ok;
+}
+const secret = async () => (await q(`select state, version from public.match_secrets where match_id = '${OPEN}'`))[0];
+let before; // Zustand des laufenden Matches, gelesen kurz vor dem Löschen
+
 test('Konto löschen: was danach noch auf die Person zeigt', async () => {
+  before = await secret();
   await as(B, () => q(`select public.delete_account()`));
   eq((await q(`select count(*)::int as n from auth.users where id = '${B}'`))[0].n, 0, 'Auth-Nutzer');
   eq(await traces(Object.keys(TABLES)), LEFT, 'Reste nach delete_account()');
-  // LEFT duldet den Namen in match_seats nur in der Analyse, nicht in der Kopfzeile des Gegners
-  eq(await q(`select distinct view #>> '{opp,name}' as opp from public.match_seats`), [{ opp: 'Gelöschtes Konto' }], 'Gegnername in der Sicht');
   eq(await q(`select match_id from public.match_secrets`), [{ match_id: OPEN }], 'Zustand bleibt nur beim laufenden Match');
+});
+
+test('Konto löschen: der Gegner sieht überall „Gelöschtes Konto“ und behält seinen eigenen Namen', async () => {
+  const GONE = 'Gelöschtes Konto', [m] = await as(A, () => q(`select names, record from public.matches where id = '${DONE}'`));
+  eq(m.names, ['Anna', GONE], 'Match-Liste');
+  eq(m.record.players.map(p => p.name), ['Anna', GONE], 'Analyse');
+  const seats = await as(A, () => q(`select match_id, view from public.match_seats order by match_id`));
+  eq(seats.map(s => [s.match_id, s.view.me.name, s.view.opp.name]), [[DONE, 'Anna', GONE], [OPEN, 'Anna', GONE]], 'Sichten');
+  eq(seats.map(s => s.view.record?.players.map(p => p.name) ?? null), [['Anna', GONE], null], 'Analyse in der Sicht; ohne Matchende keine');
+  eq((await secret()).state.players, [before.state.players[0], { ...before.state.players[1], name: GONE }], 'Spielzustand, bis auf den Namen unverändert');
+});
+
+test('Konto löschen: ein Zug, der vorher gelesen wurde, schreibt den Namen nicht zurück', async () => {
+  eq(await save(before.state, before.version), false, 'online_save() mit dem alten Stand');
+  eq(await traces(Object.keys(TABLES)), LEFT, 'Reste danach');
+});
+
+test('Konto löschen: der Gegner kann das laufende Match beenden, danach ist auch der Spielzustand weg', async () => {
+  const { state, version } = await secret();
+  eq(checkTimeouts(null, state, 200000, [200000, 0]), 'forfeit', 'Gegner nicht mehr verbunden');
+  eq(await save(state, version), true, 'online_save()');
+  eq(await traces(Object.keys(TABLES)), { matches: ['id'] }, 'Reste nach dem Matchende');
+  eq(await q(`select count(*)::int as n from public.match_secrets`), [{ n: 0 }], 'Spielzustände');
+  const [s] = await as(A, () => q(`select s.done, s.view, m.status, m.record from public.match_seats s join public.matches m on m.id = s.match_id where m.id = '${OPEN}'`));
+  eq([s.done, s.status, s.view.record.players[1].name, s.record.players[1].name], [true, 'finished', 'Gelöschtes Konto', 'Gelöschtes Konto'], 'Match von A');
+});
+
+test('Konto löschen: hat auch der Gegner kein Konto mehr, verschwindet das Match, beendet oder laufend', async () => {
+  const [D, E] = ['d', 'e'].map(x => '00000000-0000-0000-0000-00000000000' + x), ids = ['0000000000e1', '0000000000e2'].map(x => '00000000-0000-0000-0000-' + x);
+  await db.exec(`insert into auth.users (id) values ('${D}'), ('${E}')`);
+  for (const [i, id] of ids.entries()) {
+    const state = createMatch({ id, format: 'pf10', players: [{ id: D, name: 'Dora' }, { id: E, name: 'Emil' }], now: 0 });
+    await q(`select public.online_create($1, 'pf10', $2, $3, $4, $5)`, [id, [D, E], ['Dora', 'Emil'], state, [0, 1].map(seat => viewFor(null, state, seat, 0))]);
+    if (i === 0) { resign(state, 0, 1000); eq(await save(state, 1), true, 'online_save()'); }
+  }
+  const left = async () => (await q(`select (select count(*)::int from public.matches where id = any ($1)) as matches, (select count(*)::int from public.match_secrets where match_id = any ($1)) as secrets`, [ids]))[0];
+  const others = async () => (await q(`select count(*)::int as n from public.matches where not id = any ($1)`, [ids]))[0].n, n = await others();
+  await as(D, () => q(`select public.delete_account()`));
+  eq(await left(), { matches: 2, secrets: 1 }, 'nach dem ersten Konto');
+  await as(E, () => q(`select public.delete_account()`));
+  eq([await left(), await others()], [{ matches: 0, secrets: 0 }, n], 'nach dem zweiten Konto, übrige Matches unverändert');
+});
+
+test('Matchende zwischen zwei bestehenden Konten: Der Spielzustand bleibt für die Revanche', async () => {
+  const C = '00000000-0000-0000-0000-00000000000c', id = '00000000-0000-0000-0000-0000000000f5';
+  await db.exec(`insert into auth.users (id) values ('${C}')`);
+  const state = createMatch({ id, format: 'pf10', players: [{ id: A, name: 'Anna' }, { id: C, name: 'Cem' }], now: 0 });
+  await q(`select public.online_create($1, 'pf10', $2, $3, $4, $5)`, [id, [A, C], ['Anna', 'Cem'], state, [0, 1].map(seat => viewFor(null, state, seat, 0))]);
+  resign(state, 0, 1000);
+  eq(await save(state, 1), true, 'online_save()');
+  eq(await q(`select match_id from public.match_secrets`), [{ match_id: id }], 'Spielzustände');
 });

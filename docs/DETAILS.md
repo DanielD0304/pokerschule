@@ -83,7 +83,7 @@ Seit 22.12.2026 (#16). Die Regeln stehen in `src/core/schedule.js`, geprüft mit
 
 ## Datenbank
 
-Migrationen in `supabase/migrations/` (Stand 25.12.2026: fünf Dateien), alle Tabellen mit Row Level Security.
+Migrationen in `supabase/migrations/` (Stand 25.12.2026: sechs Dateien), alle Tabellen mit Row Level Security.
 
 | Migration | Tabellen |
 |---|---|
@@ -92,6 +92,7 @@ Migrationen in `supabase/migrations/` (Stand 25.12.2026: fünf Dateien), alle Ta
 | `20261011000000_community.sql` | `rating_history`, `friendships`, `friend_links`, `groups`, `group_members`, `group_invites`, `group_sets`, `group_set_progress`, `weekly`, `weekly_entries` |
 | `20261012000000_turn.sql` | Turn als bewerteter Modus |
 | `20261225000000_profil_spalten.sql` | keine neue; `profiles` nur noch für das eigene Profil lesbar, dazu die Funktion `public_profile()` |
+| `20261225120000_konto_loeschen.sql` | keine neue; `delete_account()` und `online_save()` entfernen den Namen vollständig aus den Matches der Gegner |
 
 **Öffentliches Profil:** Über die Tabelle `profiles` liest jeder nur die eigene Zeile, Besucher ohne Konto lesen sie gar
 nicht. Die Seite `/spieler/:name` ruft `public_profile(p_name)` auf (`security definer`). Die Funktion liefert nur
@@ -138,7 +139,7 @@ Verzeichnis: Eine neue Tabelle ohne Eintrag dort oder, bei Personenbezug, ohne N
 | `rating_history` | Ratings je Tag, für „diese Woche“ und „dieser Monat“ | | nein (#94) |
 | `online_queue` | Suche nach einem Gegner | bis Match, Abbruch oder zur nächsten Suche eines anderen nach 60 s ohne Lebenszeichen | nein (#94) |
 | `challenges` | offene Einladung zum Match, höchstens eine | gilt 30 Minuten; die Zeile bleibt bis Annahme, Abbruch oder zur nächsten Einladung | nein (#94) |
-| `matches` | beide Spieler, Ergebnis, Analyse und Karten | bleibt für den Gegner auch nach dem Löschen | nein (#94) |
+| `matches` | beide Spieler, Ergebnis, Analyse und Karten | bleibt für den Gegner auch nach dem Löschen; ganz weg, sobald beide ihr Konto gelöscht haben | nein (#94) |
 | `match_seats` | Sicht je Platz, letztes Lebenszeichen | die eigene Zeile bis zum Löschen des Kontos | nein (#94) |
 | `match_secrets` | vollständiger Spielzustand mit Deck, nur für den Server | wird nicht von selbst entfernt | nein (#94) |
 | `reports` | Meldungen über und von Spielern, für den Betreiber | bis einer der beiden sein Konto löscht | nein (#94) |
@@ -154,16 +155,21 @@ und `weekly` (Spots und anonyme Verteilung der Antworten).
 Danach bleibt:
 
 - in `matches` der Gegner die Nutzer-id ohne Namen (`players`), der Name wird zu „Gelöschtes Konto“; die Analyse behält
-  Karten und Entscheidungen, damit der Gegner sein Match weiter ansehen kann,
-- in `match_seats` der Name in der Analyse beendeter Matches, die in der Sicht des Gegners steckt (`view.record`);
-  ersetzt wird dort nur der Name in der Kopfzeile. Das ist ein Fehler (#95),
-- in `match_secrets` bei einem noch laufenden Match Name und id; beim Matchende landet der Name dadurch wieder in der
-  Analyse des Gegners. Ebenfalls #95,
+  Karten, Entscheidungen und Bedenkzeiten, damit der Gegner sein Match weiter ansehen kann. Löscht auch er sein Konto,
+  verschwindet das Match mit allem, was daran hängt,
+- in `match_secrets` bei einem noch laufenden Match die Nutzer-id ohne Namen, bis der Gegner das Match beendet; dann
+  entfernt `online_save()` den Spielzustand,
 - der Speicherstand im Browser.
 
+Der Name steht je Match an vier Stellen: Liste (`matches.names`), Analyse (`matches.record`), Sicht des Gegners
+(`match_seats.view`: `opp` und, nach dem Matchende, `record`) und Spielzustand (`match_secrets.state`).
+`delete_account()` sperrt zuerst den Spielzustand, wie `online_save()`, und erhöht dessen `version`. Ein Zug, der noch mit
+dem alten Stand rechnet, lässt sich dann nicht mehr speichern; die Edge Function liest neu und findet „Gelöschtes Konto“.
+Das gilt seit der Migration `20261225120000_konto_loeschen.sql` (#95). Reste aus vorher gelöschten Konten räumt sie
+nicht auf (#103). Wer ein Konto im Supabase-Dashboard löscht, umgeht `delete_account()`: Der Name bleibt dann stehen.
+
 **Abweichungen von der Datenschutzerklärung** (`src/web/pages/Legal.jsx`, Texte: #23): Der Export enthält nicht „alle
-Kontodaten“ (#94), und der Name verschwindet nicht aus den gespeicherten Sichten der Gegner (#95). IP-Adresse und
-Browserkennung der Sitzungen bei Supabase nennt sie nicht.
+Kontodaten“ (#94). IP-Adresse und Browserkennung der Sitzungen bei Supabase nennt sie nicht.
 
 ## Konzept-Lektionen
 
