@@ -116,7 +116,7 @@ function Profile({ s }) {
         </div>
       </div>
       <label className="check"><input type="checkbox" checked={!!p.is_public} disabled={busy || !p.display_name} onChange={e => save({ is_public: e.target.checked })} />
-        <span>Öffentliches Profil: Anzeigename, Ratings und „Mitglied seit“ sind für alle sichtbar.{!p.display_name && ' Dafür brauchst du zuerst einen Anzeigenamen.'}
+        <span>Öffentliches Profil: Für alle sichtbar sind dann Anzeigename, Avatar, Ratings, Zahl deiner Entscheidungen, Online-Bilanz, Wochen-Challenge und „Mitglied seit“.{!p.display_name && ' Dafür brauchst du zuerst einen Anzeigenamen.'}
           {p.is_public && p.display_name && <> Adresse: <Link to={`/spieler/${encodeURIComponent(p.display_name)}`}>/spieler/{p.display_name}</Link></>}</span></label>
       {msg && <p className={'form-msg ' + msg[1]} role={msg[1] ? 'alert' : 'status'}>{msg[0]}</p>}
     </section>
