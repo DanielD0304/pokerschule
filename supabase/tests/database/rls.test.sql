@@ -2,7 +2,7 @@
 -- Ausführen mit: supabase test db   (lokale Supabase-Instanz, pgTAP)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(14);
+select plan(19);
 
 -- zwei Nutzer; der Trigger legt die Profile an
 insert into auth.users (id, email) values
@@ -23,7 +23,10 @@ select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000
 
 select is((select count(*)::int from public.progress), 1, 'A sieht nur den eigenen Fortschritt');
 select is((select count(*)::int from public.decisions), 0, 'A sieht keine Entscheidungen von B');
-select is((select count(*)::int from public.profiles), 2, 'A sieht das eigene und das öffentliche Profil von B');
+select is((select array_agg(id::text) from public.profiles), array['00000000-0000-0000-0000-00000000000a'], 'A sieht nur das eigene Profil, auch wenn das von B öffentlich ist');
+select isnt((select updated_at from public.profiles where id = auth.uid()), null, 'A liest das eigene Profil vollständig');
+select is((select array_agg(k) from public.public_profile('BEA') p, json_object_keys(row_to_json(p)) k), array['display_name', 'avatar', 'rating', 'ratings', 'counts', 'decisions', 'online', 'weekly', 'created_at'],
+  'Vom öffentlichen Profil von B sieht A nur die Spalten der Profilseite');
 
 update public.progress set data = '{"version":2,"x":1}' where user_id = '00000000-0000-0000-0000-00000000000b';
 select is((select data from public.progress where user_id = '00000000-0000-0000-0000-00000000000b'), null, 'A kann den Fortschritt von B nicht lesen');
@@ -46,11 +49,16 @@ select throws_ok($$ update public.profiles set id = gen_random_uuid() where id =
 reset role;
 set local role anon;
 select set_config('request.jwt.claims', '{"role":"anon"}', true);
-select is((select count(*)::int from public.profiles), 1, 'Besucher sehen nur öffentliche Profile');
+select throws_ok($$ select * from public.profiles $$, '42501', null, 'Besucher lesen die Tabelle profiles nicht');
+select is((select array_agg(k) from public.public_profile('Bea') p, json_object_keys(row_to_json(p)) k), array['display_name', 'avatar', 'rating', 'ratings', 'counts', 'decisions', 'online', 'weekly', 'created_at'],
+  'Besucher sehen vom öffentlichen Profil nur die Spalten der Profilseite');
+select is((select count(*)::int from public.public_profile('Anna')), 0, 'Besucher sehen private Profile nicht');
 select throws_ok($$ select * from public.progress $$, '42501', null, 'Besucher lesen keinen Fortschritt');
 
 reset role;
 select is((select display_name from public.profiles where id = '00000000-0000-0000-0000-00000000000b'), 'Bea', 'Profil von B blieb unverändert');
+update public.profiles set is_public = false where id = '00000000-0000-0000-0000-00000000000b';
+select is((select count(*)::int from public.public_profile('Bea')), 0, 'Nach dem Ausschalten ist das Profil von B sofort weg');
 
 select * from finish();
 rollback;

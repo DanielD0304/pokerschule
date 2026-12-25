@@ -226,10 +226,10 @@ export async function deleteAccount() {
   await signOut();
 }
 
-/** Öffentliches Profil nach Anzeigename (für /spieler/:name). */
+/** Öffentliches Profil nach Anzeigename (für /spieler/:name); null, wenn es keins gibt. Die Spalten legt die Datenbank fest. */
 export async function publicProfile(name) {
   const sb = await client();
-  return check(await sb.from('profiles').select('display_name, avatar, rating, ratings, counts, decisions, online, weekly, created_at').ilike('display_name', name.replace(/[%_\\]/g, c => '\\' + c)).eq('is_public', true).maybeSingle());
+  return check(await sb.rpc('public_profile', { p_name: name }))?.[0] ?? null;
 }
 
 /** Lokale Sicherung vom ersten Verbinden, falls vorhanden. */

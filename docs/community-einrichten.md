@@ -29,7 +29,7 @@ npx supabase functions deploy challenge
 
 | Was | Wo | Wer liest |
 |---|---|---|
-| Ratings, Entscheidungen je Modus, letzte Aktivität | `profiles` | wie das Profil; Ranglisten über `leaderboard()` |
+| Ratings, Entscheidungen je Modus, letzte Aktivität | `profiles` | wie das Profil, die letzte Aktivität nur man selbst; Ranglisten über `leaderboard()` |
 | Stand je Tag (Beginn und Ende) | `rating_history` | nur `leaderboard()` für „diese Woche“ und „dieser Monat“ |
 | Freundschaften, Freundes-Links | `friendships`, `friend_links` | nur über `friends_list()`, `friend_compare()` usw. |
 | Gruppen, Mitglieder, Einladungen, Spot-Sets, Übungsstand | `groups`, `group_members`, `group_invites`, `group_sets`, `group_set_progress` | nur Mitglieder, über `group_info()` |

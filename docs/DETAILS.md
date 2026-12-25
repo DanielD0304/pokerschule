@@ -59,7 +59,7 @@ Seit 22.12.2026 (#16). Die Regeln stehen in `src/core/schedule.js`, geprüft mit
 
 ## Datenbank
 
-Migrationen in `supabase/migrations/` (Stand 12.12.2026: vier Dateien), alle Tabellen mit Row Level Security.
+Migrationen in `supabase/migrations/` (Stand 25.12.2026: fünf Dateien), alle Tabellen mit Row Level Security.
 
 | Migration | Tabellen |
 |---|---|
@@ -67,6 +67,13 @@ Migrationen in `supabase/migrations/` (Stand 12.12.2026: vier Dateien), alle Tab
 | `20261010000000_online.sql` | `online_queue`, `matches`, `match_seats`, `match_secrets`, `challenges`, `reports`, `fair_play` |
 | `20261011000000_community.sql` | `rating_history`, `friendships`, `friend_links`, `groups`, `group_members`, `group_invites`, `group_sets`, `group_set_progress`, `weekly`, `weekly_entries` |
 | `20261012000000_turn.sql` | Turn als bewerteter Modus |
+| `20261225000000_profil_spalten.sql` | keine neue; `profiles` nur noch für das eigene Profil lesbar, dazu die Funktion `public_profile()` |
+
+**Öffentliches Profil:** Über die Tabelle `profiles` liest jeder nur die eigene Zeile, Besucher ohne Konto lesen sie gar
+nicht. Die Seite `/spieler/:name` ruft `public_profile(p_name)` auf (`security definer`). Die Funktion liefert nur
+eingeschaltete Profile und nur Anzeigename, Avatar, Ratings, Zahl der Entscheidungen, Online-Bilanz, Wochen-Challenge
+(Teilnahmen, beste Platzierung) und `created_at`, also weder `id` noch `active_at` oder `updated_at`. Eine Spalte mehr
+ist eine Datenschutz-Entscheidung: `test/rls.test.js` hält die Liste fest, die Datenschutzerklärung nennt sie.
 
 Tests: `test/database.test.js` spielt die Migrationen in PGlite ein (in der CI) und prüft die Funktionen.
 `test/rls.test.js` hält die Zugriffsmatrix: Für jede Tabelle in `public` versuchen ein fremder angemeldeter Nutzer und

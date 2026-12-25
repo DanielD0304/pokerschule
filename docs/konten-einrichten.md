@@ -10,7 +10,7 @@ Anleitung zu Roadmap [01 · Konten und Synchronisierung](roadmap/01-konten-und-s
 
 ## 2. Datenbank
 
-Die Migration legt die Tabellen `profiles`, `progress` und `decisions` mit Row Level Security an, dazu die Funktion `delete_account()`.
+Die Migration legt die Tabellen `profiles`, `progress` und `decisions` mit Row Level Security an, dazu die Funktion `delete_account()`. Spätere Migrationen ergänzen sie; `20261225000000_profil_spalten.sql` beschränkt das Lesen von `profiles` auf das eigene Profil und liefert öffentliche Profile über `public_profile()`.
 
 ```bash
 npx supabase login
@@ -18,7 +18,7 @@ npx supabase link --project-ref <projekt-ref>
 npx supabase db push --remote   # ab CLI 3 nötig, sonst zielt der Befehl auf die lokale Instanz
 ```
 
-Ohne CLI geht es auch: alle Dateien aus `supabase/migrations/` in der Reihenfolge ihrer Zeitstempel im Dashboard unter *SQL Editor* ausführen (Konten, Online, Community, Turn).
+Ohne CLI geht es auch: alle Dateien aus `supabase/migrations/` in der Reihenfolge ihrer Zeitstempel im Dashboard unter *SQL Editor* ausführen (Konten, Online, Community, Turn, Profil-Spalten).
 
 `supabase link`, `start` und `test db` brauchen `supabase/config.jsonc` (ältere CLI: `config.toml`); fehlt sie, zuerst `npx supabase init`. Die gesamte Inbetriebnahme als Checkliste: [supabase-inbetriebnahme.md](supabase-inbetriebnahme.md).
 
@@ -65,7 +65,7 @@ Vercel: unter *Project → Settings → Environment Variables* `VITE_SUPABASE_UR
 |---|---|---|
 | Speicherstand (Schema v2) | `progress.data` | als Ganzes; Schreiben nur, wenn sich `version` seit dem Lesen nicht geändert hat, sonst neu lesen und zusammenführen |
 | Entscheidungen | `decisions` | einzeln, mit auf dem Gerät erzeugter id; Warteschlange im Browser (`pokerschule.outbox`), doppeltes Hochladen wird ignoriert |
-| Profil | `profiles` | Anzeigename, Avatar, öffentlich ja/nein; Ratings werden beim Synchronisieren aktualisiert |
+| Profil | `profiles` | Anzeigename, Avatar, öffentlich ja/nein; Ratings werden beim Synchronisieren aktualisiert. Lesbar ist nur das eigene; fremde öffentliche Profile liefert `public_profile()` ohne id und Aktivitätszeitpunkt |
 
 Zusammenführen (`src/core/sync.js`): pro Bereich gewinnt der Stand mit mehr Entscheidungen, Fehlerlisten werden vereinigt, Tagesaktivität und Situations-Statistik pro Eintrag. Nach „Zurücksetzen“ oder „Laden“ bekommt der Stand eine neue Epoche und ersetzt dann den Stand im Konto und auf den anderen Geräten, statt zusammengeführt zu werden.
 
