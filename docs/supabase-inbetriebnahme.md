@@ -48,7 +48,7 @@ Functions bekommen den `service_role`-Schlüssel automatisch.
 
 - [ ] *Authentication → URL Configuration:* Site URL zuerst speichern, danach die Redirect URLs eintragen (beides
       gleichzeitig zu speichern hat am 18.12.2026 die Redirect URLs verworfen). Site URL `https://pokerschule.vercel.app`, Redirect URLs
-      `https://pokerschule.vercel.app/konto` und `http://localhost:5173/konto`. Vorschauen brauchen keinen Eintrag, sie laufen ohne Konto.
+      `https://pokerschule.vercel.app/konto` und `http://localhost:5173/konto`. Vorschauen brauchen keinen Eintrag, sie sollen ohne Konto laufen.
 - [ ] *Sign In / Providers:* Email an, „Confirm email“ an, anonyme Anmeldung aus (Standard bei neuen Projekten).
 - [ ] *Authentication → Emails → SMTP Settings:* Zugangsdaten des Anbieters aus Schritt 1 eintragen. Erst danach
       lassen sich die Vorlagen bearbeiten.
