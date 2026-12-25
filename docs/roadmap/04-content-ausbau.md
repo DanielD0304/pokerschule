@@ -17,6 +17,8 @@ Mehr und realistischere Situationen: vom einzelnen Flop-Spot zur ganzen Hand, vo
 | B-06 | 6-max-Postflop (BTN–BB, CO–BB, SB–BB) | Soll | ~1 Std. | ~10 MB |
 | B-07 | Postflop-Bot-Stile | Kann | keine | – |
 
+Rechenzeit und Daten sind Schätzungen vom 9.10.2026, vor der Umsetzung. Gemessene Werte für B-01 und B-03 stehen unten im Stand der Umsetzung.
+
 ## B-01 · 60 Flops nach Board-Typ
 
 - Auswahl repräsentativer Flops nach Gruppen: trocken (A72r), nass (JT9 zweifarbig), gepaart (884), monoton (T52 einfarbig), Broadway (AKQ), niedrig (532).
@@ -80,8 +82,8 @@ Mehr und realistischere Situationen: vom einzelnen Flop-Spot zur ganzen Hand, vo
 - **Auswahl** (`src/core/flops.js`): Die 22 100 möglichen Flops ergeben nach Farbvertauschung 1 755 strategisch verschiedene. Daraus wählt `selectFlops` 60 Boards: Plätze je Typ (ungepaart mit drei, zwei oder einer Farbe, gepaart, Drilling) nach Häufigkeit mit Mindestzahlen, die großen Typen zusätzlich nach der höchsten Karte geteilt, darin gewichtete k-Medoids über Ränge, Straßenmöglichkeit und Flush-Struktur. Die bisherigen 12 Boards sind fest dabei, weil die River-Spots auf ihnen beruhen; ihre Lösungen sind bit-genau gleich geblieben.
 - **Gewichtung**: Jedes Board steht für die Flops, die ihm am nächsten sind (Anteil steht in den Daten und im Training, z. B. „steht für 2,1 % aller Flops“). Gezogen wird nach diesem Anteil, damit das Training der Verteilung echter Hände folgt.
 - **Filter** im Flop-Training: Trocken, Nass, Gepaart, Monoton, Broadway, Niedrig, Ass-hoch (jeweils mindestens 4 Boards); die Wahl bleibt gespeichert.
-- **Daten**: `public/data/flop/index.json` (5 KB) und je Board eine Datei (zusammen 8,1 MB, je etwa 135 KB). Geladen werden der Index und das ausgeteilte Board; das nächste lädt während der laufenden Hand. Vorher lud das Flop-Training 1,6 MB auf einmal.
-- **Lösungsgüte**: alle 60 Boards höchstens 0,007 % des Pots ausnutzbar (1 000 Iterationen CFR+, 9 Minuten auf 16 Threads), sichtbar in jeder Analyse.
+- **Daten**: `public/data/flop/index.json` (5 KB) und je Board eine Datei (zusammen 8,1 MB, je etwa 135 KB; Stand 10.10.2026, nachgemessen am 25.12.2026 mit `wc -c public/data/flop/*.json`). Geladen werden der Index und das ausgeteilte Board; das nächste lädt während der laufenden Hand. Vorher lud das Flop-Training 1,6 MB auf einmal (Stand 8.10.2026, `git cat-file -s e97d61e^:public/data/flop-data.json`).
+- **Lösungsgüte**: alle 60 Boards höchstens 0,007 % des Pots ausnutzbar (`npm run solve:flop` am 10.10.2026: 1 000 Iterationen CFR+, 9 Minuten auf 16 Threads; aktuelle Werte in [BASELINE.md](../BASELINE.md)), sichtbar in jeder Analyse.
 - Wochen-Challenge und Spot-Sets der Gruppen ziehen Flop-Spots ebenfalls aus allen 60 Boards, gewichtet nach Häufigkeit.
 
 Grenze: Innerhalb einer Gruppe ähnlicher Flops kann die beste Strategie abweichen; das Board vertritt sie nur. Turn und River werden weiter über Equity-Realisierung geschätzt.
@@ -89,8 +91,8 @@ Grenze: Innerhalb einer Gruppe ähnlicher Flops kann die beste Strategie abweich
 ### B-03 im Einzelnen
 
 - **Solver** (`solver/turnsolve.js`): Turn samt River auf allen 44 River-Karten, CFR+ mit abwechselnden Updates. River-Baum: Check, ⅓, ¾, Overbet, Raise auf das Dreifache, Einsätze auf den Stack begrenzt. Showdown über sortierte Ränge mit Karten-Blockern statt Hand gegen Hand (gegen Brute Force geprüft). Gespeichert werden nur die Turn-Entscheidungen.
-- **Spots**: je Flop-Board eine Turn-Karte (60 Spots, zusammen 4,5 MB, etwa 75 KB je Spot), Ranges aus der Flop-Lösung (BB checkt, SB setzt die häufigere C-Bet-Größe, BB callt). Gezogen nach Häufigkeit des Flops, geladen erst beim Austeilen.
-- **Lösungsgüte**: 0,066 bis 0,272 % des Pots, Median 0,178 % (600 Iterationen, rund 100 Minuten auf 16 Threads).
-- **Seltene Linien**: Führt der BB im Gleichgewicht nie, lernte der SB ohne Gegenmaßnahme keine sinnvolle Antwort (Fold mit zwei Paaren). Abklingendes „Zittern“ in der ersten Hälfte der Iterationen behebt das weitgehend; Restunschärfe gegen Leads im Mittel 0,15 bis 0,3 BB je Hand. Im Modellhinweis vermerkt.
+- **Spots**: je Flop-Board eine Turn-Karte (60 Spots, zusammen 4,5 MB, etwa 75 KB je Spot; Stand 11.10.2026, nachgemessen am 25.12.2026 mit `wc -c public/data/turn/*.json`), Ranges aus der Flop-Lösung (BB checkt, SB setzt die häufigere C-Bet-Größe, BB callt). Gezogen nach Häufigkeit des Flops, geladen erst beim Austeilen.
+- **Lösungsgüte**: 0,066 bis 0,272 % des Pots, Median 0,178 % (`npm run solve:turn` am 11.10.2026: 600 Iterationen, rund 100 Minuten auf 16 Threads). `npm run measure` nennt für dieselben Daten 0,1765 % als Median ([BASELINE.md](../BASELINE.md)): Es mittelt die beiden mittleren Werte, 0,178 % ist der obere davon.
+- **Seltene Linien**: Führt der BB im Gleichgewicht nie, lernte der SB ohne Gegenmaßnahme keine sinnvolle Antwort (Fold mit zwei Paaren). Abklingendes „Zittern“ in der ersten Hälfte der Iterationen behebt das weitgehend; Restunschärfe gegen Leads im Mittel 0,15 bis 0,3 BB je Hand (11.10.2026, PR #7, Befehl unbekannt). Im Modellhinweis vermerkt.
 - **App**: `/training/turn`, bewerteter Modus mit Rating, Statistik, Rangliste und Freundesvergleich (Migration `20261012000000_turn.sql`). Geht eine Hand zum River, endet sie dort; die EV-Bilanz rechnet ohne weiteres Setzen, die EVs der Entscheidungen mit dem River-Spiel.
 - Offen: `K_DIFF.turn` ist vorläufig wie beim River gesetzt, nicht eigens kalibriert.

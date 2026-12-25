@@ -47,7 +47,7 @@ npx supabase functions serve online
 
 - **Meldungen** stehen in der Tabelle `reports` (Dashboard → *Table Editor*).
 - **Fair Play:** `fair_play.flag` setzt der Server automatisch, wenn jemand über mindestens zehn Matches fast fehlerfrei und mit auffällig gleichmäßiger Bedenkzeit spielt. Das sperrt nicht. Sperren: `fair_play.banned = true` für das Konto setzen (Zeile ggf. anlegen); gesperrte Konten können keine Matches mehr beginnen.
-- **Kosten:** Im Free-Tarif sind 200 gleichzeitige Realtime-Verbindungen und 500 000 Function-Aufrufe im Monat enthalten. Ein Push/Fold-Match braucht etwa 20 bis 60 Aufrufe (Aktionen, Warteschlange alle 4 Sekunden, Ablauf der Bedenkzeit).
+- **Kosten:** Im Free-Tarif sind 200 gleichzeitige Realtime-Verbindungen und 500 000 Function-Aufrufe im Monat enthalten. Ein Push/Fold-Match braucht etwa 20 bis 60 Aufrufe (Angabe vom 9.10.2026, nicht an einem echten Projekt gemessen; Aktionen, Warteschlange alle 4 Sekunden, Ablauf der Bedenkzeit).
 
 ## So funktioniert ein Match
 

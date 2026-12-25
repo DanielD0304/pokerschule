@@ -158,9 +158,10 @@ Option zu deiner Wahl, bei richtiger Wahl der zur nächstbesten. Es gilt die ers
 | `ev` | alles andere | – | nur der EV-Abstand, ausdrücklich ohne einzelnen Hauptgrund; bei Call gegen Fold mit dem Hinweis, dass die gerundeten Strategien für die Preis-Rechnung zu ungenau sind |
 
 Laufzeit der Flop-Equity gegen alle Kombos: 40 bis 66 ms je Hand (22.12.2026, Windows 11, Node, fünf Hände mit
-`flopEquities()`), einmal je Hand gerechnet. `test/why.test.js` prüft die Regeln mit Handrechnungen und vergleicht über
+`flopEquities()`, Skript nicht im Repo), einmal je Hand gerechnet. `test/why.test.js` prüft die Regeln mit Handrechnungen und vergleicht über
 alle River-Spots, fünf Flop-Boards und das Duell mit EV-Tabelle und Einstufung. Stand 22.12.2026
-(`node --test test/why.test.js`, 2 799 River-Entscheidungen, davon 1 996 mit Preis): Der aus dem Anteil gerechnete
+(`node --test test/why.test.js`, 2 799 River-Entscheidungen, davon 1 996 mit Preis; der Test prüft
+Grenzen und gibt die Zahlen nicht aus): Der aus dem Anteil gerechnete
 Call-EV weicht am River im Median um 0,08 % des Pots von der Tabelle ab, bei 90 % um höchstens 1,2 %; in 9 Fällen
 zieht der Preis-Satz deshalb keinen Schluss.
 
