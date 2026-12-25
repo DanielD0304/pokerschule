@@ -63,7 +63,7 @@ public/fonts/       JetBrains Mono (Zahlen) und ihre Lizenz; sonst Systemschrift
 solver/             Solver-Skripte
 supabase/           Datenbank-Schema mit Row Level Security, pgTAP-Tests, Edge Functions „online“ und „challenge“
 scripts/            sync-functions.js: kopiert Kernlogik und Solver-Daten für die Edge Functions
-test/               node:test-Suites; database.test.js prüft die Migrationen in PGlite (ohne Docker), rls.test.js die Zugriffsmatrix je Tabelle
+test/               node:test-Suites; database.test.js prüft die Migrationen in PGlite (ohne Docker), rls.test.js die Zugriffsmatrix je Tabelle, datenschutz.test.js Datenexport und Konto löschen
 ```
 
 ### Hosting

@@ -77,6 +77,61 @@ scheitern. Die Nachbildung von Supabase (Rollen, `auth.uid()`) liegt in `test/su
 `supabase/tests/database/` (`rls.test.sql`, `online.test.sql`) brauchen eine echte Supabase-Instanz und sind noch
 nicht gelaufen (#22).
 
+## Datenschutz
+
+Was wo liegt, wozu, wie lange, und was Datenexport und „Konto löschen“ davon erfassen. Stand 25.12.2026, geprüft mit
+`node --test test/datenschutz.test.js` (PGlite, nicht gegen das echte Supabase-Projekt). Der Test hält dasselbe
+Verzeichnis: Eine neue Tabelle ohne Eintrag dort oder, bei Personenbezug, ohne Nennung hier lässt ihn scheitern.
+
+**Im Browser** (auch ohne Konto; verlässt das Gerät erst mit einem Konto)
+
+| Schlüssel | Inhalt | Wie lange |
+|---|---|---|
+| `pokerschule` (`localStorage`) | Speicherstand v2: Ratings, Statistik, offene Fehler, Lektionen, Einstellungen | bis „Fortschritt zurücksetzen“ oder Browserdaten löschen |
+| `pokerschule.auth` | Anmelde-Token von Supabase | bis zum Abmelden |
+| `pokerschule.konto`, `pokerschule.outbox` | Verbindung zum Konto; Entscheidungen, die noch hochgeladen werden (höchstens 2 000) | bis zum Abmelden, die Warteschlange bis zum Hochladen |
+| `pokerschule.sicherung` | Stand vor dem ersten Verbinden | bis zum Abmelden mit „auch aus diesem Browser entfernen“ |
+| `pokerschule.online.format` | zuletzt gewähltes Online-Format | bis Browserdaten löschen |
+| `pokerschule.neugeladen` (`sessionStorage`) | Zeitpunkt des letzten automatischen Neuladens | bis der Tab geschlossen wird |
+
+„Sichern“ unter Statistik exportiert nur den Speicherstand; die Datei entsteht auf dem Gerät.
+
+**Mit Konto** (Supabase, Frankfurt). Ohne Eintrag unter „Wie lange“ gilt: bis zum Löschen des Kontos.
+
+| Tabelle | Inhalt und Zweck | Wie lange | Im Export |
+|---|---|---|---|
+| Supabase Auth (`auth.users`, Sitzungen) | E-Mail-Adresse und Anmeldezeitpunkte für die Anmeldung; Sitzungen mit IP-Adresse und Browserkennung (Standard von Supabase, im Projekt nicht geprüft) | | nur die E-Mail-Adresse |
+| `profiles` | Anzeigename, Avatar, Ratings, Zahlen, letzte Aktivität; für andere nur mit öffentlichem Profil, sonst nur für Freunde und Gruppen | | ja |
+| `progress` | Speicherstand als Ganzes, für die Synchronisierung | | ja |
+| `decisions` | jede bewertete Entscheidung, für Statistik und Freundesvergleich | | ja |
+| `rating_history` | Ratings je Tag, für „diese Woche“ und „dieser Monat“ | | nein (#94) |
+| `online_queue` | Suche nach einem Gegner | bis Match, Abbruch oder zur nächsten Suche eines anderen nach 60 s ohne Lebenszeichen | nein (#94) |
+| `challenges` | offene Einladung zum Match, höchstens eine | gilt 30 Minuten; die Zeile bleibt bis Annahme, Abbruch oder zur nächsten Einladung | nein (#94) |
+| `matches` | beide Spieler, Ergebnis, Analyse und Karten | bleibt für den Gegner auch nach dem Löschen | nein (#94) |
+| `match_seats` | Sicht je Platz, letztes Lebenszeichen | die eigene Zeile bis zum Löschen des Kontos | nein (#94) |
+| `match_secrets` | vollständiger Spielzustand mit Deck, nur für den Server | wird nicht von selbst entfernt | nein (#94) |
+| `reports` | Meldungen über und von Spielern, für den Betreiber | bis einer der beiden sein Konto löscht | nein (#94) |
+| `fair_play` | Spielqualität und Bedenkzeiten der letzten 20 Matches je Format-Typ, Hinweis, Sperre | | nein (#94) |
+| `friendships`, `friend_links` | Freundschaften und Anfragen; persönlicher Freundes-Link | bis zum Beenden bzw. zu einem neuen Link | nein (#94) |
+| `group_members`, `group_set_progress` | Mitgliedschaft und Rolle; Übungsstand je Spot-Set | Mitgliedschaft bis zum Verlassen der Gruppe | nein (#94) |
+| `weekly_entries` | Antworten und Bedenkzeiten der Wochen-Challenge, für die Wertung | | nein (#94) |
+
+Ohne Personenbezug: `groups`, `group_invites`, `group_sets` (Inhalte der Gruppe, verschwinden mit dem letzten Mitglied)
+und `weekly` (Spots und anonyme Verteilung der Antworten).
+
+**Konto löschen** (`delete_account()`) entfernt den Auth-Nutzer; alle Zeilen mit seiner id folgen per `on delete cascade`.
+Danach bleibt:
+
+- in `matches` der Gegner die Nutzer-id ohne Namen (`players`), der Name wird zu „Gelöschtes Konto“; die Analyse behält
+  Karten und Entscheidungen, damit der Gegner sein Match weiter ansehen kann,
+- in `match_secrets` bei einem noch laufenden Match Name und id; beim Matchende landet der Name dadurch wieder in der
+  Analyse des Gegners. Das ist ein Fehler (#95),
+- der Speicherstand im Browser.
+
+**Abweichungen von der Datenschutzerklärung** (`src/web/pages/Legal.jsx`, Texte: #23): Der Export enthält nicht „alle
+Kontodaten“ (#94), und der Name verschwindet nicht in jedem Fall aus den Matches der Gegner (#95). IP-Adresse und
+Browserkennung der Sitzungen bei Supabase nennt sie nicht.
+
 ## Konzept-Lektionen
 
 `/lernen/lektion/:id` (`src/web/pages/Lesson.jsx`, erst beim Öffnen geladen): Verstehen, Beispiel mit Range-Matrix,
@@ -200,4 +255,5 @@ Ohne Fehlergrenze entfernt React bei jedem Fehler die ganze Oberfläche; im dunk
 | Messung | `scripts/measure.js` | `test/measure.test.js` |
 | Texte aus dem Speicherstand maskiert (`esc()`) | `src/modes/dom.js`, Spielmodi, `backup.js` | `test/escape.test.js` |
 | Datenbank | `supabase/migrations/` | `test/database.test.js`, `test/rls.test.js`, `supabase/tests/` |
+| Datenexport, Konto löschen | `src/modes/account.js`, `delete_account()` | `test/datenschutz.test.js` (welche Tabellen; nicht der Klickweg) |
 | Modi, Oberfläche | `src/modes/`, `src/web/` | nicht getestet (#35) |
