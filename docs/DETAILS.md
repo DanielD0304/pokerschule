@@ -101,7 +101,7 @@ Verzeichnis: Eine neue Tabelle ohne Eintrag dort oder, bei Personenbezug, ohne N
 | Tabelle | Inhalt und Zweck | Wie lange | Im Export |
 |---|---|---|---|
 | Supabase Auth (`auth.users`, Sitzungen) | E-Mail-Adresse und Anmeldezeitpunkte für die Anmeldung; Sitzungen mit IP-Adresse und Browserkennung (Standard von Supabase, im Projekt nicht geprüft) | | nur die E-Mail-Adresse |
-| `profiles` | Anzeigename, Avatar, Ratings, Zahlen, letzte Aktivität; für andere nur mit öffentlichem Profil, sonst nur für Freunde und Gruppen | | ja |
+| `profiles` | Anzeigename, Avatar, Ratings, Zahlen, letzte Aktivität (die sieht mit #76 nur man selbst); für andere mit öffentlichem Profil, sonst für Freunde und Gruppen. Online-Gegner sehen immer Name und Online-Rating, wer einen Einladungslink zum Match öffnet, den Namen | | ja |
 | `progress` | Speicherstand als Ganzes, für die Synchronisierung | | ja |
 | `decisions` | jede bewertete Entscheidung, für Statistik und Freundesvergleich | | ja |
 | `rating_history` | Ratings je Tag, für „diese Woche“ und „dieser Monat“ | | nein (#94) |
@@ -124,12 +124,14 @@ Danach bleibt:
 
 - in `matches` der Gegner die Nutzer-id ohne Namen (`players`), der Name wird zu „Gelöschtes Konto“; die Analyse behält
   Karten und Entscheidungen, damit der Gegner sein Match weiter ansehen kann,
+- in `match_seats` der Name in der Analyse beendeter Matches, die in der Sicht des Gegners steckt (`view.record`);
+  ersetzt wird dort nur der Name in der Kopfzeile. Das ist ein Fehler (#95),
 - in `match_secrets` bei einem noch laufenden Match Name und id; beim Matchende landet der Name dadurch wieder in der
-  Analyse des Gegners. Das ist ein Fehler (#95),
+  Analyse des Gegners. Ebenfalls #95,
 - der Speicherstand im Browser.
 
 **Abweichungen von der Datenschutzerklärung** (`src/web/pages/Legal.jsx`, Texte: #23): Der Export enthält nicht „alle
-Kontodaten“ (#94), und der Name verschwindet nicht in jedem Fall aus den Matches der Gegner (#95). IP-Adresse und
+Kontodaten“ (#94), und der Name verschwindet nicht aus den gespeicherten Sichten der Gegner (#95). IP-Adresse und
 Browserkennung der Sitzungen bei Supabase nennt sie nicht.
 
 ## Konzept-Lektionen

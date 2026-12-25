@@ -5,6 +5,7 @@
 import { test } from 'node:test';
 import fs from 'node:fs';
 import { supabaseDb } from './supabase-pglite.js';
+import { createMatch, matchRecord, resign, viewFor } from '../src/core/online.js';
 
 const { db, as, q } = await supabaseDb();
 const eq = (a, b, m) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${m}: erwartet ${JSON.stringify(b)}, bekommen ${JSON.stringify(a)}`); };
@@ -17,12 +18,12 @@ const NAME = 'Bea_Testname';
 
 /**
  * Jede Tabelle in public. person: enthält Daten, die einer Person zugeordnet sind (Nutzer-id oder Name).
- * export: steht im Datenexport (exportAccount() in src/modes/account.js); false ist die bekannte Lücke aus #94.
+ * export: Name des Felds in der Exportdatei (exportAccount() in src/modes/account.js); false ist die bekannte Lücke aus #94.
  */
 const TABLES = {
-  profiles: { person: true, export: true },
-  progress: { person: true, export: true },
-  decisions: { person: true, export: true },
+  profiles: { person: true, export: 'profile' },
+  progress: { person: true, export: 'progress' },
+  decisions: { person: true, export: 'decisions' },
   online_queue: { person: true, export: false },
   matches: { person: true, export: false },
   match_seats: { person: true, export: false },
@@ -43,13 +44,24 @@ const TABLES = {
 };
 /**
  * Was delete_account() stehen lässt. matches: Die Matches der Gegner behalten die id ohne Namen (Absicht).
- * match_secrets: Name und id im Zustand eines laufenden Matches (Fehler, #95). Ist er behoben, die Zeile entfernen.
+ * Fehler aus #95, nach der Behebung entfernen: match_seats behält den Namen in der Analyse eines beendeten Matches
+ * (view.record in der Sicht des Gegners), match_secrets Name und id im Zustand eines laufenden.
  */
-const LEFT = { matches: ['id'], match_secrets: ['id', 'name'] };
+const LEFT = { matches: ['id'], match_seats: ['name'], match_secrets: ['id', 'name'] };
+/**
+ * uuid-Spalten ohne Fremdschlüssel. Zeigt eine auf einen Nutzer, räumt kein „on delete cascade“ sie weg; eine neue
+ * Spalte hier nur eintragen, wenn das geklärt ist. matches.players: Absicht, siehe LEFT. friendships.requested_by ist
+ * immer einer der beiden Nutzer der Zeile und verschwindet mit ihr. Der Rest sind eigene Schlüssel der Zeile.
+ */
+const LOOSE_IDS = ['decisions.id', 'friendships.requested_by', 'group_sets.id', 'groups.id', 'matches.id', 'matches.players', 'reports.id'];
 const names = f => Object.keys(TABLES).filter(k => f(TABLES[k])).sort();
 
-const record = JSON.stringify({ players: [{ name: 'Anna' }, { name: NAME }] });
-const state = id => JSON.stringify({ id, players: [{ id: A, name: 'Anna' }, { id: B, name: NAME }] });
+/** Match von A gegen B, wie es die Edge Function anlegt und speichert: Zustand, Sichten beider Plätze, Analyse. */
+function match(id, done) {
+  const state = createMatch({ id, format: 'pf10', players: [{ id: A, name: 'Anna' }, { id: B, name: NAME }], now: 0 });
+  if (done) resign(state, 1, 1000);
+  return { state, views: [0, 1].map(seat => viewFor(null, state, seat, 1000)), record: done ? matchRecord(state) : null };
+}
 // B hat in jeder Tabelle mit Personenbezug mindestens eine Zeile, dazu ein beendetes und ein laufendes Match gegen A
 await db.exec(`
   insert into auth.users (id, email) values ('${A}', 'a@x'), ('${B}', 'b@x');
@@ -72,11 +84,12 @@ await db.exec(`
   insert into public.weekly_entries (week, user_id) values ('2026-W50', '${B}');
 `);
 for (const [id, done] of [[DONE, true], [OPEN, false]]) {
-  await db.exec(`
-    insert into public.matches (id, format, players, names, status, record) values ('${id}', 'pf10', array['${A}', '${B}']::uuid[], array['Anna', '${NAME}'],
-      '${done ? 'finished' : 'active'}', ${done ? `'${record}'` : 'null'});
-    insert into public.match_seats (match_id, seat, user_id, view, done) values ('${id}', 0, '${A}', '{"opp":{"name":"${NAME}"}}', ${done}), ('${id}', 1, '${B}', '{"opp":{"name":"Anna"}}', ${done});
-    insert into public.match_secrets (match_id, state) values ('${id}', '${state(id)}');`);
+  const m = match(id, done);
+  await q(`insert into public.matches (id, format, players, names, status, record) values ($1, 'pf10', $2, $3, $4, $5)`,
+    [id, [A, B], ['Anna', NAME], done ? 'finished' : 'active', m.record]);
+  for (const [seat, user] of [A, B].entries())
+    await q(`insert into public.match_seats (match_id, seat, user_id, view, done) values ($1, $2, $3, $4, $5)`, [id, seat, user, m.views[seat], done]);
+  await q(`insert into public.match_secrets (match_id, state) values ($1, $2)`, [id, m.state]);
 }
 await db.exec(`insert into public.reports (reporter, reported, match_id, reason) values ('${A}', '${B}', '${DONE}', 'other');`);
 
@@ -100,6 +113,21 @@ test('Personenbezug im Verzeichnis stimmt mit den Daten überein', async () => {
   eq(Object.keys(await traces(Object.keys(TABLES))).sort(), names(t => t.person), 'Tabellen mit Daten von B');
 });
 
+test('jeder Verweis auf ein Konto löscht mit und steht im Verzeichnis', async () => {
+  const rows = await q(`select distinct k.relname as name, c.confdeltype as del from pg_constraint c join pg_class k on k.oid = c.conrelid
+    where c.contype = 'f' and k.relnamespace = 'public'::regnamespace and c.confrelid in ('auth.users'::regclass, 'public.profiles'::regclass)`);
+  eq(rows.filter(r => r.del !== 'c').map(r => r.name), [], 'Fremdschlüssel auf das Konto ohne on delete cascade');
+  eq(rows.map(r => r.name).filter(n => !TABLES[n]?.person), [], 'verweisen auf das Konto, stehen aber ohne Personenbezug im Verzeichnis');
+});
+
+test('keine neue uuid-Spalte ohne Fremdschlüssel', async () => {
+  const rows = await q(`select k.relname || '.' || a.attname as col from pg_attribute a join pg_class k on k.oid = a.attrelid
+    where k.relnamespace = 'public'::regnamespace and k.relkind in ('r', 'p') and a.attnum > 0 and not a.attisdropped
+      and a.atttypid in ('uuid'::regtype, 'uuid[]'::regtype)
+      and not exists (select 1 from pg_constraint c where c.contype = 'f' and c.conrelid = a.attrelid and a.attnum = any (c.conkey))`);
+  eq(rows.map(r => r.col).sort(), LOOSE_IDS, 'uuid-Spalten ohne Fremdschlüssel');
+});
+
 test('Abschnitt „Datenschutz“ in docs/DETAILS.md nennt jede Tabelle mit Personenbezug', () => {
   const section = read('docs/DETAILS.md').split(/^## /m).find(s => s.startsWith('Datenschutz')) || '';
   eq(names(t => t.person).filter(t => !section.includes('`' + t + '`')), [], 'fehlen im Abschnitt');
@@ -110,11 +138,16 @@ test('Datenexport enthält genau die Tabellen aus dem Verzeichnis (Lücken: #94)
   if (!src) throw new Error('exportAccount() in src/modes/account.js nicht gefunden');
   const got = [...new Set([...src.matchAll(/\.from\('(\w+)'\)/g)].map(m => m[1]))].sort();
   eq(got, names(t => t.export), 'Tabellen im Export');
+  // Geladen heißt noch nicht ausgegeben: Die Felder müssen auch in der Datei stehen
+  const file = src.match(/JSON\.stringify\(\{([^}]*)\}/)?.[1] ?? '';
+  eq(names(t => t.export).map(k => TABLES[k].export).filter(f => !new RegExp(`(^|,)\\s*${f}\\s*(,|$)`).test(file)), [], 'fehlen in der Exportdatei');
 });
 
 test('Konto löschen: was danach noch auf die Person zeigt', async () => {
   await as(B, () => q(`select public.delete_account()`));
   eq((await q(`select count(*)::int as n from auth.users where id = '${B}'`))[0].n, 0, 'Auth-Nutzer');
   eq(await traces(Object.keys(TABLES)), LEFT, 'Reste nach delete_account()');
+  // LEFT duldet den Namen in match_seats nur in der Analyse, nicht in der Kopfzeile des Gegners
+  eq(await q(`select distinct view #>> '{opp,name}' as opp from public.match_seats`), [{ opp: 'Gelöschtes Konto' }], 'Gegnername in der Sicht');
   eq(await q(`select match_id from public.match_secrets`), [{ match_id: OPEN }], 'Zustand bleibt nur beim laufenden Match');
 });
