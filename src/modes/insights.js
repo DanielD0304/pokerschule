@@ -10,7 +10,7 @@ export const MODES = [
   { k: 'river', name: 'River-Training', path: '/training/river' },
 ];
 /** Pfad zu einer Situation wie 'flop:f_ip'. */
-export const spotPath = k => MODES.find(m => m.k === k.split(':')[0])?.path || '/';
+const spotPath = k => MODES.find(m => m.k === k.split(':')[0])?.path || '/';
 
 /** Referenzstufen aus der Kalibrierung mit simulierten Spielern. */
 export const LEVELS = [

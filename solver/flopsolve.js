@@ -11,7 +11,7 @@ import { cardFromStr, classOfInts } from '../src/core/cards.js';
 import { eval7 } from '../src/core/evaluator.js';
 import { DATA_DIR, FLOP_DIR, FIXED } from './paths.js';
 
-export const TREE = {
+const TREE = {
   f_root:   { p: 'BB', a: ['check', 'donk'], c: ['f_ip', 'f_vsDonk'] },
   f_ip:     { p: 'SB', a: ['check', 'b33', 'b75'], c: ['t_xx', 'f_vsB33', 'f_vsB75'] },
   f_vsB33:  { p: 'BB', a: ['fold', 'call', 'raise'], c: ['t_f33', 't_c33', 'f_vsR33'] },

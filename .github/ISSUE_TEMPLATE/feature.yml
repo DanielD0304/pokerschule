@@ -21,7 +21,7 @@ body:
       label: Akzeptanz
       value: |
         - [ ] …
-        - [ ] `npm test`, `npm run lint` und `npm run build` grün
+        - [ ] `npm test`, `npm run lint`, `npm run knip` und `npm run build` grün
         - [ ] Doku nachgezogen, bei UI-Änderungen Preview-Link im PR
     validations:
       required: true

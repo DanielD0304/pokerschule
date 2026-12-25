@@ -90,7 +90,7 @@ export function checkVersion(tag, pkgVersion) {
 }
 
 // Absätze stehen bewusst in einer Zeile: GitHub macht in Releases aus jedem Umbruch einen Zeilenwechsel.
-export function formatNotes(q, start) {
+function formatNotes(q, start) {
   return [
     '## Kennzahlen',
     '',

@@ -63,7 +63,7 @@ export function migrateV1(get) {
 }
 
 /** Migrationen ab v2: migrations[n] macht aus Version n die Version n+1. */
-export const migrations = {};
+const migrations = {};
 function upgrade(obj) {
   let o = obj, v = o.version;
   while (v < VERSION) { const m = migrations[v]; if (!m) throw new Error(`Keine Migration von Version ${v}`); o = m(o); v = o.version; }

@@ -9,7 +9,7 @@ import { cardFromStr as card, cardStr as cstr } from '../src/core/cards.js';
 import { eval7 } from '../src/core/evaluator.js';
 import { FLOP_DIR, DATA_DIR } from './paths.js';
 
-export const TURN_DIR = DATA_DIR + '/turn';
+const TURN_DIR = DATA_DIR + '/turn';
 const STACK = 100;
 const r2 = x => Math.round(x * 100) / 100;
 /**
@@ -20,8 +20,8 @@ const r2 = x => Math.round(x * 100) / 100;
  * Seltene Knoten behalten so eine vernünftige Antwort, ohne dass das Gleichgewicht dauerhaft verzerrt wird.
  * Die EVs je Aktion werden mit EPS_EV ausgewertet (an seltenen Knoten sonst Division durch fast 0), die Lösungsgüte exakt.
  */
-export const EPS0 = +(process.env.TURN_EPS ?? .05), EPS_EV = .005;
-export const epsAt = (it, N) => EPS0 * Math.max(0, 1 - it / (N / 2));
+const EPS0 = +(process.env.TURN_EPS ?? .05), EPS_EV = .005;
+const epsAt = (it, N) => EPS0 * Math.max(0, 1 - it / (N / 2));
 
 /**
  * Setzbaum einer Straße. P: Pot zu Beginn, I0: Einsatz je Spieler bis dahin, pre: Präfix der Knoten (u Turn, v River),

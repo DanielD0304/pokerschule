@@ -4,7 +4,7 @@
 
 /** Abstand in Tagen je Stufe; der Speicherstand nennt die Stufe box (0 bis 3). */
 export const INTERVALS = [1, 3, 7, 21];
-export const MAX_ITEMS = 200;  // offene Fehler
+const MAX_ITEMS = 200;  // offene Fehler
 export const MAX_DONE = 500;   // gemerkte gemeisterte Fehler, siehe trimDone()
 /** Fälligkeit für Einträge ohne brauchbaren Zeitpunkt: sofort. Fester Wert, damit die Migration kein „jetzt“ braucht. */
 export const ASAP = '1970-01-01';

@@ -28,7 +28,7 @@ dann fragen.
 
 1. Issue ganz lesen, die genannten Dateien ansehen. Stimmt der Befund noch? Die Zahlen stammen vom 12.12.2026.
 2. Branch `claude/<thema>` von `main`.
-3. Umsetzen, Tests dazu. `npm test` muss grün sein (Abdeckungsgrenzen inklusive), `npm run lint` und
+3. Umsetzen, Tests dazu. `npm test` muss grün sein (Abdeckungsgrenzen inklusive), `npm run lint`, `npm run knip` und
    `npm run build` auch.
 4. Wenn sich die Kennzahl ändern kann (Solver, Bewertung, Rating): vorher und nachher messen nach
    `docs/EXPERIMENTS.md` und in `docs/experiments/log.csv` eintragen, auch bei negativem Ergebnis.
@@ -130,6 +130,7 @@ npm run dev                # Entwicklungsserver auf http://localhost:5173
 npm test                   # alle Tests mit Abdeckungsprüfung für src/core (~1–2 Min., davon Evaluator 1 Mio. Hände)
 npm run test:fast          # dieselben Tests ohne Abdeckung
 npm run lint               # ESLint (flat config in eslint.config.js); Warnungen erlaubt, Fehler nicht
+npm run knip               # toter Code: unbenutzte Dateien, Exporte, Abhängigkeiten (knip.json); muss ohne Funde sein
 npm run build              # Produktions-Build nach dist/ (~6 s)
 npm run preview            # Build lokal ansehen
 npm run measure            # Kennzahl: Lösungsgüte je Stufe, Startdownload (nach build); --csv für das Log
@@ -159,7 +160,7 @@ nicht abfragen. Danach `npm run measure`, `npm run functions:sync` und `npm test
 | Tests | `test/*.test.js` (node:test), `test/database.test.js` (Migrationen in PGlite), `test/rls.test.js` (Zugriffsmatrix je Tabelle) |
 | Messung | `scripts/measure.js`, `docs/EXPERIMENTS.md`, `docs/experiments/log.csv`, `docs/BASELINE.md` |
 | Release-Notes | `scripts/release-notes.js` |
-| CI und Review | `.github/workflows/ci.yml` (Jobs `test`, `build`, `lint`), `functions-deploy.yml` (Edge Functions nach Merge auf `main`), `claude-review.yml`, `claude.yml`, `codeql.yml`; `.github/dependabot.yml` |
+| CI und Review | `.github/workflows/ci.yml` (Jobs `test`, `build`, `lint` mit ESLint und knip), `functions-deploy.yml` (Edge Functions nach Merge auf `main`), `claude-review.yml`, `claude.yml`, `codeql.yml`; `.github/dependabot.yml` |
 | Vorlagen | `.github/ISSUE_TEMPLATE/` (Fehler, Funktion, Experiment), `.github/pull_request_template.md` |
 | Doku | `docs/ROADMAP.md` (Einstieg), `docs/roadmap/` (Feature-Dokumente), `docs/DETAILS.md`, `docs/*-einrichten.md` |
 | Hosting | `vercel.json`, `netlify.toml` |

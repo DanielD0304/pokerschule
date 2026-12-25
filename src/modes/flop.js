@@ -11,7 +11,7 @@ import { flopIndex, flopBoard, loadFlopBoard } from './data.js';
 import { TAGS, pickBoard } from '../core/flops.js';
 import { $, esc, cardsHTML, BACKS, SLOT, nf, sg, pc1, strCards, ratingCard, evCards, logHTML, pushLog, worstOf, decisionBlock, whyBlock, mixText, mixMatrix, modelNote, analysis, pickW, sampleIndex } from './dom.js';
 
-export const FNODE = {
+const FNODE = {
   f_root: { pot: 5, face: 'Du handelst zuerst (out of position).', lab: { check: 'Check', donk: 'Bet 1,65 (⅓ Pot)' } },
   f_ip: { pot: 5, face: 'Der Bot checkt zu dir.', lab: { check: 'Check', b33: 'Bet 1,65 (⅓ Pot)', b75: 'Bet 3,75 (¾ Pot)' } },
   f_vsB33: { pot: 6.65, face: 'Der Bot setzt 1,65 BB (⅓ Pot).', lab: { fold: 'Fold', call: 'Call 1,65', raise: 'Raise auf 5' } },

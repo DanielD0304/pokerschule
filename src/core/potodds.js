@@ -8,7 +8,7 @@ export const DRAWS = [
   { name: 'einen Flush-Draw plus Open-Ender', outs: 15, dirty: 'Zähle Karten nicht doppelt: 9 Flush-Outs plus 8 Straßen-Outs sind 15, nicht 17, weil zwei Karten beides bringen.' },
   { name: 'zwei Overcards (jedes Paar gewinnt)', outs: 6, dirty: 'Overcard-Outs sind oft unsauber: Der Gegner kann eine der Karten selbst halten oder mit seinem Paar zwei Paare machen. Rechne lieber mit 3 bis 4 Outs.' },
 ];
-export const BET_FRACTIONS = [.25, .33, .5, .66, .75, 1, 1.5, 2];
+const BET_FRACTIONS = [.25, .33, .5, .66, .75, 1, 1.5, 2];
 
 const C2 = n => n * (n - 1) / 2;
 /** Benötigte Equity für einen Call: Einsatz ÷ (Pot + Einsatz + Call). */

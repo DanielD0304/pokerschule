@@ -1,0 +1,14 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": [
+    "src/web/main.jsx",
+    "supabase/functions/*/index.ts",
+    "solver/{precompute,cfr,flopsolve,turnsolve,riversolve}.js",
+    "scripts/{measure,release-notes,sync-functions}.js",
+    "test/*.test.js"
+  ],
+  "project": ["{src,solver,scripts,test}/**/*.{js,jsx}", "supabase/functions/**/*.ts", "*.js"],
+  "includeEntryExports": true,
+  "ignoreDependencies": ["npm"],
+  "node": false
+}

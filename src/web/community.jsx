@@ -42,7 +42,7 @@ export function useAction() {
   return [busy, error, run, setError];
 }
 
-export const Badge = ({ q }) => <span className="badge" style={{ '--c': `var(${QUAL[q][1]})` }}>{QUAL[q][0]}</span>;
+const Badge = ({ q }) => <span className="badge" style={{ '--c': `var(${QUAL[q][1]})` }}>{QUAL[q][0]}</span>;
 export const Who = ({ name, avatar, isPublic }) => (
   <span className="who-cell">
     <span className="mini-avatar" aria-hidden="true">{AVATARS[avatar] || (name || '?')[0].toUpperCase()}</span>

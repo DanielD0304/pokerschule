@@ -23,7 +23,7 @@ body:
       description: Checkliste, woran man sieht, dass es behoben ist.
       value: |
         - [ ] Test, der den Fehler vorher zeigt und nachher grün ist
-        - [ ] `npm test`, `npm run lint` und `npm run build` grün
+        - [ ] `npm test`, `npm run lint`, `npm run knip` und `npm run build` grün
     validations:
       required: true
   - type: textarea

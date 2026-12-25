@@ -6,7 +6,8 @@ import globals from 'globals';
 
 export default [
   {
-    ignores: ['dist/', 'coverage/', 'public/data/', 'supabase/functions/_shared/', 'supabase/functions/**/*.ts'],
+    // .claude/ enthält Worktrees, also ganze Kopien des Repos
+    ignores: ['.claude/', 'dist/', 'coverage/', 'public/data/', 'supabase/functions/_shared/', 'supabase/functions/**/*.ts'],
   },
   js.configs.recommended,
   {
