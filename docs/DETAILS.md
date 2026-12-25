@@ -141,12 +141,12 @@ Verzeichnis: Eine neue Tabelle ohne Eintrag dort oder, bei Personenbezug, ohne N
 | `online_queue` | Suche nach einem Gegner | bis Match, Abbruch oder zur nächsten Suche eines anderen nach 60 s ohne Lebenszeichen | ja |
 | `challenges` | offene Einladung zum Match, höchstens eine | gilt 30 Minuten; die Zeile bleibt bis Annahme, Abbruch oder zur nächsten Einladung | ja |
 | `matches` | beide Spieler, Ergebnis, Analyse und Karten | bleibt für den Gegner auch nach dem Löschen; ganz weg, sobald beide ihr Konto gelöscht haben | ja, ohne die id des Gegners |
-| `match_seats` | Sicht je Platz, letztes Lebenszeichen | die eigene Zeile bis zum Löschen des Kontos | ja, der eigene Platz; die Sicht nur bei laufenden Matches, danach steht alles daraus in `matches.record` |
+| `match_seats` | Sicht je Platz, letztes Lebenszeichen | die eigene Zeile bis zum Löschen des Kontos | ja, der eigene Platz; die Sicht nur bei laufenden Matches. Danach stehen Karten, Hände und Entscheidungen in `matches.record`; es fehlen nur Zeitbank und Revanche-Angebote |
 | `match_secrets` | vollständiger Spielzustand mit Deck, nur für den Server | wird nicht von selbst entfernt | nein: enthält Deck und Karten des Gegners; nach dem Match steht beides in `matches.record` |
 | `reports` | Meldungen über und von Spielern, für den Betreiber | bis einer der beiden sein Konto löscht | ja, die eigenen Meldungen. Meldungen anderer nicht: Wer nach jedem Match exportiert, sähe schon an der Zahl, wer gemeldet hat |
-| `fair_play` | Spielqualität und Bedenkzeiten der letzten 20 Matches je Format-Typ, Hinweis, Sperre | | ja, ohne die Notiz des Betreibers |
+| `fair_play` | Spielqualität und Bedenkzeiten der letzten 20 Matches je Format-Typ, Hinweis, Sperre | | ja, ohne die Notiz des Betreibers (kann Angaben über andere enthalten) |
 | `friendships`, `friend_links` | Freundschaften und Anfragen; persönlicher Freundes-Link | bis zum Beenden bzw. zu einem neuen Link | ja, Freunde mit Namen, ohne id |
-| `group_members`, `group_set_progress` | Mitgliedschaft und Rolle; Übungsstand je Spot-Set | Mitgliedschaft bis zum Verlassen der Gruppe | ja, ohne andere Mitglieder; Namen von Gruppe und Set nur als Mitglied |
+| `group_members`, `group_set_progress` | Mitgliedschaft und Rolle; Übungsstand je Spot-Set | Mitgliedschaft bis zum Verlassen der Gruppe, Übungsstand bis zum Löschen von Set, Gruppe oder Konto | ja, ohne andere Mitglieder; Namen von Gruppe und Set nur als Mitglied |
 | `weekly_entries` | Antworten und Bedenkzeiten der Wochen-Challenge, für die Wertung | | ja |
 
 Ohne Personenbezug: `groups`, `group_invites`, `group_sets` (Inhalte der Gruppe, verschwinden mit dem letzten Mitglied)

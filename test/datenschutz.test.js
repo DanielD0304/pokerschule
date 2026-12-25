@@ -20,26 +20,26 @@ const NAME = 'Bea_Testname';
 /**
  * Jede Tabelle in public. person: enthält Daten, die einer Person zugeordnet sind (Nutzer-id oder Name).
  * export: Name des Felds in der Exportdatei (src/core/export.js); false: fehlt absichtlich, Grund in OMITTED und DETAILS.md.
- * without: Spalten, die nicht unter ihrem Namen im Export stehen (ids anderer Nutzer, die eigene id, interne Notiz). Eine
- * neue Spalte lässt den Test scheitern, bis entschieden ist, ob sie in den Export gehört.
+ * fields: Felder je Zeile im Export. without: Spalten, die dort nicht unter ihrem Namen stehen (ids anderer Nutzer, die eigene
+ * id, interne Notiz). Eine neue Spalte lässt den Test scheitern, bis entschieden ist, ob sie in den Export gehört.
  */
 const TABLES = {
-  profiles: { person: true, export: 'profile', without: [] },
-  progress: { person: true, export: 'progress', without: [] },
-  decisions: { person: true, export: 'decisions', without: ['user_id'] },
-  online_queue: { person: true, export: 'online_queue', without: ['user_id'] },
-  matches: { person: true, export: 'matches', without: ['players'] },
-  match_seats: { person: true, export: 'match_seats', without: ['user_id'] },
+  profiles: { person: true, export: 'profile', fields: 'active_at avatar counts created_at decisions display_name id is_public online rating ratings updated_at weekly', without: [] },
+  progress: { person: true, export: 'progress', fields: 'data updated_at user_id version', without: [] },
+  decisions: { person: true, export: 'decisions', fields: 'created_at ev_loss grade id made_at mode spot', without: ['user_id'] },
+  online_queue: { person: true, export: 'online_queue', fields: 'format joined_at rating seen_at', without: ['user_id'] },
+  matches: { person: true, export: 'matches', fields: 'created_at finished_at format id names record status', without: ['players'] },
+  match_seats: { person: true, export: 'match_seats', fields: 'done last_seen match_id seat view', without: ['user_id'] },
   match_secrets: { person: true, export: false },
-  challenges: { person: true, export: 'challenges', without: ['user_id'] },
-  reports: { person: true, export: 'reports', without: ['reported', 'reporter'] },
-  fair_play: { person: true, export: 'fair_play', without: ['note', 'user_id'] },
-  rating_history: { person: true, export: 'rating_history', without: ['user_id'] },
-  friendships: { person: true, export: 'friendships', without: ['requested_by', 'user_a', 'user_b'] },
-  friend_links: { person: true, export: 'friend_links', without: ['user_id'] },
-  group_members: { person: true, export: 'group_members', without: ['group_id', 'user_id'] },
-  group_set_progress: { person: true, export: 'group_set_progress', without: ['set_id', 'user_id'] },
-  weekly_entries: { person: true, export: 'weekly_entries', without: ['user_id'] },
+  challenges: { person: true, export: 'challenges', fields: 'code created_at format', without: ['user_id'] },
+  reports: { person: true, export: 'reports', fields: 'created_at id match_id note reason', without: ['reported', 'reporter'] },
+  fair_play: { person: true, export: 'fair_play', fields: 'banned flag flagged_at recent', without: ['note', 'user_id'] },
+  rating_history: { person: true, export: 'rating_history', fields: 'close day open', without: ['user_id'] },
+  friendships: { person: true, export: 'friendships', fields: 'created_at name requested_by_me status', without: ['requested_by', 'user_a', 'user_b'] },
+  friend_links: { person: true, export: 'friend_links', fields: 'code created_at', without: ['user_id'] },
+  group_members: { person: true, export: 'group_members', fields: 'group joined_at role', without: ['group_id', 'user_id'] },
+  group_set_progress: { person: true, export: 'group_set_progress', fields: 'group loss n set updated_at wrong', without: ['set_id', 'user_id'] },
+  weekly_entries: { person: true, export: 'weekly_entries', fields: 'answers good loss ms n served_at started_at submitted_at week', without: ['user_id'] },
   groups: { person: false },
   group_invites: { person: false },
   group_sets: { person: false },
@@ -103,6 +103,20 @@ for (const [id, done] of [[DONE, true], [OPEN, false]]) {
 }
 await db.exec(`insert into public.reports (reporter, reported, match_id, reason, note) values
   ('${A}', '${B}', '${DONE}', 'other', 'nur_a'), ('${B}', '${A}', '${DONE}', 'stalling', 'meldung_von_b');`);
+// Zwei Fremde, die mit B nichts zu tun haben: eigene Freundschaft, Gruppe, Set und Match
+const X = '00000000-0000-0000-0000-0000000000c1', Y = '00000000-0000-0000-0000-0000000000c2', XG = '00000000-0000-0000-0000-0000000000c3', XM = '00000000-0000-0000-0000-0000000000c4';
+await db.exec(`
+  insert into auth.users (id) values ('${X}'), ('${Y}');
+  update public.profiles set display_name = 'Fremd_X' where id = '${X}'; update public.profiles set display_name = 'Fremd_Y' where id = '${Y}';
+  insert into public.friendships (user_a, user_b, requested_by, status) values ('${X}', '${Y}', '${X}', 'accepted');
+  insert into public.groups (id, name) values ('${XG}', 'Fremd_Gruppe');
+  insert into public.group_members (group_id, user_id, role) values ('${XG}', '${X}', 'lead'), ('${XG}', '${Y}', 'member');
+  insert into public.group_sets (id, group_id, name, spots) values ('${XG}', '${XG}', 'Fremd_Set', array['river:r_vs75']);
+  insert into public.group_set_progress (set_id, user_id, n) values ('${XG}', '${X}', 7);
+  insert into public.matches (id, format, players, names) values ('${XM}', 'pf10', array['${X}', '${Y}']::uuid[], array['Fremd_X', 'Fremd_Y']);
+  insert into public.match_seats (match_id, seat, user_id, view) values ('${XM}', 0, '${X}', '{"n":"Fremd_X"}'), ('${XM}', 1, '${Y}', '{"n":"Fremd_Y"}');
+  insert into public.reports (reporter, reported, match_id, reason, note) values ('${X}', '${Y}', '${XM}', 'other', 'Fremd_Meldung');
+`);
 
 /** Fundstellen einer Person: Tabelle → was gefunden wurde ('id', 'name'), über alle Spalten samt JSON. */
 async function traces(tables) {
@@ -147,6 +161,12 @@ test('Abschnitt „Datenschutz“ in docs/DETAILS.md nennt jede Tabelle mit Pers
   eq(names(t => t.person).filter(t => !rows.some(r => r[1].includes('`' + t + '`') && r[4].startsWith(TABLES[t].export ? 'ja' : 'nein'))), [], 'Spalte „Im Export“ stimmt nicht');
 });
 
+let between = null; // (Nummer der Abfrage, Tabelle) => läuft vor jeder Abfrage mit den Rechten des Servers
+let count = 0;
+async function step(table) {
+  if (!between) return;
+  await db.exec('reset role'); try { await between(++count, table); } finally { await db.exec('set role authenticated'); }
+}
 /** So viel vom Supabase-Client, wie der Export braucht, auf PGlite: höchstens 1000 Zeilen je Abfrage, Rechte der Sitzung. */
 const fakeClient = {
   from(table) {
@@ -162,12 +182,12 @@ const fakeClient = {
         limit = `limit ${Math.min(1000, to - from + 1)} offset ${from}`; return b;
       },
       maybeSingle: () => { one = true; return b; },
-      then: (ok, fail) => q(`select to_jsonb(t) as r from (select ${cols} from public.${table} where ${w.join(' and ')} ${order.length ? 'order by ' + order.join(', ') : ''} ${limit}) t`, p)
+      then: (ok, fail) => step(table).then(() => q(`select to_jsonb(t) as r from (select ${cols} from public.${table} where ${w.join(' and ')} ${order.length ? 'order by ' + order.join(', ') : ''} ${limit}) t`, p))
         .then(rows => ({ data: one ? rows[0]?.r ?? null : rows.map(x => x.r) }), error => ({ data: null, error })).then(ok, fail),
     };
     return b;
   },
-  rpc: fn => q(`select public.${fn}() as r`).then(([x]) => ({ data: x.r }), error => ({ data: null, error })),
+  rpc: fn => step(fn).then(() => q(`select public.${fn}() as r`)).then(([x]) => ({ data: x.r }), error => ({ data: null, error })),
 };
 const exportFor = id => as(id, () => accountExport(fakeClient, { id, email: 'b@x' }));
 const rowsOf = (file, table) => [file[TABLES[table].export] ?? []].flat();
@@ -177,6 +197,7 @@ test('Datenexport enthält jede Tabelle mit Personenbezug und jede Spalte, sonst
   const cols = await q(`select table_name as t, column_name as c from information_schema.columns where table_schema = 'public' order by 1, 2`);
   for (const t of names(x => x.export)) {
     const have = new Set(rowsOf(file, t).flatMap(Object.keys));
+    eq([...have].sort().join(' '), TABLES[t].fields, `${t}: Felder im Export`);
     eq(cols.filter(x => x.t === t && !have.has(x.c)).map(x => x.c), TABLES[t].without, `${t}: Spalten, die im Export fehlen`);
   }
   eq(names(x => x.person && !x.export).filter(t => !OMITTED.some(o => o.includes(t))), [], 'fehlen ohne Begründung in der Datei');
@@ -186,7 +207,7 @@ test('Datenexport enthält jede Tabelle mit Personenbezug und jede Spalte, sonst
 
 test('Datenexport zeigt von anderen nur, was die App ohnehin zeigt', async () => {
   const file = await exportFor(B), text = JSON.stringify(file);
-  eq([A, 'nur_a', '1111', 'AAAAAAA', 'interne_notiz'].filter(x => text.includes(x)), [], 'Daten von A oder des Betreibers');
+  eq([A, 'nur_a', '1111', 'AAAAAAA', 'interne_notiz', 'Fremd', X, Y].filter(x => text.includes(x)), [], 'Daten von A, Fremden oder des Betreibers');
   // Wo der Name von A steht: Freundesliste, Match-Liste, Analyse und die Sicht des laufenden Matches
   const found = new Set(), walk = (x, path) => { if (x === 'Anna') found.add(path); else if (x && typeof x === 'object') for (const k in x) walk(x[k], Array.isArray(x) ? path : `${path}.${k}`); };
   walk(file, '');
@@ -219,6 +240,25 @@ test('Datenexport: nach dem Verlassen der Gruppe ohne deren Namen, aber mit dem 
 test('Datenexport: mehr als 1000 Entscheidungen mit gleichem Zeitpunkt kommen vollständig und einmal', async () => {
   await db.exec(`insert into public.decisions (id, user_id, mode, spot, grade, ev_loss, made_at) select gen_random_uuid(), '${B}', 'river', 'x', 'best', 0, '2026-12-01' from generate_series(1, 2100)`);
   eq(new Set((await exportFor(B)).decisions.map(d => d.id)).size, 2101, 'verschiedene Entscheidungen');
+});
+
+test('Datenexport: Ältere Entscheidungen, die währenddessen dazukommen, verdoppeln keine Zeile', async () => {
+  between = (n, table) => (table === 'decisions' ? q(`insert into public.decisions (id, user_id, mode, spot, grade, ev_loss, made_at) values (gen_random_uuid(), '${B}', 'river', 'x', 'best', 0, '2026-11-01')`) : null);
+  const { decisions } = await exportFor(B); between = null;
+  eq(new Set(decisions.map(d => d.id)).size, decisions.length, 'jede Entscheidung einmal');
+  eq(decisions.length >= 2101, true, 'alle Entscheidungen von vorher');
+});
+
+test('Datenexport: Endet ein Match währenddessen, enthält die Datei seine Sicht oder seine Analyse', async () => {
+  for (let at = 1, steps = 99; at <= steps; at++) {
+    const id = '00000000-0000-0000-0000-0000000000f7', state = createMatch({ id, format: 'pf10', players: [{ id: A, name: 'Anna' }, { id: B, name: NAME }], now: 0 });
+    await q(`select public.online_create($1, 'pf10', $2, $3, $4, $5)`, [id, [A, B], ['Anna', NAME], state, [0, 1].map(seat => viewFor(null, state, seat, 0))]);
+    resign(state, 0, 1000); count = 0;
+    between = n => (n === at ? save(state, 1) : null);
+    const file = await exportFor(B); between = null; steps = count;
+    eq(!!file.matches.find(m => m.id === id)?.record || !!file.match_seats.find(s => s.match_id === id)?.view, true, `Matchende vor Abfrage ${at}`);
+    await q(`delete from public.matches where id = $1`, [id]);
+  }
 });
 
 test('Datenexport: nur angemeldet, und ein Fehler bricht ab, statt eine unvollständige Datei zu liefern', async () => {

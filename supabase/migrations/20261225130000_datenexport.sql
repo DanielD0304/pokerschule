@@ -31,9 +31,11 @@ begin
       from public.group_set_progress x join public.group_sets s on s.id = x.set_id join public.groups g on g.id = s.group_id
       left join public.group_members m on m.group_id = g.id and m.user_id = uid
      where x.user_id = uid),
-    -- nur eigene Meldungen; wen sie betreffen, steht über match_id in den Matches
-    'reports', (select jsonb_agg(to_jsonb(t) - 'reporter' - 'reported' order by t.created_at) from public.reports t where t.reporter = uid),
-    -- einzeln aufgezählt, damit eine neue interne Spalte nicht von selbst im Export landet; note fehlt absichtlich
+    -- reports und fair_play bearbeitet der Betreiber, deshalb Spalten einzeln: Eine neue interne landet nicht von selbst hier.
+    -- Nur eigene Meldungen; wen sie betreffen, steht über match_id in den Matches
+    'reports', (select jsonb_agg(jsonb_build_object('id', t.id, 'match_id', t.match_id, 'reason', t.reason, 'note', t.note, 'created_at', t.created_at) order by t.created_at)
+      from public.reports t where t.reporter = uid),
+    -- note (Notiz des Betreibers) fehlt absichtlich
     'fair_play', (select jsonb_agg(jsonb_build_object('recent', t.recent, 'flag', t.flag, 'flagged_at', t.flagged_at, 'banned', t.banned))
       from public.fair_play t where t.user_id = uid)
   );
