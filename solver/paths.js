@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
-export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const DATA_DIR = path.join(ROOT, 'public', 'data');
 export const FLOP_DIR = path.join(DATA_DIR, 'flop');
 /** Feste Flop-Boards: die bisherigen 12, aus denen solver/riversolve.js die River-Spots ableitet. */

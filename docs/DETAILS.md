@@ -179,6 +179,20 @@ Ohne Fehlergrenze entfernt React bei jedem Fehler die ganze Oberfläche; im dunk
 - **App startet gar nicht:** Das Skript in `index.html` lädt einmal neu oder zeigt einen Hinweis.
 - **Beschädigter Speicherstand:** `normalize()` ersetzt leere Felder und solche der falschen Art durch den Standardwert.
 
+## Toter Code
+
+Seit 25.12.2026 (#11). `npm run knip` meldet unbenutzte Dateien, Exporte und Abhängigkeiten und läuft im CI-Job `lint`.
+Konfiguration: `knip.json`.
+
+- **Einstiege:** App, Edge Functions, Tests sowie die Dateien in `solver/` und `scripts/` namentlich. Ein neues Skript mit
+  Eintrag in `package.json` findet knip von selbst; seine Exporte prüft es erst, wenn das Skript auch in `entry` steht.
+- **Exporte, die nur Tests nutzen,** gelten als genutzt und bleiben. Nur in der eigenen Datei genutzt: `export` weglassen.
+- **Nur von einer Edge Function genutzt:** Die Functions importieren die Kopie in `_shared`, die knip nicht prüft. Fehlt ein
+  Test, meldet knip das Original in `src/core` deshalb fälschlich als unbenutzt. Dann einen Test schreiben, nicht löschen.
+- **Ausnahme `npm`:** knip liest das Präfix der Deno-Importe (`npm:@supabase/supabase-js@2`) als Paketnamen.
+- **`"node": false`:** Das Node-Plugin nähme jede Datei in jedem `test/` als Einstieg, auch in den Worktrees unter
+  `.claude/`, und übersähe unbenutzte Hilfsdateien der Tests.
+
 ## Dateien
 
 | Bereich | Dateien | Getestet in |

@@ -15,8 +15,8 @@ import { DATA_DIR, FLOP_DIR, FIXED } from './paths.js';
  * Die Durchschnittsstrategie zählt erst ab AVG0 · N (die gezitterten Iterationen verschlechtern sonst die Lösungsgüte).
  * Die EVs je Aktion werden mit EPS_EV ausgewertet, die Lösungsgüte exakt.
  */
-export const EPS0 = +(process.env.RIVER_EPS ?? .05), EPS_EV = .005, AVG0 = .75;
-export const epsAt = (it, N, id) => Math.max(id === 'r_root' ? EPS_EV : 0, EPS0 * Math.max(0, 1 - it / (N / 2)));
+const EPS0 = +(process.env.RIVER_EPS ?? .05), EPS_EV = .005, AVG0 = .75;
+const epsAt = (it, N, id) => Math.max(id === 'r_root' ? EPS_EV : 0, EPS0 * Math.max(0, 1 - it / (N / 2)));
 
 // Baum relativ zum Pot P, Einsatz pro Spieler vor dem River I0 = P/2
 function buildTree(P) {

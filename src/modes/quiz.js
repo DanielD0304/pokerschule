@@ -20,7 +20,7 @@ const RK = [
   ['Höchste Karte', 'Nichts davon: die höchste Karte zählt', 'Kd Js 8c 5h 3d'],
 ];
 
-export const POS = {
+const POS = {
   UTG: { name: 'UTG', desc: 'Under the Gun: du handelst zuerst, fünf Spieler sitzen hinter dir. Nur starke Hände.', r: '22+,A2s+,KTs+,QTs+,JTs,T9s,AJo+,KQo' },
   HJ: { name: 'Hijack', desc: 'Vier Spieler hinter dir. Etwas mehr suited Hände kommen dazu.', r: '22+,A2s+,K9s+,Q9s+,J9s+,T9s,98s,87s,ATo+,KJo+' },
   CO: { name: 'Cutoff', desc: 'Nur noch Button und Blinds hinter dir. Deutlich breiter.', r: '22+,A2s+,K6s+,Q8s+,J8s+,T8s+,97s+,87s,76s,65s,A9o+,KTo+,QTo+,JTo' },

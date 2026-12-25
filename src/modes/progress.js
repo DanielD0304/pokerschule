@@ -40,8 +40,6 @@ export function track(mode, node, q, loss) {
   decisionListeners.forEach(fn => fn({ mode, spot: mode + ':' + node, q, loss: Math.max(0, loss || 0) }));
 }
 
-const mistakeListeners = [];
-export const onMistake = fn => mistakeListeners.push(fn);
 /** Speichert eine Ungenauigkeit, einen Fehler oder einen Patzer als Momentaufnahme für das Fehler-Training. */
 export function saveMistake(m) {
   if (!['inacc', 'mist', 'blun'].includes(m.q)) return;
@@ -49,5 +47,4 @@ export function saveMistake(m) {
   rv.seq++;
   rv.items = trimItems([...rv.items, newItem(m, rv.seq, Date.now())]);
   persist();
-  mistakeListeners.forEach(fn => fn());
 }

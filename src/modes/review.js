@@ -10,8 +10,7 @@ const STAGES = INTERVALS.length;
 let current = null;
 let early = false;            // „Trotzdem üben“ gewählt
 const practised = new Set();  // in dieser Runde geübt; kommt vorzeitig zuletzt wieder
-export let filter = 'all';
-export const setFilter = f => { filter = f; };
+let filter = 'all';
 /** Neue Runde: Vorzeitiges Üben gilt nur für die Situation, in der es gewählt wurde. */
 const newRound = f => { filter = f; early = false; practised.clear(); };
 const RV = () => state.review;
@@ -42,7 +41,7 @@ function pick(now) {
   }
   return rest[0] || null;
 }
-export function reviewNew() {
+function reviewNew() {
   const now = new Date();
   if (filter !== 'all' && !inFilter().length) filter = 'all'; // letzte Situation dieser Art gemeistert
   current = pick(now); renderHead(now);

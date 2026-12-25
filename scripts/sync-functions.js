@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const FILES = {
+const FILES = {
   'src/core/online.js': 'core/online.js', 'src/core/cards.js': 'core/cards.js', 'src/core/evaluator.js': 'core/evaluator.js',
   'src/core/equity.js': 'core/equity.js', 'src/core/rating.js': 'core/rating.js', 'src/core/pushfold.js': 'core/pushfold.js',
   'src/core/hutree.js': 'core/hutree.js', 'src/core/preflop.js': 'core/preflop.js',
@@ -16,7 +16,7 @@ export const FILES = {
 const root = new URL('../', import.meta.url), dest = new URL('supabase/functions/_shared/', root);
 const FLOP_SRC = 'public/data/flop/', FLOP_DEST = 'data/flop/';
 /** Erzeugtes Modul: alle Flop-Boards als statische Importe (Edge Functions bündeln nur, was statisch importiert wird). */
-export const FLOP_MODULE = FLOP_DEST + 'all.js';
+const FLOP_MODULE = FLOP_DEST + 'all.js';
 
 /** Alle Ziele mit ihrem Soll-Inhalt: { to, src, content() }. */
 function targets() {
@@ -36,7 +36,7 @@ function flopModule(index) {
 }
 
 /** Inhalt, den die Kopie einer Datei haben muss. */
-export function expected(src) {
+function expected(src) {
   const text = fs.readFileSync(new URL(src, root), 'utf8');
   return src.endsWith('.js') ? `// Automatisch kopiert aus ${src} (npm run functions:sync). Nicht hier ändern.\n` + text : text;
 }

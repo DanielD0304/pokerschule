@@ -19,12 +19,12 @@ export const KINDS = { pf: 'Push/Fold', duel: 'Preflop-Duell' };
 export const THINK_MS = 20000;      // Bedenkzeit je Entscheidung
 export const BANK_MS = 30000;       // Zeitbank je Spieler und Match
 export const PAUSE_MS = 2500;       // Pause zwischen zwei Händen (Ergebnis ansehen)
-export const RECONNECT_MS = 60000;  // so lange darf eine Verbindung abreißen
+const RECONNECT_MS = 60000;  // so lange darf eine Verbindung abreißen
 export const GRACE_MS = 1500;       // Netzlaufzeit, die nach Ablauf noch angenommen wird
 export const PF_MAX_HANDS = 40;     // danach entscheidet der Chipstand
 export const DUEL_HANDS = 10;       // Hände je Duell-Match, Positionen abwechselnd
 export const QSCALE = 40;           // Abstand der Spielqualität (BB/100), der etwa 91 : 9 ergibt
-export const MIN_DECISIONS = 8;     // ab so vielen Entscheidungen je Spieler zählt ein Match voll
+const MIN_DECISIONS = 8;     // ab so vielen Entscheidungen je Spieler zählt ein Match voll
 export const MIN_RANKED = 10;       // Matches, ab denen ein Online-Rating nicht mehr vorläufig ist
 
 const PF_NODES = {

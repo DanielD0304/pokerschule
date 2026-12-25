@@ -14,7 +14,7 @@ export function base64ToBytes(s) {
 }
 
 /** Equity-Matrix aus dem oberen Dreieck (uint16, little endian). */
-export function decodeEquity(b64) {
+function decodeEquity(b64) {
   const bytes = base64ToBytes(b64);
   const M = Array.from({ length: 169 }, () => new Float64Array(169));
   let k = 0;
@@ -25,8 +25,8 @@ export function decodeEquity(b64) {
   for (let a = 0; a < 169; a++) M[a][a] = .5;
   return M;
 }
-export const freqChar = ch => ch === 'a' ? 1 : +ch / 10;
-export function decodeNash(nash) {
+const freqChar = ch => ch === 'a' ? 1 : +ch / 10;
+function decodeNash(nash) {
   const out = {};
   for (const S in nash) out[S] = { push: [...nash[S].push].map(freqChar), call: [...nash[S].call].map(freqChar) };
   return out;
