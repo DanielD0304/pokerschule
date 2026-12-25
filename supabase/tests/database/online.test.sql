@@ -2,7 +2,7 @@
 -- Ausführen mit: supabase test db   (lokale Supabase-Instanz, pgTAP)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(17);
+select plan(19);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'a@example.com'),
@@ -14,7 +14,7 @@ set local role service_role;
 select lives_ok($$ select public.online_create(
   '10000000-0000-0000-0000-000000000001', 'pf15',
   array['00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000b']::uuid[], array['Anna', 'Bea'],
-  '{"deck":[1,2,3]}', '[{"cards":"A"}, {"cards":"B"}]') $$, 'Server legt ein Match an');
+  '{"deck":[1,2,3],"players":[{"name":"Anna"},{"name":"Bea"}]}', '[{"cards":"A"}, {"cards":"B"}]') $$, 'Server legt ein Match an');
 select is(public.online_save('10000000-0000-0000-0000-000000000001', 7, '{}', '[{}, {}]'), false, 'Speichern mit veralteter Version scheitert');
 reset role;
 
@@ -44,6 +44,8 @@ select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000
 select public.delete_account();
 reset role;
 select is((select names[2] from public.matches where id = '10000000-0000-0000-0000-000000000001'), 'Gelöschtes Konto', 'Name des gelöschten Kontos ist entfernt');
+select is((select state #>> '{players,1,name}' from public.match_secrets where match_id = '10000000-0000-0000-0000-000000000001'), 'Gelöschtes Konto', 'auch im Zustand des laufenden Matches');
+select is(public.online_save('10000000-0000-0000-0000-000000000001', 1, '{}', '[{}, {}]'), false, 'ein vorher gelesener Stand lässt sich nicht mehr speichern');
 
 select * from finish();
 rollback;
