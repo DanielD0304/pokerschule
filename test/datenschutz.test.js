@@ -5,6 +5,7 @@
 import { test } from 'node:test';
 import fs from 'node:fs';
 import { supabaseDb } from './supabase-pglite.js';
+import { accountExport, OMITTED } from '../src/core/export.js';
 import { checkTimeouts, createMatch, matchRecord, resign, viewFor } from '../src/core/online.js';
 
 const { db, as, q } = await supabaseDb();
@@ -18,25 +19,27 @@ const NAME = 'Bea_Testname';
 
 /**
  * Jede Tabelle in public. person: enthält Daten, die einer Person zugeordnet sind (Nutzer-id oder Name).
- * export: Name des Felds in der Exportdatei (exportAccount() in src/modes/account.js); false ist die bekannte Lücke aus #94.
+ * export: Name des Felds in der Exportdatei (src/core/export.js); false: fehlt absichtlich, Grund in OMITTED und DETAILS.md.
+ * without: Spalten, die nicht unter ihrem Namen im Export stehen (ids anderer Nutzer, die eigene id, interne Notiz). Eine
+ * neue Spalte lässt den Test scheitern, bis entschieden ist, ob sie in den Export gehört.
  */
 const TABLES = {
-  profiles: { person: true, export: 'profile' },
-  progress: { person: true, export: 'progress' },
-  decisions: { person: true, export: 'decisions' },
-  online_queue: { person: true, export: false },
-  matches: { person: true, export: false },
-  match_seats: { person: true, export: false },
+  profiles: { person: true, export: 'profile', without: [] },
+  progress: { person: true, export: 'progress', without: [] },
+  decisions: { person: true, export: 'decisions', without: ['user_id'] },
+  online_queue: { person: true, export: 'online_queue', without: ['user_id'] },
+  matches: { person: true, export: 'matches', without: ['players'] },
+  match_seats: { person: true, export: 'match_seats', without: ['user_id'] },
   match_secrets: { person: true, export: false },
-  challenges: { person: true, export: false },
-  reports: { person: true, export: false },
-  fair_play: { person: true, export: false },
-  rating_history: { person: true, export: false },
-  friendships: { person: true, export: false },
-  friend_links: { person: true, export: false },
-  group_members: { person: true, export: false },
-  group_set_progress: { person: true, export: false },
-  weekly_entries: { person: true, export: false },
+  challenges: { person: true, export: 'challenges', without: ['user_id'] },
+  reports: { person: true, export: 'reports', without: ['reported', 'reporter'] },
+  fair_play: { person: true, export: 'fair_play', without: ['note', 'user_id'] },
+  rating_history: { person: true, export: 'rating_history', without: ['user_id'] },
+  friendships: { person: true, export: 'friendships', without: ['requested_by', 'user_a', 'user_b'] },
+  friend_links: { person: true, export: 'friend_links', without: ['user_id'] },
+  group_members: { person: true, export: 'group_members', without: ['group_id', 'user_id'] },
+  group_set_progress: { person: true, export: 'group_set_progress', without: ['set_id', 'user_id'] },
+  weekly_entries: { person: true, export: 'weekly_entries', without: ['user_id'] },
   groups: { person: false },
   group_invites: { person: false },
   group_sets: { person: false },
@@ -61,7 +64,8 @@ function match(id, done) {
   if (done) resign(state, 1, 1000);
   return { state, views: [0, 1].map(seat => viewFor(null, state, seat, 1000)), record: done ? matchRecord(state) : null };
 }
-// B hat in jeder Tabelle mit Personenbezug mindestens eine Zeile, dazu ein beendetes und ein laufendes Match gegen A
+// A und B haben in jeder Tabelle mit Personenbezug mindestens eine Zeile, dazu ein beendetes und ein laufendes Match
+// gegeneinander. Was nur A gehört, trägt eine Marke (nur_a, 1111, AAAA…) und darf in Bs Export nicht auftauchen.
 await db.exec(`
   insert into auth.users (id, email) values ('${A}', 'a@x'), ('${B}', 'b@x');
   update public.profiles set display_name = 'Anna' where id = '${A}';
@@ -70,17 +74,24 @@ await db.exec(`
   insert into public.decisions (id, user_id, mode, spot, grade, ev_loss, made_at) values (gen_random_uuid(), '${B}', 'flop', 'flop:f_ip', 'mist', 0.5, now());
   insert into public.online_queue (user_id, format, rating) values ('${B}', 'pf10', 1500);
   insert into public.challenges (code, user_id, format) values ('BBBBBBBB', '${B}', 'pf10');
-  insert into public.fair_play (user_id) values ('${B}');
+  insert into public.fair_play (user_id, flag, note) values ('${B}', 'auffällig', 'interne_notiz');
   insert into public.rating_history (user_id, day, open, close) values ('${B}', current_date - 1, '{}', '{}');
+  insert into public.progress (user_id, data) values ('${A}', '{"version":2,"nur_a":1}');
+  insert into public.decisions (id, user_id, mode, spot, grade, ev_loss, made_at) values (gen_random_uuid(), '${A}', 'flop', 'nur_a', 'mist', 0.5, now());
+  insert into public.online_queue (user_id, format, rating) values ('${A}', 'pf10', 1111);
+  insert into public.challenges (code, user_id, format) values ('AAAAAAAA', '${A}', 'pf10');
+  insert into public.fair_play (user_id, flag) values ('${A}', 'nur_a');
+  insert into public.rating_history (user_id, day, open, close) values ('${A}', current_date - 1, '{"nur_a":1}', '{}');
+  insert into public.friend_links (user_id, code) values ('${A}', 'AAAAAAAB');
   insert into public.friendships (user_a, user_b, requested_by, status) values ('${A}', '${B}', '${B}', 'accepted');
   insert into public.friend_links (user_id, code) values ('${B}', 'BBBBBBBC');
   insert into public.groups (id, name) values ('${G}', 'Testgruppe');
   insert into public.group_members (group_id, user_id, role) values ('${G}', '${A}', 'lead'), ('${G}', '${B}', 'member');
   insert into public.group_invites (group_id, code, expires_at) values ('${G}', 'GGGGGGGG', now() + interval '1 day');
   insert into public.group_sets (id, group_id, name, spots) values ('${S}', '${G}', 'Testset', array['river:r_vs75']);
-  insert into public.group_set_progress (set_id, user_id, n) values ('${S}', '${B}', 3);
+  insert into public.group_set_progress (set_id, user_id, n) values ('${S}', '${B}', 3), ('${S}', '${A}', 1111);
   insert into public.weekly (week, starts_at, ends_at, spots) values ('2026-W50', now(), now() + interval '7 days', '[]');
-  insert into public.weekly_entries (week, user_id) values ('2026-W50', '${B}');
+  insert into public.weekly_entries (week, user_id, n) values ('2026-W50', '${B}', 2), ('2026-W50', '${A}', 1111);
 `);
 for (const [id, done] of [[DONE, true], [OPEN, false]]) {
   const m = match(id, done);
@@ -90,7 +101,8 @@ for (const [id, done] of [[DONE, true], [OPEN, false]]) {
     await q(`insert into public.match_seats (match_id, seat, user_id, view, done) values ($1, $2, $3, $4, $5)`, [id, seat, user, m.views[seat], done]);
   await q(`insert into public.match_secrets (match_id, state) values ($1, $2)`, [id, m.state]);
 }
-await db.exec(`insert into public.reports (reporter, reported, match_id, reason) values ('${A}', '${B}', '${DONE}', 'other');`);
+await db.exec(`insert into public.reports (reporter, reported, match_id, reason, note) values
+  ('${A}', '${B}', '${DONE}', 'other', 'nur_a'), ('${B}', '${A}', '${DONE}', 'stalling', 'meldung_von_b');`);
 
 /** Fundstellen einer Person: Tabelle → was gefunden wurde ('id', 'name'), über alle Spalten samt JSON. */
 async function traces(tables) {
@@ -130,16 +142,85 @@ test('keine neue uuid-Spalte ohne Fremdschlüssel', async () => {
 test('Abschnitt „Datenschutz“ in docs/DETAILS.md nennt jede Tabelle mit Personenbezug', () => {
   const section = read('docs/DETAILS.md').split(/^## /m).find(s => s.startsWith('Datenschutz')) || '';
   eq(names(t => t.person).filter(t => !section.includes('`' + t + '`')), [], 'fehlen im Abschnitt');
+  // Spalte „Im Export“ der Tabelle: ja oder nein wie im Verzeichnis
+  const rows = section.split('\n').filter(l => l.startsWith('| `')).map(l => l.split('|').map(c => c.trim()));
+  eq(names(t => t.person).filter(t => !rows.some(r => r[1].includes('`' + t + '`') && r[4].startsWith(TABLES[t].export ? 'ja' : 'nein'))), [], 'Spalte „Im Export“ stimmt nicht');
 });
 
-test('Datenexport enthält genau die Tabellen aus dem Verzeichnis (Lücken: #94)', () => {
-  const src = read('src/modes/account.js').match(/export async function exportAccount\(\) \{[\s\S]*?\n\}/)?.[0];
-  if (!src) throw new Error('exportAccount() in src/modes/account.js nicht gefunden');
-  const got = [...new Set([...src.matchAll(/\.from\('(\w+)'\)/g)].map(m => m[1]))].sort();
-  eq(got, names(t => t.export), 'Tabellen im Export');
-  // Geladen heißt noch nicht ausgegeben: Die Felder müssen auch in der Datei stehen
-  const file = src.match(/JSON\.stringify\(\{([^}]*)\}/)?.[1] ?? '';
-  eq(names(t => t.export).map(k => TABLES[k].export).filter(f => !new RegExp(`(^|,)\\s*${f}\\s*(,|$)`).test(file)), [], 'fehlen in der Exportdatei');
+/** So viel vom Supabase-Client, wie der Export braucht, auf PGlite: höchstens 1000 Zeilen je Abfrage, Rechte der Sitzung. */
+const fakeClient = {
+  from(table) {
+    const w = [], p = [], order = []; let cols = '*', limit = 'limit 1000', one = false;
+    const b = {
+      select: c => { cols = c; return b; },
+      eq: (c, v) => { p.push(v); w.push(`${c} = $${p.length}`); return b; },
+      contains: (c, v) => { p.push(v); w.push(`${c} @> $${p.length}`); return b; },
+      order: c => { order.push(c); return b; },
+      range: (from, to) => { limit = `limit ${Math.min(1000, to - from + 1)} offset ${from}`; return b; },
+      maybeSingle: () => { one = true; return b; },
+      then: (ok, fail) => q(`select to_jsonb(t) as r from (select ${cols} from public.${table} where ${w.join(' and ')} ${order.length ? 'order by ' + order.join(', ') : ''} ${limit}) t`, p)
+        .then(rows => ({ data: one ? rows[0]?.r ?? null : rows.map(x => x.r) }), error => ({ data: null, error })).then(ok, fail),
+    };
+    return b;
+  },
+  rpc: fn => q(`select public.${fn}() as r`).then(([x]) => ({ data: x.r }), error => ({ data: null, error })),
+};
+const exportFor = id => as(id, () => accountExport(fakeClient, { id, email: 'b@x' }));
+const rowsOf = (file, table) => [file[TABLES[table].export] ?? []].flat();
+
+test('Datenexport enthält jede Tabelle mit Personenbezug und jede Spalte, sonst steht die Ausnahme im Verzeichnis', async () => {
+  const file = await exportFor(B);
+  const cols = await q(`select table_name as t, column_name as c from information_schema.columns where table_schema = 'public' order by 1, 2`);
+  for (const t of names(x => x.export)) {
+    const have = new Set(rowsOf(file, t).flatMap(Object.keys));
+    eq(cols.filter(x => x.t === t && !have.has(x.c)).map(x => x.c), TABLES[t].without, `${t}: Spalten, die im Export fehlen`);
+  }
+  eq(names(x => x.person && !x.export).filter(t => !OMITTED.some(o => o.includes(t))), [], 'fehlen ohne Begründung in der Datei');
+  eq(Object.keys(file).filter(k => !names(x => x.export).some(t => TABLES[t].export === k)), ['app', 'kind', 'exported', 'email', 'omitted'], 'übrige Felder');
+  eq([file.email, file.omitted], ['b@x', OMITTED], 'Kopf der Datei');
+});
+
+test('Datenexport zeigt von anderen nur, was die App ohnehin zeigt', async () => {
+  const file = await exportFor(B), text = JSON.stringify(file);
+  eq([A, 'nur_a', '1111', 'AAAAAAA', 'interne_notiz'].filter(x => text.includes(x)), [], 'Daten von A oder des Betreibers');
+  // Wo der Name von A steht: Freundesliste, Match-Liste, Analyse und die Sicht des laufenden Matches
+  const found = new Set(), walk = (x, path) => { if (x === 'Anna') found.add(path); else if (x && typeof x === 'object') for (const k in x) walk(x[k], Array.isArray(x) ? path : `${path}.${k}`); };
+  walk(file, '');
+  eq([...found].sort(), ['.friendships.name', '.match_seats.view.opp.name', '.matches.names', '.matches.record.players.name'], 'Name von A');
+  eq(file.reports.map(r => [r.match_id, r.reason, r.note]), [[DONE, 'stalling', 'meldung_von_b']], 'nur die eigene Meldung');
+  eq(file.friendships.map(f => [f.status, f.requested_by_me]), [['accepted', true]], 'Freundschaft');
+  eq((await exportFor(A)).friendships.map(f => [f.name, f.requested_by_me]), [[NAME, false]], 'Freundschaft aus Sicht von A');
+});
+
+test('Datenexport: Die Karten des Gegners und das Deck eines laufenden Matches bleiben geheim', async () => {
+  const id = '00000000-0000-0000-0000-0000000000f6', state = createMatch({ id, format: 'pf10', players: [{ id: A, name: 'Anna' }, { id: B, name: NAME }], now: 0 });
+  Object.assign(state, { decks: ['geheimes_deck'] });
+  await q(`select public.online_create($1, 'pf10', $2, $3, $4, $5)`, [id, [A, B], ['Anna', NAME], state, [0, 1].map(seat => viewFor(null, state, seat, 0))]);
+  const file = await exportFor(B), text = JSON.stringify(file);
+  eq(file.matches.map(m => [m.id, m.status, m.record !== null]).sort(), [[DONE, 'finished', true], [OPEN, 'active', false], [id, 'active', false]], 'Matches');
+  eq(file.match_seats.map(s => [s.match_id, s.seat, 'view' in s]), [[DONE, 1, false], [OPEN, 1, true], [id, 1, true]], 'eigene Plätze, Sicht nur im laufenden Match');
+  eq(text.includes('geheimes_deck'), false, 'Deck im Export');
+  await q(`delete from public.matches where id = $1`, [id]);
+});
+
+test('Datenexport: nach dem Verlassen der Gruppe ohne deren Namen, aber mit dem eigenen Übungsstand', async () => {
+  const pick = f => f.group_set_progress.map(x => [x.group, x.set, x.n]);
+  eq(pick(await exportFor(B)), [['Testgruppe', 'Testset', 3]], 'als Mitglied');
+  await as(B, () => q(`select public.group_leave('${G}')`));
+  const file = await exportFor(B);
+  eq([pick(file), file.group_members], [[[null, null, 3]], []], 'nach dem Verlassen');
+  await q(`insert into public.group_members (group_id, user_id, role) values ('${G}', '${B}', 'member')`);
+});
+
+test('Datenexport: mehr als 1000 Entscheidungen mit gleichem Zeitpunkt kommen vollständig und einmal', async () => {
+  await db.exec(`insert into public.decisions (id, user_id, mode, spot, grade, ev_loss, made_at) select gen_random_uuid(), '${B}', 'river', 'x', 'best', 0, '2026-12-01' from generate_series(1, 2100)`);
+  eq(new Set((await exportFor(B)).decisions.map(d => d.id)).size, 2101, 'verschiedene Entscheidungen');
+});
+
+test('Datenexport: nur angemeldet, und ein Fehler bricht ab, statt eine unvollständige Datei zu liefern', async () => {
+  const fails = async p => { try { await p; return false; } catch (e) { return e.message; } };
+  eq(/permission denied/.test(await fails(as(null, () => q(`select public.export_account()`)))), true, 'Besucher');
+  eq(await fails(accountExport({ ...fakeClient, rpc: async () => ({ data: null, error: new Error('Funktion fehlt') }) }, { id: B })), 'Funktion fehlt', 'Fehler der Datenbank');
 });
 
 /** Speichert einen Zustand wie die Edge Function (save() in supabase/functions/online/index.ts). */

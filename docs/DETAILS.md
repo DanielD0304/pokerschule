@@ -83,7 +83,7 @@ Seit 22.12.2026 (#16). Die Regeln stehen in `src/core/schedule.js`, geprüft mit
 
 ## Datenbank
 
-Migrationen in `supabase/migrations/` (Stand 25.12.2026: sechs Dateien), alle Tabellen mit Row Level Security.
+Migrationen in `supabase/migrations/` (Stand 25.12.2026: sieben Dateien), alle Tabellen mit Row Level Security.
 
 | Migration | Tabellen |
 |---|---|
@@ -93,6 +93,7 @@ Migrationen in `supabase/migrations/` (Stand 25.12.2026: sechs Dateien), alle Ta
 | `20261012000000_turn.sql` | Turn als bewerteter Modus |
 | `20261225000000_profil_spalten.sql` | keine neue; `profiles` nur noch für das eigene Profil lesbar, dazu die Funktion `public_profile()` |
 | `20261225120000_konto_loeschen.sql` | keine neue; `delete_account()` und `online_save()` entfernen den Namen vollständig aus den Matches der Gegner |
+| `20261225130000_datenexport.sql` | keine neue; Funktion `export_account()` für den Datenexport |
 
 **Öffentliches Profil:** Über die Tabelle `profiles` liest jeder nur die eigene Zeile, Besucher ohne Konto lesen sie gar
 nicht. Die Seite `/spieler/:name` ruft `public_profile(p_name)` auf (`security definer`). Die Funktion liefert nur
@@ -136,20 +137,28 @@ Verzeichnis: Eine neue Tabelle ohne Eintrag dort oder, bei Personenbezug, ohne N
 | `profiles` | Anzeigename, Avatar, Ratings, Zahlen, letzte Aktivität (die sieht mit #76 nur man selbst); für andere mit öffentlichem Profil, sonst für Freunde und Gruppen. Online-Gegner sehen immer Name und Online-Rating, wer einen Einladungslink zum Match öffnet, den Namen | | ja |
 | `progress` | Speicherstand als Ganzes, für die Synchronisierung | | ja |
 | `decisions` | jede bewertete Entscheidung, für Statistik und Freundesvergleich | | ja |
-| `rating_history` | Ratings je Tag, für „diese Woche“ und „dieser Monat“ | | nein (#94) |
-| `online_queue` | Suche nach einem Gegner | bis Match, Abbruch oder zur nächsten Suche eines anderen nach 60 s ohne Lebenszeichen | nein (#94) |
-| `challenges` | offene Einladung zum Match, höchstens eine | gilt 30 Minuten; die Zeile bleibt bis Annahme, Abbruch oder zur nächsten Einladung | nein (#94) |
-| `matches` | beide Spieler, Ergebnis, Analyse und Karten | bleibt für den Gegner auch nach dem Löschen; ganz weg, sobald beide ihr Konto gelöscht haben | nein (#94) |
-| `match_seats` | Sicht je Platz, letztes Lebenszeichen | die eigene Zeile bis zum Löschen des Kontos | nein (#94) |
-| `match_secrets` | vollständiger Spielzustand mit Deck, nur für den Server | wird nicht von selbst entfernt | nein (#94) |
-| `reports` | Meldungen über und von Spielern, für den Betreiber | bis einer der beiden sein Konto löscht | nein (#94) |
-| `fair_play` | Spielqualität und Bedenkzeiten der letzten 20 Matches je Format-Typ, Hinweis, Sperre | | nein (#94) |
-| `friendships`, `friend_links` | Freundschaften und Anfragen; persönlicher Freundes-Link | bis zum Beenden bzw. zu einem neuen Link | nein (#94) |
-| `group_members`, `group_set_progress` | Mitgliedschaft und Rolle; Übungsstand je Spot-Set | Mitgliedschaft bis zum Verlassen der Gruppe | nein (#94) |
-| `weekly_entries` | Antworten und Bedenkzeiten der Wochen-Challenge, für die Wertung | | nein (#94) |
+| `rating_history` | Ratings je Tag, für „diese Woche“ und „dieser Monat“ | | ja |
+| `online_queue` | Suche nach einem Gegner | bis Match, Abbruch oder zur nächsten Suche eines anderen nach 60 s ohne Lebenszeichen | ja |
+| `challenges` | offene Einladung zum Match, höchstens eine | gilt 30 Minuten; die Zeile bleibt bis Annahme, Abbruch oder zur nächsten Einladung | ja |
+| `matches` | beide Spieler, Ergebnis, Analyse und Karten | bleibt für den Gegner auch nach dem Löschen; ganz weg, sobald beide ihr Konto gelöscht haben | ja, ohne die id des Gegners |
+| `match_seats` | Sicht je Platz, letztes Lebenszeichen | die eigene Zeile bis zum Löschen des Kontos | ja, der eigene Platz; die Sicht nur bei laufenden Matches, danach steht alles daraus in `matches.record` |
+| `match_secrets` | vollständiger Spielzustand mit Deck, nur für den Server | wird nicht von selbst entfernt | nein: enthält Deck und Karten des Gegners; nach dem Match steht beides in `matches.record` |
+| `reports` | Meldungen über und von Spielern, für den Betreiber | bis einer der beiden sein Konto löscht | ja, die eigenen Meldungen. Meldungen anderer nicht: Wer nach jedem Match exportiert, sähe schon an der Zahl, wer gemeldet hat |
+| `fair_play` | Spielqualität und Bedenkzeiten der letzten 20 Matches je Format-Typ, Hinweis, Sperre | | ja, ohne die Notiz des Betreibers |
+| `friendships`, `friend_links` | Freundschaften und Anfragen; persönlicher Freundes-Link | bis zum Beenden bzw. zu einem neuen Link | ja, Freunde mit Namen, ohne id |
+| `group_members`, `group_set_progress` | Mitgliedschaft und Rolle; Übungsstand je Spot-Set | Mitgliedschaft bis zum Verlassen der Gruppe | ja, ohne andere Mitglieder; Namen von Gruppe und Set nur als Mitglied |
+| `weekly_entries` | Antworten und Bedenkzeiten der Wochen-Challenge, für die Wertung | | ja |
 
 Ohne Personenbezug: `groups`, `group_invites`, `group_sets` (Inhalte der Gruppe, verschwinden mit dem letzten Mitglied)
 und `weekly` (Spots und anonyme Verteilung der Antworten).
+
+**Datenexport** (`src/core/export.js`, Knopf auf `/konto`): eine JSON-Datei, deren Felder wie die Tabellen heißen (`profile` =
+`profiles`). Profil, Fortschritt, Entscheidungen, Matches und eigene Plätze liest der Browser mit den Rechten des
+Nutzers, den Rest liefert `export_account()` (`security definer`, nur für `auth.uid()`), weil diese Tabellen für Browser
+gesperrt sind. Schlägt eine Abfrage fehl, entsteht keine Datei. Was fehlt, steht mit Grund in der Datei selbst
+(`omitted`), bei allen gleich, damit das Feld nichts über den Einzelfall verrät; Auskunft darüber gibt der Betreiber auf
+Anfrage. Der Test führt den Export in PGlite aus und vergleicht ihn Spalte für Spalte mit den Tabellen: Eine neue Spalte
+lässt ihn scheitern, bis entschieden ist, ob sie in den Export gehört.
 
 **Konto löschen** (`delete_account()`) entfernt den Auth-Nutzer; alle Zeilen mit seiner id folgen per `on delete cascade`.
 Danach bleibt:
@@ -168,8 +177,8 @@ dem alten Stand rechnet, lässt sich dann nicht mehr speichern; die Edge Functio
 Das gilt seit der Migration `20261225120000_konto_loeschen.sql` (#95). Reste aus vorher gelöschten Konten räumt sie
 nicht auf (#103). Wer ein Konto im Supabase-Dashboard löscht, umgeht `delete_account()`: Der Name bleibt dann stehen.
 
-**Abweichungen von der Datenschutzerklärung** (`src/web/pages/Legal.jsx`, Texte: #23): Der Export enthält nicht „alle
-Kontodaten“ (#94). IP-Adresse und Browserkennung der Sitzungen bei Supabase nennt sie nicht.
+**Abweichungen von der Datenschutzerklärung** (`src/web/pages/Legal.jsx`, Texte: #23): IP-Adresse und
+Browserkennung der Sitzungen bei Supabase nennt sie bei den gespeicherten Daten nicht, nur als Lücke des Exports.
 
 ## Konzept-Lektionen
 
@@ -318,5 +327,5 @@ Konfiguration: `knip.json`.
 | Release-Notes | `scripts/release-notes.js` | `test/release-notes.test.js` |
 | Texte aus dem Speicherstand maskiert (`esc()`) | `src/modes/dom.js`, Spielmodi, `backup.js` | `test/escape.test.js` |
 | Datenbank | `supabase/migrations/` | `test/database.test.js`, `test/rls.test.js`, `supabase/tests/` |
-| Datenexport, Konto löschen | `src/modes/account.js`, `delete_account()` | `test/datenschutz.test.js` (welche Tabellen; nicht der Klickweg) |
+| Datenexport, Konto löschen | `src/core/export.js`, `export_account()`, `delete_account()` | `test/datenschutz.test.js` (Inhalt und Reste; nicht der Klickweg) |
 | Modi, Oberfläche | `src/modes/`, `src/web/` | nicht getestet (#35) |
