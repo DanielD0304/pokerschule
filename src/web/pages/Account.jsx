@@ -129,7 +129,7 @@ function Danger() {
   return (<>
     <section className="box">
       <h3>Daten exportieren</h3>
-      <p className="muted">Lädt alles, was zu deinem Konto gespeichert ist (Profil, Fortschritt, jede Entscheidung), als JSON-Datei herunter.</p>
+      <p className="muted">Lädt die Daten zu deinem Konto als JSON-Datei herunter: Profil, Fortschritt, jede Entscheidung, Online-Matches mit Analyse, Rating-Verlauf, Freunde, Gruppen, Wochen-Challenge, Fair-Play-Auswertung und deine Meldungen. Was fehlt, zum Beispiel Meldungen anderer über dich, steht mit Grund am Anfang der Datei.</p>
       <div><button className="btn" disabled={busy} onClick={() => run(A.exportAccount)}>Kontodaten herunterladen</button></div>
     </section>
     <section className="box">

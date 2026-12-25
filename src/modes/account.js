@@ -4,6 +4,7 @@ import { state, subscribe as onStore, replaceState, persist } from './store.js';
 import { onDecision } from './progress.js';
 import { merge, same, summary, isEmpty, publicStats, enqueue } from '../core/sync.js';
 import { exportFileName, defaults } from '../core/storage.js';
+import { accountExport } from '../core/export.js';
 
 const env = import.meta.env || {};
 const URL_ = env.VITE_SUPABASE_URL, KEY_ = env.VITE_SUPABASE_ANON_KEY;
@@ -203,17 +204,9 @@ export async function updateProfile(patch) {
   set({ profile: data[0] });
 }
 
-/** Lädt alle Kontodaten und speichert sie als Datei. */
+/** Lädt die Kontodaten und speichert sie als Datei; was sie enthält, steht in core/export.js. */
 export async function exportAccount() {
-  const sb = await client(), uid = status.user.id;
-  const profile = check(await sb.from('profiles').select('*').eq('id', uid).maybeSingle());
-  const progress = check(await sb.from('progress').select('*').eq('user_id', uid).maybeSingle());
-  const decisions = [];
-  for (let from = 0; ; from += 1000) {
-    const page = check(await sb.from('decisions').select('id, mode, spot, grade, ev_loss, made_at').eq('user_id', uid).order('made_at').range(from, from + 999));
-    decisions.push(...page); if (page.length < 1000) break;
-  }
-  const text = JSON.stringify({ app: 'pokerschule', kind: 'konto', exported: new Date().toISOString(), email: status.user.email, profile, progress, decisions }, null, 1);
+  const text = JSON.stringify(await accountExport(await client(), status.user), null, 1);
   const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
   const a = document.createElement('a'); a.href = url; a.download = exportFileName().replace('fortschritt', 'konto'); document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 2000);

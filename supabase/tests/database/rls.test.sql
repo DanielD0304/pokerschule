@@ -2,7 +2,7 @@
 -- Ausführen mit: supabase test db   (lokale Supabase-Instanz, pgTAP)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(19);
+select plan(21);
 
 -- zwei Nutzer; der Trigger legt die Profile an
 insert into auth.users (id, email) values
@@ -45,6 +45,8 @@ update public.profiles set display_name = 'Gekapert' where id = '00000000-0000-0
 select lives_ok($$ update public.profiles set display_name = 'Anna' where id = '00000000-0000-0000-0000-00000000000a' $$, 'A ändert das eigene Profil');
 select throws_ok($$ update public.profiles set id = gen_random_uuid() where id = '00000000-0000-0000-0000-00000000000a' $$, '42501', null, 'Die Profil-id ist nicht änderbar');
 
+select is(jsonb_typeof(public.export_account()), 'object', 'A lädt den eigenen Datenexport');
+
 -- als Besucher ohne Konto
 reset role;
 set local role anon;
@@ -54,6 +56,7 @@ select is((select array_agg(k) from public.public_profile('Bea') p, json_object_
   'Besucher sehen vom öffentlichen Profil nur die Spalten der Profilseite');
 select is((select count(*)::int from public.public_profile('Anna')), 0, 'Besucher sehen private Profile nicht');
 select throws_ok($$ select * from public.progress $$, '42501', null, 'Besucher lesen keinen Fortschritt');
+select throws_ok($$ select public.export_account() $$, '42501', null, 'Besucher rufen den Datenexport nicht auf');
 
 reset role;
 select is((select display_name from public.profiles where id = '00000000-0000-0000-0000-00000000000b'), 'Bea', 'Profil von B blieb unverändert');
