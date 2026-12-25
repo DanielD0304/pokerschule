@@ -80,6 +80,8 @@ async function withMatch(id: string, uid: string, fn: (S: any, seat: number, las
       db.from('match_secrets').select('state, version').eq('match_id', id).maybeSingle().then(check),
       db.from('match_seats').select('seat, user_id, last_seen').eq('match_id', id).then(check),
     ]);
+    // Platz ohne Spielzustand: Das Match ist vorbei, und der Gegner hat sein Konto gelöscht (delete_account(), online_save())
+    if (!sec && seats.some((x: any) => x.user_id === uid)) throw new Fail('Dein Gegner hat sein Konto gelöscht, eine Revanche ist nicht mehr möglich.', 409);
     if (!sec) throw new Fail('Dieses Match gibt es nicht.', 404);
     const S = sec.state, seat = S.players.findIndex((p: any) => p.id === uid);
     if (seat < 0) throw new Fail('Du spielst in diesem Match nicht mit.', 403);

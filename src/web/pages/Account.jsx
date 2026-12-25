@@ -139,7 +139,7 @@ function Danger() {
     </section>
     <section className="box">
       <h3>Konto löschen</h3>
-      <p className="muted">Löscht dein Konto und alle Daten auf dem Server sofort und endgültig. Deine Online-Matches bleiben für die Gegner sichtbar, aber ohne deinen Namen. Sicherungskopien des Anbieters laufen nach spätestens 30 Tagen aus. Der Fortschritt in diesem Browser bleibt erhalten.</p>
+      <p className="muted">Löscht dein Konto und deine Daten auf dem Server sofort und endgültig. Ausnahme: Deine Online-Matches bleiben für die Gegner erhalten, mit Karten, Entscheidungen und einer internen Kennung, aber ohne deinen Namen. Sicherungskopien des Anbieters laufen nach spätestens 30 Tagen aus. Der Fortschritt in diesem Browser bleibt erhalten.</p>
       {step === 0
         ? <div><button className="btn" onClick={() => setStep(1)}>Konto löschen …</button></div>
         : <div className="actions" style={{ justifyContent: 'flex-start' }}>

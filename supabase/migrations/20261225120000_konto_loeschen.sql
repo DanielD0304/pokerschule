@@ -1,8 +1,10 @@
 -- Konto löschen entfernt den Namen überall aus den Matches der Gegner (Issue #95, Regel 3 in CLAUDE.md).
 -- Bisher blieb er stehen: in der Analyse beendeter Matches, die in der Sicht des Gegners steckt (match_seats.view.record),
 -- und im Spielzustand laufender Matches (match_secrets.state). Von dort kam er nach dem Matchende in die Analyse zurück.
+-- Löscht auch der zweite Spieler sein Konto, verschwindet das Match ganz: Niemand kann es dann noch ansehen oder beenden.
 -- Ersetzt nur zwei Funktionen: keine Tabelle, Spalte oder Zeile ändert sich. Reste aus Konten, die vor dieser Migration
--- gelöscht wurden, bleiben also; sie zu bereinigen ist ein eigener Schritt nach Rücksprache (#95).
+-- gelöscht wurden, bleiben also. Läuft so ein Match noch, kommt der alte Name bei dessen Ende sogar in die Analyse;
+-- deshalb erst nach dieser Migration bereinigen, als eigener Schritt nach Rücksprache (#103).
 -- Die Reihenfolge zum Veröffentlichen der Website und der Edge Functions ist egal.
 --
 -- Zurücknehmen: die Blöcke „create function public.online_save“ (als „create or replace“) und
@@ -22,6 +24,8 @@ begin
   -- Ab hier kann kein neues Match mit diesem Konto mehr entstehen (Fremdschlüssel in match_seats). Der eigene Platz und
   -- alle übrigen Zeilen mit der id verschwinden mit.
   delete from auth.users where id = uid;
+  -- Hat auch der Gegner sein Konto gelöscht, ist kein Platz mehr da: ganzes Match entfernen, der Spielzustand geht mit.
+  delete from public.matches m where uid = any (m.players) and not exists (select 1 from public.match_seats s where s.match_id = m.id);
   -- Beendete Matches brauchen keinen Spielzustand mehr. In laufenden bleibt er, damit der Gegner sie beenden kann.
   delete from public.match_secrets where match_id in (select m.id from public.matches m where uid = any (m.players) and m.status = 'finished');
   update public.match_secrets s set version = s.version + 1,

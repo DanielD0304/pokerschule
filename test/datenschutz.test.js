@@ -184,6 +184,22 @@ test('Konto löschen: der Gegner kann das laufende Match beenden, danach ist auc
   eq([s.done, s.status, s.view.record.players[1].name, s.record.players[1].name], [true, 'finished', 'Gelöschtes Konto', 'Gelöschtes Konto'], 'Match von A');
 });
 
+test('Konto löschen: hat auch der Gegner kein Konto mehr, verschwindet das Match, beendet oder laufend', async () => {
+  const [D, E] = ['d', 'e'].map(x => '00000000-0000-0000-0000-00000000000' + x), ids = ['0000000000e1', '0000000000e2'].map(x => '00000000-0000-0000-0000-' + x);
+  await db.exec(`insert into auth.users (id) values ('${D}'), ('${E}')`);
+  for (const [i, id] of ids.entries()) {
+    const state = createMatch({ id, format: 'pf10', players: [{ id: D, name: 'Dora' }, { id: E, name: 'Emil' }], now: 0 });
+    await q(`select public.online_create($1, 'pf10', $2, $3, $4, $5)`, [id, [D, E], ['Dora', 'Emil'], state, [0, 1].map(seat => viewFor(null, state, seat, 0))]);
+    if (i === 0) { resign(state, 0, 1000); eq(await save(state, 1), true, 'online_save()'); }
+  }
+  const left = async () => (await q(`select (select count(*)::int from public.matches where id = any ($1)) as matches, (select count(*)::int from public.match_secrets where match_id = any ($1)) as secrets`, [ids]))[0];
+  const others = async () => (await q(`select count(*)::int as n from public.matches where not id = any ($1)`, [ids]))[0].n, n = await others();
+  await as(D, () => q(`select public.delete_account()`));
+  eq(await left(), { matches: 2, secrets: 1 }, 'nach dem ersten Konto');
+  await as(E, () => q(`select public.delete_account()`));
+  eq([await left(), await others()], [{ matches: 0, secrets: 0 }, n], 'nach dem zweiten Konto, übrige Matches unverändert');
+});
+
 test('Matchende zwischen zwei bestehenden Konten: Der Spielzustand bleibt für die Revanche', async () => {
   const C = '00000000-0000-0000-0000-00000000000c', id = '00000000-0000-0000-0000-0000000000f5';
   await db.exec(`insert into auth.users (id) values ('${C}')`);
