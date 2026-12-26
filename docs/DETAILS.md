@@ -40,13 +40,15 @@ Stand 25.12.2026.
 
 | Umgebung | Anbieter und Auslöser | Supabase |
 |---|---|---|
-| Production, `pokerschule.vercel.app` | Vercel, jeder Merge auf `main` | `VITE_SUPABASE_URL` und `VITE_SUPABASE_ANON_KEY` gesetzt, Konten an |
-| Vorschau je PR, `pokerschule-git-<branch>-….vercel.app` | Vercel, jeder Push auf einen Branch; nur mit Vercel-Login erreichbar | keine Variablen, Konten aus (Entscheidung in `ROADMAP.md`; Einstellung in Vercel noch zu bestätigen, #51) |
+| Production, `pokerschule.vercel.app` | Vercel, jeder Merge auf `main` | `VITE_SUPABASE_URL` und `VITE_SUPABASE_ANON_KEY` gesetzt (seit 18.12.2026, nur für diese Umgebung), Konten an |
+| Vorschau je PR, `pokerschule-git-<branch>-….vercel.app` | Vercel, jeder Push auf einen Branch; nur mit Vercel-Login erreichbar | keine Variablen, Konten aus (Entscheidung in `ROADMAP.md`; in den Vercel-Einstellungen geprüft am 26.12.2026, #51) |
 | lokal | `npm run dev` | aus, außer mit eigener `.env.local` |
 
 Netlify ist nicht verbunden (auf GitHub gibt es nur Deployments von Vercel); `netlify.toml` bleibt als Alternative liegen.
-Ob eine Vorschau wirklich ohne Supabase läuft, zeigt ihre Seite `/konto`: Dort steht dann „Konten sind auf dieser
-Installation nicht eingerichtet“. Änderungen am Konto lassen sich deshalb nicht in der Vorschau testen, nur lokal.
+Welche Umgebung welche Variablen bekommt, steht in Vercel unter *Settings → Environment Variables*. Neue Variablen mit
+Zugang zu echten Daten dort nur für *Production* anlegen. Ob eine Vorschau wirklich ohne Supabase läuft, zeigt ihre Seite
+`/konto`: Dort steht dann „Konten sind auf dieser Installation nicht eingerichtet“. Änderungen am Konto lassen sich deshalb
+nicht in der Vorschau testen, nur lokal.
 
 | GitHub-Einstellung | Stand | Prüfen mit `gh api repos/DanielD0304/pokerschule/…` |
 |---|---|---|
@@ -180,8 +182,9 @@ Der Name steht je Match an vier Stellen: Liste (`matches.names`), Analyse (`matc
 (`match_seats.view`: `opp` und, nach dem Matchende, `record`) und Spielzustand (`match_secrets.state`).
 `delete_account()` sperrt zuerst den Spielzustand, wie `online_save()`, und erhöht dessen `version`. Ein Zug, der noch mit
 dem alten Stand rechnet, lässt sich dann nicht mehr speichern; die Edge Function liest neu und findet „Gelöschtes Konto“.
-Das gilt seit der Migration `20261225120000_konto_loeschen.sql` (#95). Reste aus vorher gelöschten Konten räumt sie
-nicht auf (#103). Wer ein Konto im Supabase-Dashboard löscht, umgeht `delete_account()`: Der Name bleibt dann stehen.
+Das gilt seit der Migration `20261225120000_konto_loeschen.sql` (#95). Reste aus vorher gelöschten Konten gibt es
+nicht (in Produktion gezählt am 26.12.2026, #103). Wer ein Konto im Supabase-Dashboard löscht, umgeht
+`delete_account()`: Der Name bleibt dann stehen.
 
 **Abweichungen von der Datenschutzerklärung** (`src/web/pages/Legal.jsx`, Texte: #23): IP-Adresse und
 Browserkennung der Sitzungen bei Supabase nennt sie bei den gespeicherten Daten nicht, nur als Lücke des Exports.
