@@ -27,7 +27,7 @@
     "solve": "npm run solve:preflop && npm run solve:hu && npm run solve:flop && npm run solve:turn && npm run solve:river"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "^0.6.3",
+    "@electric-sql/pglite": "^0.6.4",
     "@eslint/js": "^9.39.5",
     "@vitejs/plugin-react": "^6.3.1",
     "eslint": "^9.39.5",
