@@ -85,7 +85,7 @@ Seit 22.12.2026 (#16). Die Regeln stehen in `src/core/schedule.js`, geprüft mit
 
 ## Datenbank
 
-Migrationen in `supabase/migrations/` (Stand 25.12.2026: sieben Dateien), alle Tabellen mit Row Level Security.
+Migrationen in `supabase/migrations/` (Stand 27.12.2026: acht Dateien), alle Tabellen mit Row Level Security.
 
 | Migration | Tabellen |
 |---|---|
@@ -96,6 +96,7 @@ Migrationen in `supabase/migrations/` (Stand 25.12.2026: sieben Dateien), alle T
 | `20261225000000_profil_spalten.sql` | keine neue; `profiles` nur noch für das eigene Profil lesbar, dazu die Funktion `public_profile()` |
 | `20261225120000_konto_loeschen.sql` | keine neue; `delete_account()` und `online_save()` entfernen den Namen vollständig aus den Matches der Gegner |
 | `20261225130000_datenexport.sql` | keine neue; Funktion `export_account()` für den Datenexport |
+| `20261227000000_preflop_tisch.sql` | keine neue; Formate `table3` bis `table6` für den Preflop-Tisch mit Bots |
 
 **Öffentliches Profil:** Über die Tabelle `profiles` liest jeder nur die eigene Zeile, Besucher ohne Konto lesen sie gar
 nicht. Die Seite `/spieler/:name` ruft `public_profile(p_name)` auf (`security definer`). Die Funktion liefert nur
@@ -330,6 +331,7 @@ Konfiguration: `knip.json`.
 | Wiederholungsplan | `src/core/schedule.js` | `test/schedule.test.js`, `test/sync.test.js` |
 | Fehler-Training, Texte aus dem Speicherstand maskiert (`esc()`) | `src/modes/review.js`, `dom.js` | `test/dom.test.js` |
 | Online, Community | `src/core/online.js`, `community.js` | `test/online.test.js`, `test/community.test.js` |
+| Preflop-Tisch mit Bots | `src/core/table.js` | `test/table.test.js` |
 | Online, Browser und Server zusammen | `src/modes/online.js`, `supabase/functions/online/` | `test/online-server.test.js` |
 | Turn-Solver | `solver/turnsolve.js` | `test/turnsolver.test.js` |
 | Solver-Daten | `public/data/` | `test/solver-data.test.js` (Struktur, Grenzen der Lösungsgüte) |

@@ -5,6 +5,7 @@
 // deno-lint-ignore-file no-explicit-any
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import * as O from '../_shared/core/online.js';
+import * as M from '../_shared/core/table.js';
 import { makeTables } from '../_shared/core/preflop.js';
 import { makeBots } from '../_shared/core/pushfold.js';
 import { makeHU } from '../_shared/core/hutree.js';
@@ -13,7 +14,9 @@ import huTree from '../_shared/data/hu-tree.json' with { type: 'json' };
 import huStrat from '../_shared/data/hu-strat.json' with { type: 'json' };
 
 const T = makeTables(pf);
-const ctx = O.makeContext({ T, nash: makeBots(T).nash, HU: makeHU(T, { tree: huTree, strat: huStrat }) });
+const ctx = O.makeContext({ T, nash: makeBots(T).nash, HU: makeHU(T, { tree: huTree, strat: huStrat }), rand: () => randInt(2 ** 32) / 2 ** 32 });
+/** Spielregeln zum Match: online.js für zwei Menschen, table.js für den Preflop-Tisch mit Bots. */
+const rules = (kind: string): any => (kind === 'table' ? M : O);
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false, autoRefreshToken: false } });
 
 class Fail extends Error {
@@ -36,7 +39,7 @@ async function newDeal() {
   return { deck, salt, commit };
 }
 async function dealIfNeeded(S: any, now: number) {
-  while (O.needsHand(S)) O.startHand(ctx, S, await newDeal(), now);
+  while (O.needsHand(S)) rules(S.kind).startHand(ctx, S, await newDeal(), now);
 }
 
 // ---------- Profile ----------
@@ -64,11 +67,11 @@ async function createMatch(format: string, ids: string[], now: number) {
   const ps = await profiles(ids), kind = O.FORMATS[format].kind;
   const players = ps.map(p => ({ id: p.id, name: p.name, rating: p.online[kind]?.rating ?? 1000, games: p.online[kind]?.games ?? 0 }));
   const id = crypto.randomUUID();
-  const S = O.createMatch({ id, format, players, now, firstSb: randInt(2) });
+  const S = rules(kind).createMatch({ id, format, players, now, firstSb: randInt(2), randInt });
   await dealIfNeeded(S, now);
   check(await db.rpc('online_create', {
     p_match: id, p_format: format, p_players: ids, p_names: players.map(p => p.name), p_state: S,
-    p_views: [0, 1].map(seat => O.viewFor(ctx, S, seat, now)),
+    p_views: [0, 1].map(seat => rules(S.kind).viewFor(ctx, S, seat, now)),
   }));
   return id;
 }
@@ -101,13 +104,14 @@ async function save(S: any, version: number, now: number) {
   let finish = null;
   if (S.status === 'finished' && !S.published) { S.published = true; finish = await finishPayload(S); }
   const ok = check(await db.rpc('online_save', {
-    p_match: S.id, p_version: version, p_state: S, p_views: [0, 1].map(seat => O.viewFor(ctx, S, seat, now)), p_finish: finish,
+    p_match: S.id, p_version: version, p_state: S, p_views: [0, 1].map(seat => rules(S.kind).viewFor(ctx, S, seat, now)), p_finish: finish,
   }));
   if (!ok) throw new Conflict();
 }
 
 /** Beim Matchende: Analyse veröffentlichen, Online-Ratings fortschreiben, Fair-Play-Kennzahlen und Hinweise. */
 async function finishPayload(S: any) {
+  if (S.kind === 'table') return { record: M.matchRecord(S), online: [], fair: [] }; // ohne Bewertung: nur der Endstand
   const r = S.result, ps = await profiles(S.players.map((p: any) => p.id));
   const online: any[] = [], fair: any[] = [];
   ps.forEach((p, i) => {
@@ -177,25 +181,25 @@ async function handle(uid: string, body: any) {
         // Der Zug gilt nur für die Stelle, die der Spieler gesehen hat. Sonst träfe ein doppelter Klick oder ein Zug genau
         // beim Ablauf der Bedenkzeit die nächste Hand: Der Big Blind ist dort sofort wieder dran.
         if (S.hand && (S.hand.no !== body.hand || S.hand.node !== body.node)) throw new Fail('Dein Zug kam zu spät, die Hand ist schon weiter.', 409);
-        const r = O.act(ctx, S, seat, String(body.move), now);
+        const r = rules(S.kind).act(ctx, S, seat, String(body.move), now);
         if (!r.ok && !r.changed) throw new Fail(r.error, 409);
         return r;
       });
     case 'timeout':
       return withMatch(String(body.match), uid, (S, _seat, seen, now) => {
-        const what = O.checkTimeouts(ctx, S, now, seen);
+        const what = rules(S.kind).checkTimeouts(ctx, S, now, seen);
         return what ? { what } : { unchanged: true };
       });
     case 'resign':
       return withMatch(String(body.match), uid, (S, seat, _seen, now) => {
-        const r = O.resign(S, seat, now);
+        const r = rules(S.kind).resign(S, seat, now);
         return r.ok ? r : { ...r, unchanged: true };
       });
     case 'rematch':
       return withMatch(String(body.match), uid, async (S, seat, _seen, now) => {
         if (S.status !== 'finished' || S.next) return { unchanged: true, next: S.next };
         if (!O.offerRematch(S, seat)) return { offered: true };
-        const ids = S.players.map((p: any) => p.id);
+        const ids = S.players.slice(0, 2).map((p: any) => p.id); // am Tisch folgen danach die Bots
         for (const id of ids) if (await openMatch(id)) { S.rematch = [false, false]; return { busy: true }; }
         // Plätze tauschen, damit der andere zuerst den Small Blind haben kann
         S.next = await createMatch(S.format, [ids[1], ids[0]], now);

@@ -44,6 +44,7 @@ Functions bekommen den `service_role`-Schlüssel automatisch.
   5. `20261225000000_profil_spalten.sql`: öffentliche Profile nur noch über `public_profile()`, ohne id und Aktivitätszeitpunkt
   6. `20261225120000_konto_loeschen.sql`: „Konto löschen“ entfernt den Namen vollständig aus den Matches der Gegner
   7. `20261225130000_datenexport.sql`: `export_account()` für den Datenexport; vor der Website einspielen, die sie aufruft
+  8. `20261227000000_preflop_tisch.sql`: Formate für den Preflop-Tisch mit Bots; vor der Edge Function `online` einspielen
 - [ ] Prüfen: *Database → Publications → supabase_realtime* enthält `match_seats`. Unter *Authentication → Policies*
       hat jede Tabelle in `public` RLS an.
 

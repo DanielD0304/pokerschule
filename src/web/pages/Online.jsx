@@ -4,23 +4,16 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import * as N from '../../modes/online.js';
 import { enabled as accountsOn } from '../../modes/account.js';
 import { useAccount } from './Account.jsx';
-import { FORMATS, KINDS, ACTION_NAME, SPOT_NAME, THINK_MS, MIN_RANKED, verifyRecord } from '../../core/online.js';
-import { icard, idLabel } from '../../core/cards.js';
+import { FORMATS, KINDS, ACTION_NAME, SPOT_NAME, MIN_RANKED, verifyRecord } from '../../core/online.js';
+import { tableHands, verifyTable } from '../../core/table.js';
+import { idLabel } from '../../core/cards.js';
 import { QUAL } from '../../core/rating.js';
 import { nf, sg } from '../../modes/dom.js';
-import { Card } from '../ui.jsx';
+import { b1, Backs, Cards, Clock, Resign, useNow } from '../online.jsx';
+import { TABLE_NOTE, TableGame, TableHands, TableSummary } from './OnlineTable.jsx';
 
 const useOnline = () => useSyncExternalStore(N.subscribe, N.getOnline);
-/** Rendert regelmäßig neu (für Uhren). */
-function useNow(ms = 250) {
-  const [, setT] = useState(0);
-  useEffect(() => { const id = setInterval(() => setT(t => t + 1), ms); return () => clearInterval(id); }, [ms]);
-  return N.serverNow();
-}
-const b1 = x => nf(Math.round(x * 10) / 10, Math.abs(x % 1) < .05 ? 0 : 1);
 const Badge = ({ q }) => <span className="badge" style={{ '--c': `var(${QUAL[q][1]})` }}>{QUAL[q][0]}</span>;
-const Backs = () => <><div className="card back" role="img" aria-label="verdeckte Karte" /><div className="card back" role="img" aria-label="verdeckte Karte" /></>;
-const Cards = ({ list, small }) => list.map(n => { const c = icard(n); return <Card key={n} r={c.r} s={c.s} small={small} />; });
 const actText = (l, me, opp) => l.a === 'auto' ? 'Beide automatisch all-in' : `${l.who === 'me' ? me : opp}: ${ACTION_NAME[l.a]}${l.timeout ? ' (Zeit abgelaufen)' : ''}`;
 const ratingText = o => o ? `${o.rating}${o.games < MIN_RANKED ? ' (vorläufig)' : ''}` : '1000 (vorläufig)';
 
@@ -29,7 +22,7 @@ function Head({ children }) {
     <div className="page-head">
       <Link to="/spielen" className="eyebrow">← Spielen</Link>
       <h1>Online gegen Menschen</h1>
-      <p>Heads-up gegen andere Lernende, ohne Echtgeld. Dein Rating misst, wie gut du entscheidest, nicht wer die Karten gewinnt.</p>
+      <p>Gegen andere Lernende, ohne Echtgeld: heads-up mit Rating oder mit Bots am Tisch nur um Chips. Dein Rating misst, wie gut du entscheidest, nicht wer die Karten gewinnt.</p>
       {children}
     </div>
   );
@@ -47,7 +40,7 @@ export default function Online() {
   if (!acc.profile.display_name) return <><Head /><div className="notice">Lege zuerst unter <Link to="/konto">Konto</Link> einen Anzeigenamen fest. Er wird deinem Gegner angezeigt.</div></>;
 
   const v = on.view;
-  if (on.phase === 'match' && v) return v.status === 'active' ? <><Head /><Table v={v} on={on} /></> : <><Head /><Finished v={v} on={on} /></>;
+  if (on.phase === 'match' && v) return v.status === 'active' ? <><Head />{v.kind === 'table' ? <TableGame v={v} on={on} /> : <Table v={v} on={on} />}</> : <><Head /><Finished v={v} on={on} /></>;
   return (<>
     <Head />
     {on.error && <div className="notice" role="alert">{on.error}</div>}
@@ -62,22 +55,28 @@ export default function Online() {
 
 // ---------- Lobby ----------
 function Lobby({ profile, busy }) {
-  const [format, setFormat] = useState(() => { try { return localStorage.getItem('pokerschule.online.format') || 'pf15'; } catch { return 'pf15'; } });
+  const [format, setFormat] = useState(() => { try { const f = localStorage.getItem('pokerschule.online.format'); return FORMATS[f] ? f : 'pf15'; } catch { return 'pf15'; } });
   const pick = f => { setFormat(f); try { localStorage.setItem('pokerschule.online.format', f); } catch { /* egal */ } };
-  const o = profile.online || {};
+  const o = profile.online || {}, F = FORMATS[format], table = F.kind === 'table', bots = table ? F.players - 2 : 0;
   return (
     <div className="grid2">
       <section className="box">
         <h3>Neues Match</h3>
         <label className="field">Format
-          <select value={format} onChange={e => pick(e.target.value)}>
-            {Object.entries(FORMATS).map(([k, f]) => <option key={k} value={k}>{f.name}</option>)}
+          <select value={table ? 'duel' : format} onChange={e => pick(e.target.value)}>
+            {Object.entries(FORMATS).filter(([, f]) => f.kind !== 'table').map(([k, f]) => <option key={k} value={k}>{f.name}</option>)}
           </select>
-          <span className="hint">{FORMATS[format].kind === 'pf' ? 'Gleiche Stacks, nur All-in oder Fold, bis einer pleite ist (höchstens 40 Hände).' : 'Zehn Hände mit je 100 BB: Raise, 3-Bet, 4-Bet oder Fold. Die Positionen wechseln ab.'}</span>
+          <span className="hint">{table ? `Du, ein anderer Mensch und ${bots === 1 ? 'ein Bot' : `${bots} Bots`} in derselben Hand: ${tableHands(F.players)} Hände mit je 100 BB. Alle sitzen gleich oft auf jeder Position.` : F.kind === 'pf' ? 'Gleiche Stacks, nur All-in oder Fold, bis einer pleite ist (höchstens 40 Hände).' : 'Zehn Hände mit je 100 BB: Raise, 3-Bet, 4-Bet oder Fold. Die Positionen wechseln ab.'}</span>
         </label>
+        {F.kind !== 'pf' && <label className="field">Bots am Tisch
+          <select value={bots} onChange={e => pick(+e.target.value ? `table${+e.target.value + 2}` : 'duel')}>
+            {[0, 1, 2, 3, 4].map(n => <option key={n} value={n}>{n === 0 ? 'Keine, nur ihr zwei' : `${n} ${n === 1 ? 'Bot' : 'Bots'} (${n + 2} Spieler)`}</option>)}
+          </select>
+          <span className="hint">{table ? TABLE_NOTE : 'Mit Bots spielt ihr zu dritt bis zu sechst, dann aber ohne Bewertung und nur um Chips.'}</span>
+        </label>}
         <p className="muted">Bedenkzeit: 20 Sekunden je Entscheidung plus 30 Sekunden Zeitbank je Match. Läuft sie ab, zählt die Hand als Fold.</p>
         <div className="actions" style={{ justifyContent: 'flex-start' }}>
-          <button className="btn primary" disabled={busy} onClick={() => N.findOpponent(format)}>Gegner suchen</button>
+          <button className="btn primary" disabled={busy} onClick={() => N.findOpponent(format)}>{table ? 'Mitspieler suchen' : 'Gegner suchen'}</button>
           <button className="btn" disabled={busy} onClick={() => N.createInvite(format)}>Freund einladen</button>
         </div>
       </section>
@@ -98,11 +97,11 @@ function Lobby({ profile, busy }) {
 function Waiting({ on }) {
   useNow(1000);
   const secs = Math.max(0, Math.round((Date.now() - on.since) / 1000));
-  const bot = FORMATS[on.format].kind === 'pf' ? '/spielen/arena' : '/spielen/duell';
+  const { kind, name } = FORMATS[on.format], bot = kind === 'pf' ? '/spielen/arena' : '/spielen/duell';
   return (
     <section className="box" role="status" aria-live="polite">
-      <h3>Suche Gegner …</h3>
-      <p>{FORMATS[on.format].name} · Wartezeit <b className="math">{secs} s</b>. Je länger du wartest, desto größer wird der Rating-Abstand, den wir zulassen.</p>
+      <h3>{kind === 'table' ? 'Suche Mitspieler …' : 'Suche Gegner …'}</h3>
+      <p>{name} · Wartezeit <b className="math">{secs} s</b>. {kind === 'table' ? 'Sobald ein zweiter Mensch denselben Tisch sucht, geht es los.' : 'Je länger du wartest, desto größer wird der Rating-Abstand, den wir zulassen.'}</p>
       {secs >= 30 && <p className="notice">Gerade sind wenige Spieler online. Du kannst weiter warten oder <Link to={bot} onClick={N.cancelSearch}>gegen den Bot weiterspielen</Link>.</p>}
       <div><button className="btn" onClick={N.cancelSearch}>Abbrechen</button></div>
     </section>
@@ -136,7 +135,7 @@ function Invitation({ code, onDone }) {
   return (
     <section className="box" style={{ borderColor: 'color-mix(in srgb, var(--accent) 40%, transparent)' }}>
       <h3>{info.name} lädt dich ein</h3>
-      <p>{FORMATS[info.format].name}. Ohne Echtgeld; gewertet wird die Qualität eurer Entscheidungen.</p>
+      <p>{FORMATS[info.format].name}. Ohne Echtgeld; {FORMATS[info.format].kind === 'table' ? 'gespielt wird nur um Chips, ohne Bewertung.' : 'gewertet wird die Qualität eurer Entscheidungen.'}</p>
       <div className="actions" style={{ justifyContent: 'flex-start' }}>
         <button className="btn primary" disabled={on.busy} autoFocus onClick={async () => { await N.acceptInvite(code); onDone(); }}>Annehmen und spielen</button>
         <button className="btn" onClick={onDone}>Ablehnen</button>
@@ -146,18 +145,6 @@ function Invitation({ code, onDone }) {
 }
 
 // ---------- Live-Tisch ----------
-function Clock({ turn, bank, label }) {
-  const now = useNow();
-  const left = Math.max(0, turn.deadline - now), think = Math.max(0, turn.since + THINK_MS - now);
-  const usingBank = think <= 0, pct = usingBank ? (bank ? left / bank : 0) : think / THINK_MS;
-  return (
-    <div className={'clock' + (usingBank ? ' bank' : '') + (left < 5000 ? ' low' : '')} role="timer" aria-label={`${label}: noch ${Math.ceil(left / 1000)} Sekunden`}>
-      <span className="bar" style={{ width: `${Math.round(pct * 100)}%` }} />
-      <span className="t">{usingBank ? `Zeitbank ${Math.ceil(left / 1000)} s` : `${Math.ceil(think / 1000)} s`}</span>
-    </div>
-  );
-}
-
 function Seat({ name, rating, pos, cards, stack, bet, me, turn, bank }) {
   return (
     <div className={'seat2' + (me ? ' me' : '')}>
@@ -172,7 +159,6 @@ function Seat({ name, rating, pos, cards, stack, bet, me, turn, bank }) {
 function Table({ v, on }) {
   const now = useNow(), h = v.hand, last = v.hands[v.hands.length - 1];
   const pause = h && now < h.turn?.since && last;
-  const [confirm, setConfirm] = useState(false);
   const opp = v.opp.name, kind = v.kind;
   const stackOf = i => (kind === 'pf' ? v.stacks[i] : 100);
   let top, mid, bottom, line;
@@ -223,8 +209,7 @@ function Table({ v, on }) {
           <p className="muted">Jede Entscheidung von euch beiden wird gegen das Gleichgewicht bewertet. Wer im Schnitt weniger EV verliert, gewinnt die Rating-Wertung, egal wer am Ende mehr Chips hat. Die Analyse siehst du nach dem Match.</p>
           {h?.commit && <p className="muted" style={{ fontSize: '.8rem', wordBreak: 'break-all' }}>Deck-Hash dieser Hand: <code>{h.commit.slice(0, 16)}…</code> Nach dem Match kannst du jedes Deck nachprüfen.</p>}
         </section>
-        <div>{!confirm ? <button className="btn" onClick={() => setConfirm(true)}>Aufgeben …</button>
-          : <div className="actions" style={{ justifyContent: 'flex-start' }}><button className="btn primary" style={{ background: 'var(--bad)' }} onClick={() => { setConfirm(false); N.resign(); }}>Ja, aufgeben (zählt als Niederlage)</button><button className="btn" autoFocus onClick={() => setConfirm(false)}>Weiterspielen</button></div>}</div>
+        <Resign hint="zählt als Niederlage" />
       </aside>
     </div>
   );
@@ -252,15 +237,28 @@ function Finished({ v, on }) {
   const opp = v.opp.name, mine = v.rematch[0], theirs = v.rematch[1];
   const [oppId, setOppId] = useState(null);
   useEffect(() => { let alive = true; N.matchById(v.id).then(m => alive && m && setOppId(m.players[1 - m.seat]), () => {}); return () => { alive = false; }; }, [v.id]);
+  return (
+    <Result record={v.record} seat={v.seat} opp={opp} matchId={v.id} oppId={oppId}>
+      <div className="actions" style={{ justifyContent: 'flex-start' }}>
+        {!v.next && <button className="btn primary" disabled={on.busy || mine} onClick={N.rematch}>{mine ? 'Revanche angeboten …' : theirs ? `${opp} will Revanche: annehmen` : 'Revanche'}</button>}
+        <button className="btn" onClick={() => { N.leave(); N.findOpponent(v.format); }}>Neues Match</button>
+        <button className="btn" onClick={N.leave}>Zur Lobby</button>
+      </div>
+      {on.error && <p className="form-msg bad" role="alert">{on.error}</p>}
+    </Result>
+  );
+}
+
+/** Ergebnis und Einzelheiten eines beendeten Matches, dazwischen children. Am Tisch mit Bots ohne Bewertung. */
+function Result({ record, seat, opp, matchId, oppId, children }) {
+  const names = ['Du', opp];
+  if (record.kind !== 'table') return <><Summary record={record} seat={seat} names={names} />{children}<Analysis record={record} seat={seat} names={names} matchId={matchId} oppId={oppId} /></>;
   return (<>
-    <Summary record={v.record} seat={v.seat} names={['Du', opp]} />
-    <div className="actions" style={{ justifyContent: 'flex-start' }}>
-      {!v.next && <button className="btn primary" disabled={on.busy || mine} onClick={N.rematch}>{mine ? 'Revanche angeboten …' : theirs ? `${opp} will Revanche: annehmen` : 'Revanche'}</button>}
-      <button className="btn" onClick={() => { N.leave(); N.findOpponent(v.format); }}>Neues Match</button>
-      <button className="btn" onClick={N.leave}>Zur Lobby</button>
-    </div>
-    {on.error && <p className="form-msg bad" role="alert">{on.error}</p>}
-    <Analysis record={v.record} seat={v.seat} names={['Du', opp]} matchId={v.id} oppId={oppId} />
+    <TableSummary record={record} seat={seat} opp={opp} />
+    {children}
+    <TableHands record={record} seat={seat} opp={opp} />
+    <Verify record={record} />
+    {matchId && oppId && <Report matchId={matchId} oppId={oppId} opp={opp} />}
   </>);
 }
 
@@ -344,7 +342,7 @@ function Decision({ d, who }) {
 
 function Verify({ record }) {
   const [res, setRes] = useState(null);
-  const run = async () => { setRes('…'); try { setRes(await verifyRecord(record, N.sha256)); } catch (e) { setRes(e.message); } };
+  const run = async () => { setRes('…'); try { setRes(await (record.kind === 'table' ? verifyTable : verifyRecord)(record, N.sha256)); } catch (e) { setRes(e.message); } };
   return (
     <section className="box">
       <h3>Decks nachprüfen</h3>
@@ -391,14 +389,15 @@ function History() {
           <tbody>{rows.map(m => {
             const r = m.record?.result, me = m.seat, op = 1 - me;
             if (!r) return null;
+            const rated = m.record.kind !== 'table';
             return (
               <tr key={m.id}>
                 <td><Link to={`/spielen/online/match/${m.id}`}>{new Date(m.finished_at).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' })}</Link></td>
                 <td>{m.names[op]}</td>
                 <td className="muted">{FORMATS[m.format].name}</td>
-                <td className="num">{r.quality[me] === null ? '–' : nf(r.quality[me], 1)} : {r.quality[op] === null ? '–' : nf(r.quality[op], 1)}</td>
+                <td className="num">{rated ? `${r.quality[me] === null ? '–' : nf(r.quality[me], 1)} : ${r.quality[op] === null ? '–' : nf(r.quality[op], 1)}` : '–'}</td>
                 <td className="num">{sg(r.net[me], 1)}</td>
-                <td className="num">{r.delta[me] > 0 ? '+' : r.delta[me] < 0 ? '−' : '±'}{Math.abs(r.delta[me])}</td>
+                <td className="num">{rated ? `${r.delta[me] > 0 ? '+' : r.delta[me] < 0 ? '−' : '±'}${Math.abs(r.delta[me])}` : '–'}</td>
               </tr>
             );
           })}</tbody>
@@ -416,6 +415,7 @@ function Explainer() {
         <p>Im Poker gewinnt über ein paar Hände oft der Glücklichere. Ein Rating nach Chips würde deshalb vor allem Glück messen. Hier wird jede Entscheidung von euch beiden gegen das Gleichgewicht bewertet: Wie viel EV hat sie gegenüber der besten Option gekostet?</p>
         <p>Daraus ergibt sich die <b>Spielqualität</b>: verlorener EV in Big Blinds pro 100 Entscheidungen, kleiner ist besser. Wer die bessere Spielqualität hat, gewinnt die Elo-Wertung; der Abstand bestimmt, wie deutlich. Bei All-ins siehst du zusätzlich das <b>glücksbereinigte</b> Ergebnis, also deine Gewinnchance statt der Karten danach.</p>
         <p>Aufgeben oder eine Verbindung, die länger als 60 Sekunden weg ist, zählt als Niederlage. Karten mischt und verteilt nur der Server; dein Browser kennt die Karten des Gegners erst beim Showdown.</p>
+        <p>Am <b>Preflop-Tisch mit Bots</b> ist das anders: {TABLE_NOTE}</p>
         <p className="muted">Fair Play: Hilfe durch Solver oder andere Programme ist verboten. Auffällige Konten werden markiert und vom Betreiber geprüft. Alles Weitere in den <Link to="/regeln">Nutzungsbedingungen</Link>.</p>
       </div>
     </details>
@@ -432,11 +432,10 @@ export function MatchPage() {
     N.matchById(id).then(r => alive && setM(r), e => alive && setErr(e.message));
     return () => { alive = false; };
   }, [id, acc.user]);
-  const head = <div className="page-head"><Link to="/spielen/online" className="eyebrow">← Online</Link><h1>Match-Analyse</h1>{m?.record && <p>{FORMATS[m.format].name} gegen {m.names[1 - m.seat]}, {new Date(m.finished_at).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' })}</p>}</div>;
+  const head = <div className="page-head"><Link to="/spielen/online" className="eyebrow">← Online</Link><h1>{m?.record?.kind === 'table' ? 'Match-Verlauf' : 'Match-Analyse'}</h1>{m?.record && <p>{FORMATS[m.format].name} gegen {m.names[1 - m.seat]}, {new Date(m.finished_at).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' })}</p>}</div>;
   if (!acc.user) return <>{head}<div className="notice"><Link to="/konto">Melde dich an</Link>, um deine Matches zu sehen.</div></>;
   if (err) return <>{head}<div className="notice" role="alert">{err}</div></>;
   if (m === undefined) return <>{head}<div className="loading" role="status">Lade Match …</div></>;
   if (!m?.record || m.seat < 0) return <>{head}<div className="notice">Dieses Match gibt es nicht, es läuft noch, oder du hast nicht mitgespielt.</div></>;
-  const names = ['Du', m.names[1 - m.seat]];
-  return (<>{head}<Summary record={m.record} seat={m.seat} names={names} /><Analysis record={m.record} seat={m.seat} names={names} matchId={m.id} oppId={m.players[1 - m.seat]} /></>);
+  return <>{head}<Result record={m.record} seat={m.seat} opp={m.names[1 - m.seat]} matchId={m.id} oppId={m.players[1 - m.seat]} /></>;
 }
