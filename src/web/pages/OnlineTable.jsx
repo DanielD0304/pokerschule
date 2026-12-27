@@ -31,12 +31,11 @@ export function TableGame({ v, on }) {
   const options = turn?.who === 'me' ? h.options : [];
   const i = x.seats.indexOf(v.seat), others = [...x.seats.slice(i + 1), ...x.seats.slice(0, i)];
   const seat = p => {
-    const me = p === v.seat, bot = v.players[p].bot, a = s.log.findLast(l => l.seat === p)?.a, win = ended && x.result?.winners.includes(p);
+    const me = p === v.seat, a = s.log.findLast(l => l.seat === p)?.a, win = ended && x.result?.winners.includes(p);
     const hole = me ? (old ? x.own : h.cards) : ended ? x.cards?.[p] : null;
     return (
       <div key={p} className={'tseat' + (me ? ' me' : '') + (s.folded[p] ? ' out' : '') + (acting === p ? ' act' : '') + (win ? ' win' : '')}>
         <div className="who"><b>{name(p)}</b><span className="posbadge">{posOf(x, p)}</span></div>
-        {!me && <span className="style">{bot ? STYLES[v.players[p].style].name : 'Mensch'}</span>}
         <div className="row">{hole ? <Cards small={!me} list={hole} /> : <Backs small />}</div>
         <div className="chips">{ended && x.result ? <span>{sg(x.result.net[p], 1)} BB</span> : <>{(a || !s.bets[p]) && <span>{a ? ACTION_NAME[a] : '–'}</span>}{s.bets[p] > 0 && <span className="bet">{b1(s.bets[p])} BB</span>}</>}</div>
         {ended && x.result?.names?.[p] && <span className="style">{x.result.names[p]}</span>}
@@ -80,7 +79,7 @@ export function TableGame({ v, on }) {
         <section className="box">
           <h3>So läuft der Tisch</h3>
           <p className="muted">{TABLE_NOTE}</p>
-          <p className="muted">Die Bots spielen nach einfachen festen Regeln, nicht nach dem Solver. Gesetzt wird nur vor dem Flop; sind danach noch mehrere dabei, entscheiden die fünf Gemeinschaftskarten.</p>
+          <p className="muted">Die Bots spielen nach einfachen festen Regeln, nicht nach dem Solver. Wie locker jeder Bot spielt, wird für jedes Match ausgelost; du siehst es erst danach. Gesetzt wird nur vor dem Flop; sind danach noch mehrere dabei, entscheiden die fünf Gemeinschaftskarten.</p>
           {h?.commit && <p className="muted" style={{ fontSize: '.8rem', wordBreak: 'break-all' }}>Deck-Hash dieser Hand: <code>{h.commit.slice(0, 16)}…</code> Nach dem Match kannst du jedes Deck nachprüfen.</p>}
         </section>
         <Resign hint="beendet den Tisch" />
@@ -95,7 +94,7 @@ function Standings({ players, net, name, seat }) {
     <table className="board">
       <thead><tr><th>Platz</th><th>Spieler</th><th style={{ textAlign: 'right' }}>Chips</th></tr></thead>
       <tbody>{order.map(p => (
-        <tr key={p} className={p === seat ? 'you' : ''}><td>{1 + net.filter(y => y > net[p] + 1e-9).length}</td><td>{name(p)}{players[p].bot && <span className="muted"> · {STYLES[players[p].style].name}</span>}</td><td className={'num ' + cls(net[p])}>{sg(net[p], 1)} BB</td></tr>
+        <tr key={p} className={p === seat ? 'you' : ''}><td>{1 + net.filter(y => y > net[p] + 1e-9).length}</td><td>{name(p)}{players[p].style && <span className="muted"> · {STYLES[players[p].style].name}</span>}</td><td className={'num ' + cls(net[p])}>{sg(net[p], 1)} BB</td></tr>
       ))}</tbody>
     </table>
   );

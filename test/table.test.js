@@ -112,6 +112,23 @@ test('Der Browser sieht nur eigene Karten, und die Namen der Menschen stehen nur
   }
 });
 
+test('Bot-Stile: je Bot frei ausgelost, der Browser erfährt sie erst nach dem Match', () => {
+  const styles = randInt => M.createMatch({ id: 't', format: 'table6', players: [A, B], now: 0, randInt }).players.slice(2).map(p => p.style);
+  assert.deepEqual(styles(() => 0), Array(4).fill('tight'), 'auch viermal derselbe Stil ist möglich');
+  let x = 7;
+  const count = { tight: 0, normal: 0, loose: 0 }, rnd = n => Math.floor((x = (x * 48271) % 2147483647) / 2147483647 * n);
+  for (let i = 0; i < 1500; i++) for (const s of styles(rnd)) count[s]++;
+  for (const [s, n] of Object.entries(count)) assert.ok(Math.abs(n - 2000) < 200, `${s}: ${n} von 6000`);
+
+  const S = newTable(6), all = S.players.slice(2).map(p => p.style);
+  deal(S, '7h 6h Kd Kc As Ah Qc Qd 9h 9d 8c 8s 2c 3c 4d Ts Js');
+  const leak = v => JSON.stringify(v).match(/style|tight|normal|loose/)?.[0];
+  for (const seat of [0, 1]) assert.equal(leak(M.viewFor(ctx, S, seat, 0)), undefined, 'während des Matches');
+  M.resign(S, 0, 500);
+  const v = M.viewFor(ctx, S, 1, 500);
+  assert.deepEqual(v.record.players.slice(2).map(p => p.style), all, 'danach im Record');
+});
+
 test('Züge der Bots kommen nacheinander, danach beginnt die Bedenkzeit', () => {
   const S = newTable(4, 1000);
   deal(S, '7h 6h 8d 7d As Ah Kc Kh 2c 3c 4d 9s Js', 1000);

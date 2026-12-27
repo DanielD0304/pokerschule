@@ -15,13 +15,12 @@ const RAISE = ['raise', '3bet', '4bet', 'jam'];
 const RAISE_LABEL = ['Raise auf 2,5', '3-Bet auf 10', '4-Bet auf 22', 'All-in (100)'];
 /** Positionen in der Reihenfolge, in der sie handeln. */
 const POSITIONS = ['UTG', 'HJ', 'CO', 'BTN', 'SB', 'BB'];
-/** Bot-Stile: Faktor auf alle Anteile in OPEN und REACT. */
+/** Bot-Stile: Faktor auf alle Anteile in OPEN und REACT. Je Bot und Match frei ausgelost, sichtbar erst nach dem Match. */
 export const STYLES = {
   tight: { name: 'vorsichtig', f: .7 },
   normal: { name: 'ausgewogen', f: 1 },
   loose: { name: 'locker', f: 1.5 },
 };
-const STYLE_MIX = ['tight', 'normal', 'loose', 'normal'];
 // Feste Regeln der Bots, frei gewählt und nicht gelöst. Anteil der stärksten Starthände (Equity gegen eine zufällige
 // Hand), mit denen sie eröffnen, und je Stufe des Gegners erhöhen (raise) oder mindestens mitgehen (play).
 const OPEN = { UTG: .16, HJ: .2, CO: .27, BTN: .42, SB: .38 };
@@ -69,7 +68,7 @@ export function createMatch({ id, format, players, now, randInt }) {
   if (F?.kind !== 'table') throw new Error('Unbekanntes Format');
   if (players.length !== 2 || players[0].id === players[1].id) throw new Error('Ein Match braucht zwei verschiedene Spieler');
   const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = randInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-  const styles = shuffle(STYLE_MIX.slice()), bots = Array.from({ length: F.players - 2 }, (_, i) => ({ bot: true, name: `Bot ${i + 1}`, style: styles[i] }));
+  const styles = Object.keys(STYLES), bots = Array.from({ length: F.players - 2 }, (_, i) => ({ bot: true, name: `Bot ${i + 1}`, style: styles[randInt(styles.length)] }));
   return {
     v: 1, id, format, kind: F.kind, start: F.stack, created: now,
     players: [...players.map(p => ({ id: p.id, name: p.name })), ...bots],
@@ -213,7 +212,8 @@ export function viewFor(_ctx, S, seat, now) {
   const v = {
     id: S.id, format: S.format, kind: S.kind, status: S.status, seat, now, me: { name: S.players[seat].name }, opp: { name: S.players[opp].name },
     // Namen der Menschen stehen nur in me, opp und nach dem Match in record: Dort ersetzt sie delete_account()
-    players: S.players.map(p => (p.bot ? { bot: true, name: p.name, style: p.style } : {})),
+    // Der Stil der Bots bleibt bis zum Ende geheim, auch in den Daten; danach steht er in record
+    players: S.players.map(p => (p.bot ? { bot: true, name: p.name } : {})),
     start: S.start, handNo: S.handNo, totalHands: tableHands(S.players.length), net: S.net.slice(), banks: S.banks.slice(),
     hands: S.hands.slice(-12).map(x => ({ ...x, own: S.decks[x.no].cards[seat] })), hand: null, rematch: [S.rematch[seat], S.rematch[opp]], next: S.next,
   };
