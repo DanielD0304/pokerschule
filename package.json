@@ -1,6 +1,6 @@
 {
   "name": "pokerschule",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "private": true,
   "description": "Poker-Trainer mit Solver-Bots: Grundlagen bis River, Analyse jeder Entscheidung, Ratings",
   "type": "module",
