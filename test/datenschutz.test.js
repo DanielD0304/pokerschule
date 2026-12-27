@@ -6,7 +6,9 @@ import { test } from 'node:test';
 import fs from 'node:fs';
 import { supabaseDb } from './supabase-pglite.js';
 import { accountExport, OMITTED } from '../src/core/export.js';
-import { checkTimeouts, createMatch, matchRecord, resign, viewFor } from '../src/core/online.js';
+import { checkTimeouts, createMatch, makeContext, matchRecord, resign, shuffledDeck, viewFor } from '../src/core/online.js';
+import { makeTables } from '../src/core/preflop.js';
+import * as Table from '../src/core/table.js';
 
 const { db, as, q } = await supabaseDb();
 const eq = (a, b, m) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${m}: erwartet ${JSON.stringify(b)}, bekommen ${JSON.stringify(a)}`); };
@@ -333,4 +335,31 @@ test('Matchende zwischen zwei bestehenden Konten: Der Spielzustand bleibt für d
   resign(state, 0, 1000);
   eq(await save(state, 1), true, 'online_save()');
   eq(await q(`select match_id from public.match_secrets`), [{ match_id: id }], 'Spielzustände');
+});
+
+test('Konto löschen am Preflop-Tisch mit Bots: Der Name verschwindet aus laufendem und beendetem Match', async () => {
+  const K = '00000000-0000-0000-0000-0000000000d1', KIRA = 'Kira_Testname', ids = ['0000000000e3', '0000000000e4'].map(x => '00000000-0000-0000-0000-' + x);
+  await db.exec(`insert into auth.users (id) values ('${K}'); update public.profiles set display_name = '${KIRA}' where id = '${K}'`);
+  const ctx = makeContext({ T: makeTables(JSON.parse(read('public/data/pf-data.json'))) }), randInt = n => Math.floor(Math.random() * n);
+  const store = async (S, version) => {
+    const views = [0, 1].map(seat => Table.viewFor(ctx, S, seat, 2000));
+    if (!version) return q(`select public.online_create($1, $2, $3, $4, $5, $6)`, [S.id, S.format, [A, K], ['Anna', KIRA], S, views]);
+    return q(`select public.online_save($1, $2, $3, $4, $5)`, [S.id, version, S, views, S.status === 'finished' ? { record: Table.matchRecord(S), online: [], fair: [] } : null]);
+  };
+  for (const [i, id] of ids.entries()) {
+    const S = Table.createMatch({ id, format: 'table6', players: [{ id: A, name: 'Anna' }, { id: K, name: KIRA }], now: 0, randInt });
+    Table.startHand(ctx, S, { deck: shuffledDeck(randInt), salt: 's', commit: 'c' }, 0);
+    await store(S);
+    if (i === 0) { Table.resign(S, 0, 1000); await store(S, 1); }
+  }
+  const text = async () => (await q(`select to_jsonb(m) || jsonb_build_object('v', (select jsonb_agg(view) from public.match_seats where match_id = m.id), 's', (select state from public.match_secrets where match_id = m.id)) as x from public.matches m where id = any ($1)`, [ids])).map(r => JSON.stringify(r.x)).join();
+  eq((await text()).includes(KIRA), true, 'Name vorher');
+  await as(K, () => q(`select public.delete_account()`));
+  const after = await text();
+  eq([after.includes(KIRA), after.includes('Gelöschtes Konto'), after.includes('Anna'), after.includes('Bot 4')], [false, true, true, true], 'Namen danach');
+  // Anna kann den laufenden Tisch noch beenden, auch dabei kommt der Name nicht zurück
+  const [{ state, version }] = await q(`select state, version from public.match_secrets where match_id = $1`, [ids[1]]);
+  eq(Table.checkTimeouts(ctx, state, 200000, [200000, 0]), 'forfeit', 'Mitspieler nicht mehr verbunden');
+  await store(state, version);
+  eq([(await text()).includes(KIRA), (await q(`select status from public.matches where id = $1`, [ids[1]]))[0].status], [false, 'finished'], 'nach dem Matchende');
 });

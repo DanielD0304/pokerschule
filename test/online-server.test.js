@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { calls, close, loadFunction, muted, player, q, unsupported } from './supabase-http.js';
 import { ACTION_NAME, BANK_MS, DUEL_HANDS, THINK_MS } from '../src/core/online.js';
+import { tableHands } from '../src/core/table.js';
 
 if (unsupported && process.env.CI) throw new Error(unsupported); // in der CI nicht still überspringen
 const opts = { skip: unsupported };
@@ -109,6 +110,44 @@ test('Gegnersuche, Preflop-Duell mit echten Zügen über alle zehn Hände', opts
   assert.equal(view(a).record.hands.length, DUEL_HANDS);
   assert.equal(view(a).record.result.reason, 'hands');
   for (const p of [a, b]) assert.equal((await ratings(p, 'duel')).games, 1);
+});
+
+test('Preflop-Tisch mit Bots: Einladung und Suche, echte Züge bis zum Ende, kein Einfluss auf Ratings', opts, async () => {
+  const [a, b] = [await newPlayer('Ida'), await newPlayer('Jan')];
+  const code = await a.online.createInvite('table6');
+  assert.equal((await b.online.peekInvite(code)).format, 'table6');
+  await b.online.acceptInvite(code);
+  await until(() => view(a) && view(b), 'Match bei beiden');
+  assert.deepEqual(view(a).players.map(p => !!p.bot), [false, false, true, true, true, true]);
+  // Ein Zug für eine Stelle, die schon vorbei ist, zählt nicht
+  const on = [a, b].find(p => view(p).hand.turn.who === 'me');
+  const { error } = await on.sb.functions.invoke('online', { body: { action: 'act', match: view(on).id, hand: 1, node: 'z99', move: 'fold' } });
+  assert.match((await error.context.json()).error, /zu spät/);
+
+  const moves = await playOut(a, b), r = view(a).record;
+  assert.deepEqual(view(b).record, r);
+  assert.deepEqual(r.hands.flatMap(h => h.log.filter(l => l.seat < 2).map(l => ({ hand: h.no, seat: l.seat, a: l.a }))), moves);
+  assert.equal(r.hands.length, tableHands(6));
+  assert.equal(r.result.reason, 'hands');
+  const [m] = await q('select status, players, names from public.matches where id = $1', [view(a).id]);
+  assert.deepEqual(m, { status: 'finished', players: [a.id, b.id], names: ['Ida', 'Jan'] }); // Bots stehen nur in record
+  assert.deepEqual((await a.online.history())[0].record, r);
+  for (const p of [a, b]) {
+    assert.equal(await ratings(p, 'table'), null);
+    assert.deepEqual(await q('select 1 from public.fair_play where user_id = $1', [p.id]), []);
+  }
+  const old = view(a).id;
+  await a.online.rematch(); await b.online.rematch();
+  await until(() => [a, b].every(p => view(p).id !== old && view(p).status === 'active'), 'Revanche');
+  assert.equal(view(a).players.length, 6);
+  await a.online.resign();
+  await until(() => [a, b].every(p => view(p).status === 'finished'), 'Ende nach Aufgeben');
+
+  a.online.findOpponent('table3');
+  await until(async () => (await q('select 1 from public.online_queue where user_id = $1', [a.id])).length === 1, 'Platz in der Warteschlange');
+  b.online.findOpponent('table3');
+  await until(() => [a, b].every(p => view(p)?.status === 'active' && view(p).format === 'table3'), 'Tisch über die Suche');
+  await b.online.resign();
 });
 
 test('Ein doppelter Klick foldet nicht die nächste Hand, der eigene Zug erscheint auch ohne Realtime', opts, async () => {

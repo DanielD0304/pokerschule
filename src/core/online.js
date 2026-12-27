@@ -8,18 +8,25 @@ import { judge, expected, START_RATING } from './rating.js';
 import { evalSpot } from './pushfold.js';
 import { fR } from './hutree.js';
 
-/** Formate. kind bestimmt Regeln und Rating (Push/Fold teilt sich ein Rating über alle Startstacks). */
+/**
+ * Formate. kind bestimmt Regeln und Rating (Push/Fold teilt sich ein Rating über alle Startstacks).
+ * kind 'table' ist der Tisch mit Bots (Regeln in table.js, players zählt Menschen und Bots) und hat kein Rating.
+ */
 export const FORMATS = {
   pf10: { kind: 'pf', stack: 10, name: 'Push/Fold-Match, 10 BB' },
   pf15: { kind: 'pf', stack: 15, name: 'Push/Fold-Match, 15 BB' },
   pf20: { kind: 'pf', stack: 20, name: 'Push/Fold-Match, 20 BB' },
   duel: { kind: 'duel', stack: 100, name: 'Preflop-Duell, 100 BB' },
+  table3: { kind: 'table', stack: 100, players: 3, name: 'Preflop-Tisch mit 1 Bot' },
+  table4: { kind: 'table', stack: 100, players: 4, name: 'Preflop-Tisch mit 2 Bots' },
+  table5: { kind: 'table', stack: 100, players: 5, name: 'Preflop-Tisch mit 3 Bots' },
+  table6: { kind: 'table', stack: 100, players: 6, name: 'Preflop-Tisch mit 4 Bots' },
 };
 export const KINDS = { pf: 'Push/Fold', duel: 'Preflop-Duell' };
 export const THINK_MS = 20000;      // Bedenkzeit je Entscheidung
 export const BANK_MS = 30000;       // Zeitbank je Spieler und Match
 export const PAUSE_MS = 2500;       // Pause zwischen zwei Händen (Ergebnis ansehen)
-const RECONNECT_MS = 60000;  // so lange darf eine Verbindung abreißen
+export const RECONNECT_MS = 60000;  // so lange darf eine Verbindung abreißen
 export const GRACE_MS = 1500;       // Netzlaufzeit, die nach Ablauf noch angenommen wird
 export const PF_MAX_HANDS = 40;     // danach entscheidet der Chipstand
 export const DUEL_HANDS = 10;       // Hände je Duell-Match, Positionen abwechselnd
@@ -52,8 +59,9 @@ const other = seat => 1 - seat;
 /**
  * Kontext mit den Solver-Tabellen. T aus makeTables, nash = makeBots(T).nash, HU aus makeHU.
  * equity(a, b) liefert die Gewinnchance von Hand a gegen b (Karten als Zahlen); Standard Monte Carlo.
+ * rand() liefert gleichverteilt [0, 1) für die Bots am Preflop-Tisch.
  */
-export const makeContext = ({ T, nash, HU, equity = (a, b) => mcEq(a, b, 20000) }) => ({ T, nash, HU, equity });
+export const makeContext = ({ T, nash, HU, equity = (a, b) => mcEq(a, b, 20000), rand = Math.random }) => ({ T, nash, HU, equity, rand });
 
 // ---------- Karten und Nachprüfbarkeit ----------
 

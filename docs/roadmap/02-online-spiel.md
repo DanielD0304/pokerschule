@@ -110,5 +110,6 @@ Umgesetzt am 10. Oktober 2026, Einrichtung: [../online-einrichten.md](../online-
 | Freunde per Link einladen, Revanche, Match-Verlauf | umgesetzt |
 | Verbindungsabbruch: 60 s, danach aufgegeben | umgesetzt |
 | Fair Play: automatische Markierung, Melden, Sperren durch den Betreiber, Nutzungsbedingungen | umgesetzt |
+| Preflop-Tisch: zwei Menschen und bis zu vier Bots, nur Chips, ohne Bewertung | umgesetzt am 27.12.2026 |
 | Postflop-Format, Turniere | offen (Kann) |
 | Rechtliche Prüfung vor dem Start, Antwortzeit unter 300 ms messen | offen, erst mit echtem Projekt möglich |
