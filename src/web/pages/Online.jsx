@@ -58,23 +58,25 @@ function Lobby({ profile, busy }) {
   const [format, setFormat] = useState(() => { try { const f = localStorage.getItem('pokerschule.online.format'); return FORMATS[f] ? f : 'pf15'; } catch { return 'pf15'; } });
   const pick = f => { setFormat(f); try { localStorage.setItem('pokerschule.online.format', f); } catch { /* egal */ } };
   const o = profile.online || {}, F = FORMATS[format], table = F.kind === 'table', bots = table ? F.players - 2 : 0;
+  const botText = n => `${n} ${n === 1 ? 'Bot' : 'Bots'}`;
   return (
     <div className="grid2">
       <section className="box">
         <h3>Neues Match</h3>
         <label className="field">Format
-          <select value={table ? 'duel' : format} onChange={e => pick(e.target.value)}>
+          <select value={F.full ? 'full4' : table ? 'duel' : format} onChange={e => pick(e.target.value)}>
             {Object.entries(FORMATS).filter(([, f]) => f.kind !== 'table').map(([k, f]) => <option key={k} value={k}>{f.name}</option>)}
+            <option value="full4">Ganze Hände mit Bots, 100 BB</option>
           </select>
-          <span className="hint">{table ? `Du, ein anderer Mensch und ${bots === 1 ? 'ein Bot' : `${bots} Bots`} in derselben Hand: ${tableHands(F.players)} Hände mit je 100 BB. Alle sitzen gleich oft auf jeder Position.` : F.kind === 'pf' ? 'Gleiche Stacks, nur All-in oder Fold, bis einer pleite ist (höchstens 40 Hände).' : 'Zehn Hände mit je 100 BB: Raise, 3-Bet, 4-Bet oder Fold. Die Positionen wechseln ab.'}</span>
+          <span className="hint">{table ? `Du, ein anderer Mensch und ${bots === 1 ? 'ein Bot' : botText(bots)} in derselben Hand: ${tableHands(F.players)} Hände mit je 100 BB${F.full ? ', gesetzt wird vor dem Flop, auf dem Flop, dem Turn und dem River' : ''}. Alle sitzen gleich oft auf jeder Position.` : F.kind === 'pf' ? 'Gleiche Stacks, nur All-in oder Fold, bis einer pleite ist (höchstens 40 Hände).' : 'Zehn Hände mit je 100 BB: Raise, 3-Bet, 4-Bet oder Fold. Die Positionen wechseln ab.'}</span>
         </label>
         {F.kind !== 'pf' && <label className="field">Bots am Tisch
-          <select value={bots} onChange={e => pick(+e.target.value ? `table${+e.target.value + 2}` : 'duel')}>
-            {[0, 1, 2, 3, 4].map(n => <option key={n} value={n}>{n === 0 ? 'Keine, nur ihr zwei' : `${n} ${n === 1 ? 'Bot' : 'Bots'} (${n + 2} Spieler)`}</option>)}
+          <select value={bots} onChange={e => pick(+e.target.value ? `${F.full ? 'full' : 'table'}${+e.target.value + 2}` : 'duel')}>
+            {(F.full ? [1, 2, 3, 4] : [0, 1, 2, 3, 4]).map(n => <option key={n} value={n}>{n === 0 ? 'Keine, nur ihr zwei' : `${botText(n)} (${n + 2} Spieler)`}</option>)}
           </select>
           <span className="hint">{table ? TABLE_NOTE : 'Mit Bots spielt ihr zu dritt bis zu sechst, dann aber ohne Bewertung und nur um Chips.'}</span>
         </label>}
-        <p className="muted">Bedenkzeit: 20 Sekunden je Entscheidung plus 30 Sekunden Zeitbank je Match. Läuft sie ab, zählt die Hand als Fold.</p>
+        <p className="muted">Bedenkzeit: 20 Sekunden je Entscheidung plus 30 Sekunden Zeitbank je Match. Läuft sie ab, zählt die Hand als Fold{F.full ? '; wo Check nichts kostet, wird gecheckt' : ''}.</p>
         <div className="actions" style={{ justifyContent: 'flex-start' }}>
           <button className="btn primary" disabled={busy} onClick={() => N.findOpponent(format)}>{table ? 'Mitspieler suchen' : 'Gegner suchen'}</button>
           <button className="btn" disabled={busy} onClick={() => N.createInvite(format)}>Freund einladen</button>
@@ -415,7 +417,7 @@ function Explainer() {
         <p>Im Poker gewinnt über ein paar Hände oft der Glücklichere. Ein Rating nach Chips würde deshalb vor allem Glück messen. Hier wird jede Entscheidung von euch beiden gegen das Gleichgewicht bewertet: Wie viel EV hat sie gegenüber der besten Option gekostet?</p>
         <p>Daraus ergibt sich die <b>Spielqualität</b>: verlorener EV in Big Blinds pro 100 Entscheidungen, kleiner ist besser. Wer die bessere Spielqualität hat, gewinnt die Elo-Wertung; der Abstand bestimmt, wie deutlich. Bei All-ins siehst du zusätzlich das <b>glücksbereinigte</b> Ergebnis, also deine Gewinnchance statt der Karten danach.</p>
         <p>Aufgeben oder eine Verbindung, die länger als 60 Sekunden weg ist, zählt als Niederlage. Karten mischt und verteilt nur der Server; dein Browser kennt die Karten des Gegners erst beim Showdown.</p>
-        <p>Am <b>Preflop-Tisch mit Bots</b> ist das anders: {TABLE_NOTE}</p>
+        <p>Am <b>Tisch mit Bots</b> (nur vor dem Flop oder ganze Hände bis zum River) ist das anders: {TABLE_NOTE}</p>
         <p className="muted">Fair Play: Hilfe durch Solver oder andere Programme ist verboten. Auffällige Konten werden markiert und vom Betreiber geprüft. Alles Weitere in den <Link to="/regeln">Nutzungsbedingungen</Link>.</p>
       </div>
     </details>

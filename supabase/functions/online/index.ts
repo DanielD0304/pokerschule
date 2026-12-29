@@ -15,7 +15,7 @@ import huStrat from '../_shared/data/hu-strat.json' with { type: 'json' };
 
 const T = makeTables(pf);
 const ctx = O.makeContext({ T, nash: makeBots(T).nash, HU: makeHU(T, { tree: huTree, strat: huStrat }), rand: () => randInt(2 ** 32) / 2 ** 32 });
-/** Spielregeln zum Match: online.js für zwei Menschen, table.js für den Preflop-Tisch mit Bots. */
+/** Spielregeln zum Match: online.js für zwei Menschen, table.js für den Tisch mit Bots (Preflop oder ganze Hände). */
 const rules = (kind: string): any => (kind === 'table' ? M : O);
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false, autoRefreshToken: false } });
 

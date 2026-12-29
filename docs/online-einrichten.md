@@ -4,7 +4,7 @@ Anleitung zu Roadmap [02 · Online-Spiel gegen Menschen](roadmap/02-online-spiel
 
 ## 1. Datenbank
 
-Die Migration `supabase/migrations/20261010000000_online.sql` legt Warteschlange, Matches, die Sicht je Platz, den geheimen Spielzustand, Einladungen, Meldungen und Fair-Play-Daten an, jeweils mit Row Level Security, und nimmt `match_seats` in die Realtime-Publikation auf. Für den Preflop-Tisch mit Bots kommt `20261227000000_preflop_tisch.sql` dazu; sie muss vor der neuen Edge Function eingespielt sein.
+Die Migration `supabase/migrations/20261010000000_online.sql` legt Warteschlange, Matches, die Sicht je Platz, den geheimen Spielzustand, Einladungen, Meldungen und Fair-Play-Daten an, jeweils mit Row Level Security, und nimmt `match_seats` in die Realtime-Publikation auf. Für den Tisch mit Bots kommen `20261227000000_preflop_tisch.sql` und `20261229000000_ganze_haende.sql` dazu; sie müssen vor der neuen Edge Function eingespielt sein.
 
 ```bash
 npx supabase db push
@@ -73,7 +73,14 @@ Ablauf eines Zugs: Browser → `online` (Zug prüfen, Zustand fortschreiben, ggf
 
 - *Ablauf:* Raise auf 2,5, 3-Bet auf 10, 4-Bet auf 22, All-in mit 100, kein Limp. Gesetzt wird nur vor dem Flop; sind danach noch mehrere dabei, entscheiden die fünf Gemeinschaftskarten. 3 oder 4 Spieler spielen 12 Hände, 5 Spieler 10, 6 Spieler 12, jeder gleich oft auf jeder Position.
 - *Wertung:* nur Chips. Solver-Daten gibt es preflop nur für zwei Spieler, deshalb keine Einstufung, keine Analyse, keine Änderung an Rating, Ranglisten und Fair-Play-Kennzahlen (Entscheidung vom 27.12.2026 in [ROADMAP.md](ROADMAP.md)). Der Server speichert Endstand, Aktionen und Decks.
-- *Bots:* handeln auf dem Server nach festen, frei gewählten Regeln: Anteil der stärksten Starthände je Position und Einsatzstufe (`OPEN`, `REACT`), mal einem Faktor je Stil (vorsichtig, ausgewogen, locker). Den Stil lost der Server je Bot und Match frei aus, auch mehrfach denselben; der Browser erfährt ihn erst mit dem Ergebnis. Sie kennen nur ihre eigenen Karten und die Einsätze. Sie haben kein Konto: `matches.players` und `match_seats` enthalten nur die zwei Menschen.
+- *Bots:* handeln auf dem Server nach festen, frei gewählten Regeln: Anteil der stärksten Starthände je Position und Einsatzstufe (`OPEN`, `REACT` in `src/core/tablebots.js`), mal einem Faktor je Stil (vorsichtig, ausgewogen, locker). Den Stil lost der Server je Bot und Match frei aus, auch mehrfach denselben; der Browser erfährt ihn erst mit dem Ergebnis. Sie kennen nur ihre eigenen Karten und die Einsätze. Sie haben kein Konto: `matches.players` und `match_seats` enthalten nur die zwei Menschen.
 - *Zeit:* Bedenkzeit und Zeitbank wie sonst; ein Bot braucht 0,9 Sekunden je Zug, zwischen zwei Händen liegen 4,5 Sekunden. Gibt ein Mensch auf oder ist er länger als 60 Sekunden weg, endet der Tisch für beide.
+
+**Ganze Hände mit Bots** (Formate `full3` bis `full6`, `full` in `FORMATS`, Migration `20261229000000_ganze_haende.sql`): derselbe Tisch mit denselben Regeln für Wertung, Stile, Zeit und Aufgeben, aber gesetzt wird auch nach dem Flop.
+
+- *Ablauf:* vor dem Flop wie am Preflop-Tisch, danach beginnt der Small Blind. Ohne Einsatz: Check, Bet ⅓ Pot, Bet ¾ Pot oder All-in. Gegen einen Einsatz: Fold, Call, einmal je Straße ein Raise auf das Dreifache, sonst All-in. Einsätze ab ¾ des Reststacks entfallen, dann bleibt All-in. Alle beginnen jede Hand mit 100 BB und zahlen gleich viel, deshalb gibt es keine Side-Pots.
+- *Bots nach dem Flop:* schätzen mit 240 zufälligen Verläufen, wie oft ihre Hand gegen die verbliebenen Gegner gewinnt (angenommen: die stärksten 40 % der Starthände), und vergleichen das mit dem Preis. Je größer der Einsatz und je mehr Erhöhungen, desto mehr ziehen sie ab; ab und zu bluffen sie, der letzte Erhöher vor dem Flop öfter. Alle Schwellen sind frei gewählt. `tablebots.js` bekommt nur, was der Bot am Tisch sieht.
+- *Zeit:* zwischen zwei Straßen liegen 1,2 Sekunden. Läuft die Bedenkzeit ab, wird gecheckt, wo das nichts kostet, sonst gefoldet.
+- *Geheim:* Der Browser bekommt vom Board nur die Karten, die schon liegen. Den Rest zeigt erst der Record nach dem Match, zum Nachprüfen der Decks.
 
 **Rating** (`src/core/online.js`): Für jede Entscheidung beider Spieler wird der EV-Verlust gegen das Gleichgewicht berechnet (Push/Fold: Nash bei effektivem Stack; Duell: gelöster Preflop-Baum, Range des Gegners aus seinen Aktionen). Spielqualität = EV-Verlust in BB pro 100 Entscheidungen. Wertung für Spieler A = 1 / (1 + 10^((qA − qB) / 40)), bei weniger als 8 Entscheidungen je Spieler zur Mitte hin abgeschwächt. Daraus Elo mit K = 40 in den ersten 10 Matches, danach 20. Aufgeben oder Verbindungsabbruch zählt als 0. Das Chip-Ergebnis wird angezeigt, zählt aber nicht.

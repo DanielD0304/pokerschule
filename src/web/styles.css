@@ -315,7 +315,7 @@ mark.ph { background: color-mix(in srgb, var(--gold) 30%, transparent); color: v
 .clock .t { position: relative; font-variant-numeric: tabular-nums; }
 @media (prefers-reduced-motion: reduce) { .clock .bar { transition: none; } }
 
-/* Preflop-Tisch mit Bots: bis zu fünf Mitspieler über dem Pot, darunter der eigene Platz */
+/* Tisch mit Bots: bis zu fünf Mitspieler über dem Pot, darunter der eigene Platz */
 .tseats { width: 100%; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .tseat { flex: 1 1 112px; max-width: 160px; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 10px 8px; border-radius: 14px; border: 1.5px solid transparent; background: rgba(0,0,0,.14); }
 .tseat.me { flex: none; width: min(280px, 100%); max-width: none; background: rgba(255,255,255,.08); }
@@ -327,7 +327,12 @@ mark.ph { background: color-mix(in srgb, var(--gold) 30%, transparent); color: v
 .tseat .row { gap: 4px; }
 .tseat .chips { gap: 2px 8px; font-size: .8rem; }
 .tseat .style { font-size: .75rem; opacity: .85; }
-@media (max-width: 560px) { .table:has(> .tseats) { padding: 16px 12px; gap: 10px; } .tseats { gap: 6px; } .tseat { flex-basis: 88px; padding: 7px 3px; gap: 3px; } .tseat.me { flex-basis: auto; } .tseat:not(.me) .who { font-size: .85rem; } .tseat:not(.me) .posbadge { font-size: .6rem; padding: 1px 5px; } }
+.tseat .left { opacity: .8; }
+.streets { display: grid; gap: 8px; margin: 12px 0; font-size: .9rem; }
+.streets > div { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
+.streets b { min-width: 62px; }
+.streets .row { gap: 4px; }
+@media (max-width: 560px) { .table:has(> .tseats) { padding: 16px 12px; gap: 10px; } .tseats { gap: 6px; } .tseat { flex-basis: 88px; padding: 7px 3px; gap: 3px; } .tseat.me { flex-basis: auto; } .tseat.out:not(.me) .row { display: none; } .tseat:not(.me) .who { font-size: .85rem; } .tseat:not(.me) .posbadge { font-size: .6rem; padding: 1px 5px; } }
 
 /* ---------- Community: Ranglisten, Wochen-Challenge, Gruppen, Freunde ---------- */
 .segmented { display: flex; gap: 4px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 4px; border-radius: 12px; background: color-mix(in srgb, var(--fg) 5%, transparent); width: fit-content; max-width: 100%; margin-top: 6px; }

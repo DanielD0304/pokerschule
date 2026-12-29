@@ -12,6 +12,7 @@ import { fR } from './hutree.js';
 /**
  * Formate. kind bestimmt Regeln und Rating (Push/Fold teilt sich ein Rating über alle Startstacks).
  * kind 'table' ist der Tisch mit Bots (Regeln in table.js, players zählt Menschen und Bots) und hat kein Rating.
+ * full: gesetzt wird auch auf Flop, Turn und River, sonst nur vor dem Flop.
  */
 export const FORMATS = {
   pf10: { kind: 'pf', stack: 10, name: 'Push/Fold-Match, 10 BB' },
@@ -22,6 +23,10 @@ export const FORMATS = {
   table4: { kind: 'table', stack: 100, players: 4, name: 'Preflop-Tisch mit 2 Bots' },
   table5: { kind: 'table', stack: 100, players: 5, name: 'Preflop-Tisch mit 3 Bots' },
   table6: { kind: 'table', stack: 100, players: 6, name: 'Preflop-Tisch mit 4 Bots' },
+  full3: { kind: 'table', full: true, stack: 100, players: 3, name: 'Ganze Hände mit 1 Bot' },
+  full4: { kind: 'table', full: true, stack: 100, players: 4, name: 'Ganze Hände mit 2 Bots' },
+  full5: { kind: 'table', full: true, stack: 100, players: 5, name: 'Ganze Hände mit 3 Bots' },
+  full6: { kind: 'table', full: true, stack: 100, players: 6, name: 'Ganze Hände mit 4 Bots' },
 };
 export const KINDS = { pf: 'Push/Fold', duel: 'Preflop-Duell' };
 export const THINK_MS = 20000;      // Bedenkzeit je Entscheidung
@@ -39,7 +44,7 @@ const PF_NODES = {
   pf_sb: { pos: 'SB', a: ['fold', 'push'] },
   pf_bb: { pos: 'BB', a: ['fold', 'call'] },
 };
-export const ACTION_NAME = { fold: 'Fold', push: 'All-in', call: 'Call', raise: 'Raise', '3bet': '3-Bet', '4bet': '4-Bet', jam: 'All-in' };
+export const ACTION_NAME = { fold: 'Fold', check: 'Check', bet: 'Bet', push: 'All-in', call: 'Call', raise: 'Raise', '3bet': '3-Bet', '4bet': '4-Bet', jam: 'All-in' };
 const DUEL_LABEL = {
   root: { fold: 'Fold', raise: 'Raise auf 2,5' },
   vsOpen: { fold: 'Fold', call: 'Call 1,5', '3bet': '3-Bet auf 10' },
@@ -60,7 +65,7 @@ const other = seat => 1 - seat;
 /**
  * Kontext mit den Solver-Tabellen. T aus makeTables, nash = makeBots(T).nash, HU aus makeHU.
  * equity(a, b) liefert die Gewinnchance von Hand a gegen b (Karten als Zahlen); Standard Monte Carlo.
- * rand() liefert gleichverteilt [0, 1) für die Bots am Preflop-Tisch.
+ * rand() liefert gleichverteilt [0, 1) für die Bots am Tisch.
  */
 export const makeContext = ({ T, nash, HU, equity = (a, b) => mcEq(a, b, 20000), rand = Math.random }) => ({ T, nash, HU, equity, rand });
 

@@ -25,7 +25,7 @@ export function PlayHub() {
     <div className="grid3">
       <Tile to="/spielen/arena" icon={IconPlay} title="Push/Fold-Arena" text="Heads-up-Match mit 10 bis 20 BB. Wähle den Freizeitspieler oder den Nash-Bot." meta={<>{chip(`Rating ${Math.round(s.arena.rating)}`)}{chip(`${s.arena.mw}:${s.arena.m - s.arena.mw} Matches`)}</>} />
       <Tile to="/spielen/duell" icon={IconSpade} title="Preflop-Duell, 100 BB" text="Raise, 3-Bet, 4-Bet oder Fold gegen das Solver-Gleichgewicht." meta={chip(`Rating ${Math.round(s.duel.rating)}`)} />
-      <Tile disabled={!accountsOn} to="/spielen/online" icon={IconUsers} title="Online gegen Menschen" text="Push/Fold oder Preflop-Duell gegen andere Lernende, auf Wunsch mit bis zu vier Bots am Tisch. Das Rating misst die Qualität deiner Entscheidungen, nicht das Kartenglück."
+      <Tile disabled={!accountsOn} to="/spielen/online" icon={IconUsers} title="Online gegen Menschen" text="Push/Fold oder Preflop-Duell gegen andere Lernende, dazu Tische mit bis zu vier Bots, auch mit ganzen Händen bis zum River. Das Rating misst die Qualität deiner Entscheidungen, nicht das Kartenglück."
         meta={!accountsOn ? chip('Braucht Konten') : !acc.user ? chip('Mit Konto') : <>{chip(`Push/Fold ${online.pf?.rating ?? 1000}`)}{chip(`Duell ${online.duel?.rating ?? 1000}`)}</>} />
     </div>
   </>);
