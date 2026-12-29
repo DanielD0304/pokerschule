@@ -6,7 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const FILES = {
-  'src/core/online.js': 'core/online.js', 'src/core/table.js': 'core/table.js', 'src/core/cards.js': 'core/cards.js', 'src/core/evaluator.js': 'core/evaluator.js',
+  'src/core/online.js': 'core/online.js', 'src/core/table.js': 'core/table.js', 'src/core/tablebots.js': 'core/tablebots.js', 'src/core/cards.js': 'core/cards.js', 'src/core/evaluator.js': 'core/evaluator.js',
   'src/core/equity.js': 'core/equity.js', 'src/core/rating.js': 'core/rating.js', 'src/core/pushfold.js': 'core/pushfold.js',
   'src/core/hutree.js': 'core/hutree.js', 'src/core/preflop.js': 'core/preflop.js',
   'src/core/spots.js': 'core/spots.js', 'src/core/community.js': 'core/community.js',

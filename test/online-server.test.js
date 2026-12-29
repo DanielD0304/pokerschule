@@ -31,14 +31,16 @@ async function move(p, a) {
   await until(() => view(p).now > before.now || view(p).hand?.turn?.who !== 'me' || view(p).hand.no !== hand.no || view(p).status !== 'active', 'neue Sicht nach dem Zug');
   return { hand: hand.no, seat: before.seat, a };
 }
+/** Name des Zugs in der Hand: Beide Einsatzgrößen heißen dort Bet. */
+const zug = a => (['b33', 'b75'].includes(a) ? 'bet' : a);
 /** Spielt das Match mit den Knöpfen, die die Sicht anbietet, zu Ende. In jeder dritten Hand immer der höchste Einsatz, sonst reihum: So kommt jede Zugart vor. */
-async function playOut(a, b) {
+async function playOut(a, b, pick = (o, no, i) => o[no % 3 === 2 ? o.length - 1 : i % o.length].a) {
   const moves = [], id = view(a).id;
   while (view(a).status === 'active') {
     const p = [a, b].find(x => view(x).hand?.options.length);
     assert.ok(p, 'einer von beiden ist am Zug');
     const { no, options: o } = view(p).hand;
-    moves.push(await move(p, o[no % 3 === 2 ? o.length - 1 : moves.length % o.length].a));
+    moves.push(await move(p, pick(o, no, moves.length)));
     assert.ok(moves.length < 200, 'das Match endet');
   }
   await until(() => [a, b].every(p => view(p).id === id && view(p).status === 'finished'), 'Ende bei beiden');
@@ -150,6 +152,25 @@ test('Preflop-Tisch mit Bots: Einladung und Suche, echte Züge bis zum Ende, kei
   await b.online.resign();
 });
 
+test('Ganze Hände mit Bots: ein Match über alle Straßen, kein Einfluss auf Ratings', opts, async () => {
+  const [a, b] = [await newPlayer('Kai'), await newPlayer('Lea')];
+  await b.online.acceptInvite(await a.online.createInvite('full4'));
+  await until(() => view(a) && view(b), 'Match bei beiden');
+  // Meist checken und mitgehen, damit viele Hände den River erreichen; jeder dritte Zug setzt
+  const calm = (o, _no, i) => (['check', 'call'].map(x => o.find(q => q.a === x)).find(x => x && i % 3) ?? o[1]).a;
+  const moves = await playOut(a, b, calm), r = view(a).record;
+  assert.deepEqual(view(b).record, r);
+  const log = r.hands.flatMap(h => h.log.filter(l => l.seat < 2).map(l => ({ hand: h.no, seat: l.seat, a: l.a })));
+  assert.deepEqual(log, moves.map(m => ({ ...m, a: zug(m.a) })));
+  assert.equal(r.hands.length, tableHands(4));
+  assert.ok(r.hands.some(h => h.log.some(l => l.s === 3)), 'mindestens eine Hand mit Zügen am River');
+  assert.deepEqual((await a.online.history())[0].record, r);
+  for (const p of [a, b]) {
+    assert.equal(await ratings(p, 'table'), null);
+    assert.deepEqual(await q('select 1 from public.fair_play where user_id = $1', [p.id]), []);
+  }
+});
+
 test('Ein doppelter Klick foldet nicht die nächste Hand, der eigene Zug erscheint auch ohne Realtime', opts, async () => {
   const [a, b] = [await newPlayer('Gero'), await newPlayer('Hedi')];
   await b.online.acceptInvite(await a.online.createInvite('pf20'));
@@ -198,6 +219,6 @@ test('Jede Aktion der Edge Function wurde vom Browser aufgerufen und keine ander
   assert.deepEqual([...new Set(calls.map(c => c.body.action))].sort(), known.sort());
   assert.ok(!calls.some(c => c.data?.error === 'Unbekannte Aktion.' || c.status >= 500));
   // Jede Zugart beider Spielarten wurde angenommen
-  const played = calls.filter(c => c.body.action === 'act' && c.status === 200).map(c => c.body.move);
+  const played = calls.filter(c => c.body.action === 'act' && c.status === 200).map(c => zug(c.body.move));
   assert.deepEqual([...new Set(played)].sort(), Object.keys(ACTION_NAME).sort());
 });

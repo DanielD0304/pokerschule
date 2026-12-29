@@ -2,7 +2,7 @@
 -- Ausführen mit: supabase test db   (lokale Supabase-Instanz, pgTAP)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(21);
+select plan(23);
 
 insert into auth.users (id, email) values
   ('00000000-0000-0000-0000-00000000000a', 'a@example.com'),
@@ -18,6 +18,8 @@ select lives_ok($$ select public.online_create(
 select is(public.online_save('10000000-0000-0000-0000-000000000001', 7, '{}', '[{}, {}]'), false, 'Speichern mit veralteter Version scheitert');
 select lives_ok($$ insert into public.online_queue (user_id, format, rating) values ('00000000-0000-0000-0000-00000000000c', 'table6', 1000) $$, 'Warteschlange kennt den Preflop-Tisch mit Bots');
 select throws_ok($$ insert into public.challenges (code, user_id, format) values ('CCCCCCCC', '00000000-0000-0000-0000-00000000000c', 'table7') $$, '23514', null, 'mehr als sechs Spieler gibt es nicht');
+select lives_ok($$ insert into public.challenges (code, user_id, format) values ('DDDDDDDD', '00000000-0000-0000-0000-00000000000c', 'full4') $$, 'Einladung kennt ganze Hände mit Bots');
+select throws_ok($$ update public.challenges set format = 'full2' where code = 'DDDDDDDD' $$, '23514', null, 'ganze Hände gibt es nur mit Bots');
 reset role;
 
 -- als Spieler A
