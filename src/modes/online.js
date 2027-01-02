@@ -41,42 +41,54 @@ function applyView(view) {
   schedule();
 }
 
-let channel = null, uid = null, pingTimer = null, tick = null, queueTimer = null;
-// Zählt Starts und Stopps: Ein Start, der nach einem Abmelden oder Nutzerwechsel weiterläuft, legt nichts mehr an.
-let starts = 0;
+const NO_LIVE = 'Keine Live-Verbindung zum Server. Versuch es gleich noch einmal.';
+// uid: für wen Match, Lebenszeichen und Timer laufen. linked: Live-Verbindung steht oder wird gerade aufgebaut.
+let channel = null, uid = null, linked = false, pingTimer = null, tick = null, queueTimer = null;
+// session zählt die Anmeldungen: Was vor einem Abmelden begann, legt danach nichts mehr an und lädt nichts mehr, auch
+// wenn sich derselbe Nutzer wieder anmeldet. tries zählt die Verbindungsversuche.
+let session = 0, tries = 0;
 
-/** Startet das Online-Modul für den angemeldeten Nutzer (idempotent). Schlägt es fehl, versucht es der nächste Aufruf neu. */
+/** Startet das Online-Modul für den angemeldeten Nutzer (idempotent). Scheitert die Live-Verbindung, versucht es der nächste Aufruf neu. */
 export async function startOnline() {
   if (!enabled) return;
   const user = getStatus().user;
-  if (!user || uid === user.id) return;
-  stopOnline();
-  const me = starts, id = user.id;
-  uid = id;
+  if (!user || (uid === user.id && linked)) return;
+  if (uid !== user.id) {
+    stopOnline();
+    uid = user.id;
+    // Auch ohne Live-Verbindung kann ein Match laufen, deshalb hängen die Lebenszeichen nicht an ihr
+    pingTimer = setInterval(ping, PING_MS);
+    document.addEventListener('visibilitychange', onVisible);
+  }
+  const me = session, id = uid;
+  linked = true;
   try {
     const sb = await supabase();
-    if (me !== starts) return; // inzwischen abgemeldet oder anderer Nutzer
-    // eigenes Thema je Start: Der Kanal des letzten Starts kann beim Server noch im Verlassen sein
-    const ch = sb.channel(`online-${id}-${me}`)
+    if (me !== session) return; // inzwischen abgemeldet oder anderer Nutzer
+    // eigenes Thema je Versuch: Der vorige Kanal kann beim Server noch im Verlassen sein
+    const ch = sb.channel(`online-${id}-${++tries}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'match_seats', filter: `user_id=eq.${id}` }, p => { if (channel === ch) applyView(p.new?.view); });
     channel = ch;
     ch.subscribe(status => {
       if (channel !== ch) return; // Meldungen eines entfernten Kanals
-      set({ live: status === 'SUBSCRIBED' });
-      if (status === 'SUBSCRIBED') loadOpen();
+      const live = status === 'SUBSCRIBED';
+      set({ live, error: live && st.error === NO_LIVE ? null : st.error });
+      if (live) loadOpen();
     });
   } catch {
-    if (me === starts) { stopOnline(); set({ error: 'Keine Live-Verbindung zum Server. Versuch es gleich noch einmal.' }); }
-    return;
+    if (me === session) { unlink(); set({ live: false, error: NO_LIVE }); }
   }
-  pingTimer = setInterval(ping, PING_MS);
-  document.addEventListener('visibilitychange', onVisible);
 }
-function stopOnline() {
-  starts++;
+/** Entfernt den Kanal, der nächste startOnline() baut ihn neu auf. */
+function unlink() {
   const ch = channel; // festhalten: channel ist gleich null, wenn das then() läuft
   if (ch) supabase().then(sb => sb.removeChannel(ch)).catch(() => {});
-  channel = null; uid = null;
+  channel = null; linked = false;
+}
+function stopOnline() {
+  session++;
+  unlink();
+  uid = null;
   clearInterval(pingTimer); clearTimeout(tick); clearTimeout(queueTimer);
   document.removeEventListener('visibilitychange', onVisible);
   st = { ...st, phase: 'idle', view: null, code: null, live: false };
@@ -85,19 +97,19 @@ function onVisible() { if (document.visibilityState === 'visible') { ping(); loa
 
 /** Lädt ein laufendes Match (nach dem Neuladen der Seite oder Wiederverbinden). */
 async function loadOpen() {
-  const id = uid;
+  const id = uid, me = session;
   if (!id) return;
   const sb = await supabase();
   const { data } = await sb.from('match_seats').select('view').eq('user_id', id).eq('done', false).limit(1);
-  if (data?.[0] && uid === id) applyView(data[0].view); // nicht mehr nach dem Abmelden
+  if (data?.[0] && me === session) applyView(data[0].view); // nicht mehr nach dem Abmelden
 }
 /** Lädt die Sicht eines bestimmten Matches (z. B. direkt nach dem Finden eines Gegners). */
 async function loadMatch(id) {
-  const user = getStatus().user?.id; // nicht uid: die fehlt, wenn die Live-Verbindung nicht zustande kam
+  const user = uid, me = session;
   if (!user) return;
   const sb = await supabase();
   const { data } = await sb.from('match_seats').select('view').eq('user_id', user).eq('match_id', id).maybeSingle();
-  if (data && getStatus().user?.id === user) applyView(data.view); // nicht mehr nach dem Abmelden
+  if (data && me === session) applyView(data.view); // nicht mehr nach dem Abmelden
 }
 
 function ping() {
