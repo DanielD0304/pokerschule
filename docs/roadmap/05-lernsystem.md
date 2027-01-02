@@ -61,6 +61,8 @@ Umgesetzt am 02.01.2027 (#19): Tagesziel in Entscheidungen oder aktiven Minuten,
 - Der Link funktioniert ohne Konto und ohne Server: Der Spot ist kompakt in der Adresse kodiert.
 - Wer den Link öffnet, sieht zuerst die Frage, dann die Lösung („Was hättest du gemacht?“).
 
+Umgesetzt am 02.01.2027 (#20) für Flop, River und Preflop-Duell, die Situationen, die `src/core/spots.js` kennt. Die Lösung steht nicht im Link, sondern wird aus den Solver-Daten nachgerechnet; so lässt sie sich nicht fälschen, und der Link bleibt kurz (etwa 25 Zeichen). Turn, Arena und Fehler-Training haben noch keinen Knopf. Regeln: `docs/DETAILS.md`.
+
 ## Abnahmekriterien
 
 - Fünf Konzept-Lektionen mit verknüpften Spots (Lastenheft Phase 2).

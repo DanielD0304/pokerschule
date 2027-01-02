@@ -410,3 +410,8 @@ fieldset.spot-pick legend { font-weight: 600; padding: 0 6px; }
 .lesson a.btn:hover { text-decoration: none; }
 @media (max-width: 900px) { .lesson-example { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 560px) { .lesson-matrix { margin-inline: -8px; } .hand-matrix { gap: 1px; } .hand-matrix button { font-size: .56rem; border-radius: 3px; } }
+
+/* Teilen-Knopf unter einer Entscheidung (Spot per Link, C-06) */
+.share-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.share-out { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--muted); font-size: .88rem; }
+.share-out input { min-width: 0; width: min(100%, 38ch); }

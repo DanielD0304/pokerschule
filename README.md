@@ -21,7 +21,7 @@ Die Website ist eine React-App (Vite). Der Fortschritt liegt im Browser; mit ein
 | Konto `/konto` | Anmeldung per E-Mail-Link, Synchronisierung, Profil, Datenexport, Konto löschen |
 | Profil `/spieler/:name` | Öffentliches Profil (nur wenn eingeschaltet) |
 
-Jede Analyse nennt den EV aller Optionen, deinen EV-Verlust, eine Einstufung von „Bester Zug“ bis „Patzer“, den Strategie-Chart und das zugrunde liegende Modell mit seinen Grenzen. In Flop, River und Preflop-Duell begründet ein Abschnitt „Warum?“ die Bewertung aus den Solver-Daten: wie deine Hand gegen die Range des Bots steht, was ein Call kostet, wie er auf deine Bets reagiert und welche Hände deine Karten blockieren. Die Regeln dafür stehen in [docs/DETAILS.md](docs/DETAILS.md).
+Jede Analyse nennt den EV aller Optionen, deinen EV-Verlust, eine Einstufung von „Bester Zug“ bis „Patzer“, den Strategie-Chart und das zugrunde liegende Modell mit seinen Grenzen. In Flop, River und Preflop-Duell begründet ein Abschnitt „Warum?“ die Bewertung aus den Solver-Daten: wie deine Hand gegen die Range des Bots steht, was ein Call kostet, wie er auf deine Bets reagiert und welche Hände deine Karten blockieren. Die Regeln dafür stehen in [docs/DETAILS.md](docs/DETAILS.md). In denselben drei Modi teilt der Knopf „Teilen“ eine Entscheidung als Link (`/teilen#…`): Wer ihn öffnet, entscheidet erst selbst und sieht dann die Lösung; der Spot steht in der Adresse, ohne Konto und ohne Server.
 
 ## Entwicklung
 
@@ -57,7 +57,8 @@ src/core/           reine Logik ohne DOM, vollständig getestet
   table.js            Tisch mit Bots, nur Preflop oder ganze Hände: Regeln, Sicht je Platz (ohne Bewertung)
   tablebots.js        Bots am Tisch: feste Regeln vor und nach dem Flop
   focus.js            „Gezielt üben“: Mischung aus Schwächen, normalen Händen und gemeisterten Fehlern
-  spots.js            einzelne Entscheidungs-Spots aus den Solver-Daten (Wochen-Challenge, Spot-Sets)
+  spots.js            einzelne Entscheidungs-Spots aus den Solver-Daten (Wochen-Challenge, Spot-Sets, geteilte Links)
+  share.js            Spot per Link teilen: Kodierung und Prüfung des Links
   lessons.js          Konzept-Lektionen: Texte mit Zahlen aus den Solver-Daten, Range-Matrix, Übungs-Spots
   lessonlist.js       Übersicht der Lektionen und ihr Fortschritt im Speicherstand
   why.js              Begründung einer Entscheidung („Warum?“) aus den Solver-Daten

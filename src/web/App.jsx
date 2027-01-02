@@ -13,6 +13,7 @@ const GroupPage = lazy(() => import('./pages/Groups.jsx').then(m => ({ default: 
 const SetTrainer = lazy(() => import('./pages/Groups.jsx').then(m => ({ default: m.SetTrainer })));
 const Friends = lazy(() => import('./pages/Friends.jsx'));
 const Lesson = lazy(() => import('./pages/Lesson.jsx'));
+const Shared = lazy(() => import('./pages/Shared.jsx'));
 const Lazy = ({ children }) => <Suspense fallback={<div className="loading" role="status">Lade …</div>}>{children}</Suspense>;
 import { Impressum, Datenschutz, Lizenz, Regeln } from './pages/Legal.jsx';
 import Account, { PublicProfile } from './pages/Account.jsx';
@@ -79,6 +80,7 @@ export default function App() {
         <Route path="lernen/rangfolge" element={<ModePage back={LERNEN} title="Rangfolge der Hände" intro="Von der stärksten zur schwächsten Hand. Es zählen immer die besten fünf Karten."><ModeHost html={M.RANKING} mount={mountRanking} /></ModePage>} />
         <Route path="lernen/ranges" element={<ModePage back={LERNEN} title="Open-Raise-Ranges" intro="Welche Hände du im 6-max von welcher Position eröffnest."><ModeHost html={M.RANGES} mount={mountRanges} /></ModePage>} />
         <Route path="lernen/lektion/:id" element={<LessonPage />} />
+        <Route path="teilen" element={<Lazy><Shared /></Lazy>} />
         <Route path="statistik" element={<Stats />} />
         <Route path="rangliste" element={<Leaderboard />} />
         <Route path="rangliste/woche" element={<Lazy><Weekly /></Lazy>} />

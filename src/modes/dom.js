@@ -101,7 +101,7 @@ export function whyBlock(compute) {
 }
 
 /** Analyse einer Entscheidung: Einstufung, EV-Tabelle, Gleichgewicht, „Warum?“, Chart. */
-export function decisionBlock({ index, face, r, labels, ev, chosen, mixText, extra = '', why = '', chart = '', chartTitle = 'Strategie-Chart für diese Situation' }) {
+export function decisionBlock({ index, face, r, labels, ev, chosen, mixText, extra = '', why = '', chart = '', chartTitle = 'Strategie-Chart für diese Situation', share = '' }) {
   const verdict = r.q === 'eq' ? 'Die besten Optionen sind praktisch gleich gut.' : r.correct ? `${labels[chosen]} war richtig.` : `Besser wäre <b>${labels[r.bi]}</b> gewesen. EV-Verlust: <b>${nf(r.loss)} BB</b>.`;
   const rows = labels.map((l, k) => `<tr class="${k === r.bi && r.q !== 'eq' ? 'best' : ''} ${k === chosen ? 'mine' : ''}"><td>${l}${k === chosen ? ' (deine Wahl)' : ''}</td><td class="num">${sg(ev[k])} BB</td></tr>`).join('');
   return `<div class="decision" style="display:flex;flex-direction:column;gap:10px;${index ? 'border-top:1px solid var(--line);padding-top:12px' : ''}">
@@ -111,7 +111,32 @@ export function decisionBlock({ index, face, r, labels, ev, chosen, mixText, ext
     ${mixText ? `<p>Das Gleichgewicht spielt deine Hand hier so: <b>${mixText}</b>.${extra ? ' ' + extra : ''}</p>` : extra ? `<p>${extra}</p>` : ''}
     ${why}
     ${chart ? `<details><summary>${chartTitle}</summary><div style="margin-top:10px;display:flex;flex-direction:column;gap:8px">${chart}</div></details>` : ''}
+    ${share ? `<div class="share-row"><button class="btn" data-share="${esc(share)}">Teilen</button><span class="share-out" role="status"></span></div>` : ''}
   </div>`;
+}
+
+/** Adresse für einen geteilten Spot (Code aus src/core/share.js). Das Fragment geht nicht an den Server. */
+const shareUrl = code => location.origin + (import.meta.env?.BASE_URL || '/') + 'teilen#' + code;
+/**
+ * Verbindet die Teilen-Knöpfe im Bereich id: Teilen-Dialog des Geräts, sonst Zwischenablage.
+ * Der Link steht danach immer zum Kopieren da.
+ */
+export function wireShare(id) {
+  $(id).querySelectorAll('button[data-share]').forEach(b => {
+    b.onclick = () => {
+      const url = shareUrl(b.dataset.share), out = b.nextElementSibling;
+      const show = msg => {
+        out.textContent = msg ? msg + ' ' : '';
+        const inp = document.createElement('input');
+        inp.readOnly = true; inp.value = url; inp.setAttribute('aria-label', 'Link zu diesem Spot');
+        inp.onfocus = () => inp.select();
+        out.append(inp);
+      };
+      if (navigator.share) navigator.share({ title: 'Pokerschule', text: 'Was hättest du gemacht?', url }).then(() => show(''), () => show(''));
+      else if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => show('Link kopiert.'), () => show('Link zum Kopieren:'));
+      else show('Link zum Kopieren:');
+    };
+  });
 }
 export const mixText = (acts, names, st) => {
   const tot = st.reduce((a, b) => a + b, 0) || 1;

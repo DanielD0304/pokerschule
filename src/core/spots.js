@@ -1,7 +1,7 @@
 // Einzelne Entscheidungs-Situationen („Spots“) aus den Solver-Daten, für die Wochen-Challenge und die
 // Spot-Sets der Gruppen (Roadmap 03). Rein, ohne Netz und DOM. Der Server erzeugt damit die Challenge,
 // der Browser die Spot-Sets. Ein Spot enthält die EVs aller Optionen; publicSpot entfernt sie.
-import { CMB } from './cards.js';
+import { CMB, classOfInts, cardStr } from './cards.js';
 import { judge } from './rating.js';
 
 const nf = (x, d = 2) => Math.abs(x).toFixed(d).replace('.', ',');
@@ -84,24 +84,30 @@ export function reachWeights(side, nodes, tree, path, pos) {
 
 // ---------- Flop und River (Kombo-Ebene) ----------
 
+/** Spot aus einem Board (B) für die Kombo mit Index mi in der Range des Spielers am Knoten. */
+function postflopAt(kind, B, tree, node, path, mi, describe) {
+  const n = tree[node], pos = n.p, side = pos === 'SB' ? B.sb : B.bb;
+  const c = side.c[mi], A = n.a.length;
+  const ev = Array.from(B.n[node].e.slice(mi * A, mi * A + A), x => r4(x / 100));
+  const st = Array.from(B.n[node].s.slice(mi * A, mi * A + A)), tot = st.reduce((a, b) => a + b, 0) || 1;
+  return {
+    key: kind + ':' + node, kind, node, pos, ref: [B.board, mi],
+    hero: [Math.floor(c / 52), c % 52], board: boardInts(B.board),
+    ...describe.text(B, tree, path, node),
+    acts: n.a.slice(), ev, mix: st.map(x => r4(x / tot)), model: MODEL[kind](B.expl),
+  };
+}
+
 function postflopSpot(kind, set, node, rand, describe) {
   for (let tries = 0; tries < 40; tries++) {
     // Flop-Boards tragen ein Gewicht (Anteil aller Flops); ohne Gewicht gleich oft
     const bi = pickWeighted(set.map(b => b.w ?? 1), rand), B = set[bi], tree = describe.tree(B);
     const path = pathTo(tree, describe.root, node), n = tree[node];
     if (!path || !n || n.t) throw new Error('Unbekannte Situation ' + node);
-    const pos = n.p, side = pos === 'SB' ? B.sb : B.bb;
-    const mi = pickWeighted(reachWeights(side, B.n, tree, path, pos), rand);
+    const side = n.p === 'SB' ? B.sb : B.bb;
+    const mi = pickWeighted(reachWeights(side, B.n, tree, path, n.p), rand);
     if (mi < 0) continue; // auf diesem Board erreicht der Held den Knoten nie
-    const c = side.c[mi], A = n.a.length;
-    const ev = Array.from(B.n[node].e.slice(mi * A, mi * A + A), x => r4(x / 100));
-    const st = Array.from(B.n[node].s.slice(mi * A, mi * A + A)), tot = st.reduce((a, b) => a + b, 0) || 1;
-    return {
-      key: kind + ':' + node, kind, node, pos, ref: [B.board, mi],
-      hero: [Math.floor(c / 52), c % 52], board: boardInts(B.board),
-      ...describe.text(B, tree, path, node),
-      acts: n.a.slice(), ev, mix: st.map(x => r4(x / tot)), model: MODEL[kind](B.expl),
-    };
+    return postflopAt(kind, B, tree, node, path, mi, describe);
   }
   return null;
 }
@@ -141,19 +147,17 @@ const RIVER_DESC = {
 
 // ---------- Preflop-Duell (Klassen-Ebene, 100 BB) ----------
 
-function duelSpot(HU, node, rand) {
-  const { tree, strat } = HU, n = tree[node];
-  const path = pathTo(tree, 'root', node);
-  if (!path || !n || n.t) throw new Error('Unbekannte Situation ' + node);
-  const pos = n.p, opp = new Array(169).fill(1);
-  const w = CMB.map(cs => cs.length);
+/** Gegner-Reichweite am Knoten und Range-Gewichte des Helden (Klassen) auf dem Weg dorthin. */
+function duelReach(tree, strat, path, pos) {
+  const opp = new Array(169).fill(1), w = CMB.map(cs => cs.length);
   for (const [id, k] of path) {
     if (tree[id].p === pos) for (let h = 0; h < 169; h++) w[h] *= strat[id][h][k];
     else for (let o = 0; o < 169; o++) opp[o] *= strat[id][o][k];
   }
-  const h = pickWeighted(w, rand);
-  if (h < 0) return null;
-  const hero = pick(CMB[h], rand).slice();
+  return { opp, w };
+}
+function duelAt(HU, node, path, opp, h, hero) {
+  const { tree, strat } = HU, n = tree[node], pos = n.p;
   const st = strat[node][h], tot = st.reduce((a, b) => a + b, 0) || 1;
   return {
     key: 'duel:' + node, kind: 'duel', node, pos, ref: [h], hero, board: [],
@@ -162,6 +166,15 @@ function duelSpot(HU, node, rand) {
     options: n.a.map(a => DUEL[node].lab[a]), acts: n.a.slice(),
     ev: HU.nodeEVs(node, pos, h, opp).map(r4), mix: st.map(x => r4(x / tot)), model: MODEL.duel(),
   };
+}
+function duelSpot(HU, node, rand) {
+  const { tree, strat } = HU, n = tree[node];
+  const path = pathTo(tree, 'root', node);
+  if (!path || !n || n.t) throw new Error('Unbekannte Situation ' + node);
+  const { opp, w } = duelReach(tree, strat, path, n.p);
+  const h = pickWeighted(w, rand);
+  if (h < 0) return null;
+  return duelAt(HU, node, path, opp, h, pick(CMB[h], rand).slice());
 }
 
 /**
@@ -175,6 +188,29 @@ export function makeSpot(ctx, key, rand = Math.random) {
   if (kind === 'duel') return duelSpot(ctx.HU, node, rand);
   if (kind === 'flop') return postflopSpot('flop', ctx.flop.boards, node, rand, { ...FLOP_DESC, T: ctx.flop.tree });
   return postflopSpot('river', ctx.river.spots, node, rand, RIVER_DESC);
+}
+
+/**
+ * Baut genau den Spot eines geteilten Links nach (parseShare in share.js): Situation, Board und Hand des Helden.
+ * ctx wie bei makeSpot; für den Flop reicht das Board des Links in ctx.flop.boards.
+ * Wirft einen Fehler mit lesbarer Meldung, wenn Board oder Hand nicht zu den Solver-Daten passen.
+ */
+export function spotFromShare(ctx, { key, board, hero }) {
+  const [kind, node] = key.split(':');
+  if (!isSpotKey(key)) throw new Error('Unbekannte Situation ' + key);
+  const has = (a, b) => c => c === a * 52 + b || c === b * 52 + a;
+  if (kind === 'duel') {
+    const h = classOfInts(hero[0], hero[1]), { tree, strat } = ctx.HU, path = pathTo(tree, 'root', node);
+    return duelAt(ctx.HU, node, path, duelReach(tree, strat, path, tree[node].p).opp, h, hero.slice());
+  }
+  const str = board.map(cardStr).join('');
+  const set = kind === 'flop' ? ctx.flop.boards : ctx.river.spots, describe = kind === 'flop' ? { ...FLOP_DESC, T: ctx.flop.tree } : RIVER_DESC;
+  const B = set.find(b => b.board === str);
+  if (!B) throw new Error('Dieses Board gibt es in den Solver-Daten nicht.');
+  const tree = describe.tree(B), pos = tree[node].p, side = pos === 'SB' ? B.sb : B.bb;
+  const mi = side.c.findIndex(has(hero[0], hero[1]));
+  if (mi < 0) throw new Error('Diese Hand ist in dieser Situation nicht in der Range.');
+  return postflopAt(kind, B, tree, node, pathTo(tree, describe.root, node), mi, describe);
 }
 
 /** Abstand zwischen bester und schlechtester Option: Spots darunter lehren wenig. */
