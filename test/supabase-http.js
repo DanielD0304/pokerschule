@@ -101,25 +101,54 @@ async function publish() {
     }
   }
 }
+/** Offene Kanäle eines Nutzers (abonniert und noch nicht entfernt). */
+export const openChannels = token => [...channels].filter(ch => ch.token === token).length;
+/**
+ * Kanäle wie im echten RealtimeClient: channel() liefert zum selben Thema den vorhandenen Kanal, on() nach subscribe()
+ * wirft denselben Fehler, und removeChannel() gibt das Thema erst frei, wenn der Server das Verlassen bestätigt hat.
+ */
 function fakeRealtime(sb, token) {
-  sb.channel = () => {
-    const ch = { token, sent: new Map(), on(_type, o, callback) { Object.assign(ch, { filter: o.filter, callback }); return ch; }, subscribe(cb) { channels.add(ch); setImmediate(cb, 'SUBSCRIBED'); return ch; } };
+  const list = new Map();
+  sb.channel = name => {
+    const topic = 'realtime:' + name;
+    if (list.has(topic)) return list.get(topic);
+    const ch = {
+      token, topic, state: 'closed', sent: new Map(),
+      on(type, o, callback) {
+        if (ch.state === 'joined') throw new Error(`cannot add \`${type}\` callbacks for ${topic} after \`subscribe()\`.`);
+        Object.assign(ch, { filter: o.filter, callback });
+        return ch;
+      },
+      subscribe(cb) {
+        if (ch.state !== 'closed') return ch; // wie echt: ein zweites subscribe() tut nichts
+        ch.state = 'joined'; ch.onStatus = cb;
+        channels.add(ch); setImmediate(cb, 'SUBSCRIBED');
+        return ch;
+      },
+    };
+    list.set(topic, ch);
     return ch;
   };
-  sb.removeChannel = ch => channels.delete(ch);
+  sb.removeChannel = async ch => {
+    if (list.get(ch?.topic) !== ch) throw new TypeError('removeChannel braucht einen Kanal');
+    ch.state = 'leaving'; channels.delete(ch);
+    await new Promise(r => { setImmediate(r); });
+    ch.state = 'closed'; list.delete(ch.topic); ch.onStatus?.('CLOSED');
+    return 'ok';
+  };
   return sb;
 }
 
 // ---------- fetch ----------
 const functions = {};
-/** Anfragen an Edge Functions mit Antwort: { name, body, status, data } */
+/** Anfragen an Edge Functions mit Antwort: { name, user, body, status, data }; user ist das Token (Nutzer-id). */
 export const calls = [];
 async function fetch(input, init) {
   const req = new Request(input, init), url = new URL(req.url), token = (req.headers.get('authorization') || '').replace(/^Bearer /, '');
   if (url.pathname === '/auth/v1/user') return UUID.test(token) ? json({ id: token, aud: 'authenticated' }) : json({ code: 401, msg: 'invalid token' }, 401);
   if (url.pathname.startsWith('/functions/v1/')) {
     const name = url.pathname.slice('/functions/v1/'.length), body = await req.clone().json(), res = await functions[name](req);
-    calls.push({ name, body, status: res.status, data: await res.clone().json() });
+    calls.push({ name, user: token, body, status: res.status, data: await res.clone().json() });
     return res;
   }
   if (!url.pathname.startsWith('/rest/v1/')) throw new Error('unerwartete Adresse: ' + url);
@@ -158,7 +187,7 @@ export async function loadFunction(name) {
   try { await import(`../supabase/functions/${name}/index.ts`); } finally { delete globalThis.Deno; }
 }
 
-/** Neues Konto samt eigenem Browser-Modul online.js. logout() beendet Timer und Realtime wie das Abmelden. */
+/** Neues Konto samt eigenem Browser-Modul online.js. logout() und login() melden ab und wieder an wie im selben Tab, login(id) als anderer Nutzer. */
 export async function player(name) {
   const id = crypto.randomUUID(), listeners = new Set();
   await q('insert into auth.users (id) values ($1)', [id]);
@@ -167,5 +196,6 @@ export async function player(name) {
   let user = { id };
   accounts.set(id, { enabled: true, getStatus: () => ({ user }), subscribe: fn => { listeners.add(fn); }, supabase: async () => sb, refreshProfile: async () => {} });
   const online = await import(`../src/modes/online.js?konto=${id}`);
-  return { id, name, sb, online, logout() { user = null; for (const fn of listeners) fn(); } };
+  const tell = () => { for (const fn of listeners) fn(); };
+  return { id, name, sb, online, logout() { user = null; tell(); }, login(as = id) { user = { id: as }; tell(); } };
 }

@@ -162,6 +162,14 @@ weitergibt. Jeder Zweig der Edge Function muss dabei vom Browser aufgerufen werd
 scheitern. Node lädt die Function direkt als TypeScript, dafür braucht es Node ab 22.18, sonst wird der Test übersprungen.
 Die Edge Function `challenge` hat noch keinen solchen Test.
 
+Der nachgebaute Realtime-Kanal verhält sich beim Anmelden wie der echte `RealtimeClient`: Zum selben Thema gibt
+`channel()` den vorhandenen Kanal zurück, `on()` nach `subscribe()` wirft, und `removeChannel()` gibt das Thema erst
+nach dem Verlassen frei. Deshalb legt `src/modes/online.js` je Versuch einen Kanal mit eigenem Thema an, entfernt beim
+Abmelden genau diesen und verwirft einen Start, der nach dem Abmelden oder einem Nutzerwechsel weiterläuft (#111).
+Scheitert die Live-Verbindung, zeigt die Online-Seite einen Hinweis, bis sie steht, und der nächste Aufruf (Seite erneut
+öffnen) versucht es wieder. Lebenszeichen und Bedenkzeit laufen auch ohne sie, und das Abmelden beendet beides. Eine
+Ladeanfrage, deren Antwort erst nach dem Abmelden kommt, wird verworfen, auch wenn derselbe Nutzer wieder angemeldet ist.
+
 ## Datenschutz
 
 Was wo liegt, wozu, wie lange, und was Datenexport und „Konto löschen“ davon erfassen. Stand 25.12.2026, geprüft mit
