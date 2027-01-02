@@ -8,7 +8,8 @@ import { track, saveMistake } from './progress.js';
 import { riverData } from './data.js';
 import { dealAt } from '../core/focus.js';
 import { TRIES, NORMAL, nextFocus, focusInfo, focusUI, focusNote } from './focus.js';
-import { $, esc, cardsHTML, BACKS, nf, n2, sg, pc1, strCards, ratingCard, evCards, logHTML, pushLog, worstOf, decisionBlock, whyBlock, mixText, mixMatrix, modelNote, analysis, pickW, sampleIndex } from './dom.js';
+import { shareCode } from './share.js';
+import { $, esc, cardsHTML, BACKS, nf, n2, sg, pc1, strCards, ratingCard, evCards, logHTML, pushLog, worstOf, decisionBlock, wireShare, whyBlock, mixText, mixMatrix, modelNote, analysis, pickW, sampleIndex } from './dom.js';
 
 const NAME = { check: 'Check', lead: 'Bet ½', b33: 'Bet ⅓', b75: 'Bet ¾', b150: 'Overbet', fold: 'Fold', call: 'Call', raise: 'Raise' };
 const COL = { check: 'var(--surface-2)', fold: 'var(--surface-2)', call: 'var(--teal)', lead: 'var(--gold)', b33: 'var(--gold)', b75: 'var(--accent)', b150: 'var(--warn)', raise: 'var(--bad)' };
@@ -131,8 +132,9 @@ function finish() {
   if (H.dec.length) { rs.hist.push(Math.round(rs.rating)); rs.hist = rs.hist.slice(-200); }
   pushLog(rs, { pos: H.pos, lab: strCards(H.board) + ' · ' + strCards(H.me), seq: seqText(), q: worstOf(H.dec.map(d => d.r.q)) });
   persist(); renderTable(true); render();
-  const blocks = H.dec.map((d, i) => decisionBlock({ index: i, face: d.face, r: d.r, labels: d.labels, ev: d.ev, chosen: d.k, mixText: d.mix, why: whyBlock(() => postflopWhy({ kind: 'river', sol: H.sp, tree: H.T, id: d.id, hero: H.me.map(cint), board: H.board.map(cint), k: d.k, ev: d.ev, labels: d.labels })), chart: chart(d.id, d.path), chartTitle: 'Strategie-Chart deiner Range für diese Situation' })).join('');
+  const blocks = H.dec.map((d, i) => decisionBlock({ index: i, face: d.face, r: d.r, labels: d.labels, ev: d.ev, chosen: d.k, mixText: d.mix, why: whyBlock(() => postflopWhy({ kind: 'river', sol: H.sp, tree: H.T, id: d.id, hero: H.me.map(cint), board: H.board.map(cint), k: d.k, ev: d.ev, labels: d.labels })), chart: chart(d.id, d.path), chartTitle: 'Strategie-Chart deiner Range für diese Situation', share: shareCode('river:' + d.id, H.board.map(cint), H.me.map(cint), d.k) })).join('');
   analysis('rv-fb', `<p>Deine Hand schlägt <b>${pc1(H.beat)}</b> der Range, mit der der Bot den River erreicht. EV-Werte gelten für die ganze Hand.</p>${blocks || '<p>In dieser Hand musstest du nichts entscheiden.</p>'}<p style="border-top:1px solid var(--line);padding-top:12px">${out}</p>${focusNote(H.focus)}${modelNote(model(H.sp.expl))}`, 'Nächste Hand', newHand);
+  wireShare('rv-fb');
 }
 
 export function mountRiver() {

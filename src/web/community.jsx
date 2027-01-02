@@ -133,10 +133,14 @@ export function SpotChoices({ spot, onPick, disabled }) {
   </>);
 }
 
-/** Analyse einer Antwort: Einstufung, EV aller Optionen, Gleichgewicht, optional wie alle anderen geantwortet haben. */
-export function SpotFeedback({ spot, choice, dist, title }) {
-  const r = answer(spot, choice);
-  const verdict = r.q === 'eq' ? 'Die besten Optionen sind praktisch gleich gut.' : r.correct ? `${spot.options[choice]} war richtig.` : <>Besser wäre <b>{spot.options[r.bi]}</b> gewesen. EV-Verlust: <b>{nf(r.loss)} BB</b>.</>;
+/**
+ * Analyse einer Antwort: Einstufung, EV aller Optionen, Gleichgewicht, optional wie alle anderen geantwortet haben.
+ * shared: Wahl aus einem geteilten Link, wird in der Tabelle mit markiert. choice null: nur die Lösung ohne eigene Wahl.
+ */
+export function SpotFeedback({ spot, choice, dist, title, shared }) {
+  const own = choice !== null && choice !== undefined, c = own ? choice : shared, r = answer(spot, c);
+  const tag = k => [own && k === choice && 'deine Wahl', k === shared && 'geteilte Wahl'].filter(Boolean).join(', ');
+  const verdict = r.q === 'eq' ? 'Die besten Optionen sind praktisch gleich gut.' : r.correct ? `${spot.options[c]} war richtig.` : <>Besser wäre <b>{spot.options[r.bi]}</b> gewesen. EV-Verlust: <b>{nf(r.loss)} BB</b>.</>;
   const mix = spot.options.map((o, k) => spot.mix[k] >= .01 ? `${o} ${Math.round(spot.mix[k] * 100)} %` : '').filter(Boolean).join(', ');
   return (
     <div className="analysis">
@@ -145,8 +149,8 @@ export function SpotFeedback({ spot, choice, dist, title }) {
       <div style={{ overflowX: 'auto' }}>
         <table className="evt"><tbody>
           {spot.options.map((o, k) => (
-            <tr key={k} className={(k === r.bi && r.q !== 'eq' ? 'best ' : '') + (k === choice ? 'mine' : '')}>
-              <td>{o}{k === choice ? ' (deine Wahl)' : ''}</td>
+            <tr key={k} className={(k === r.bi && r.q !== 'eq' ? 'best ' : '') + (k === c ? 'mine' : '')}>
+              <td>{o}{tag(k) ? ` (${tag(k)})` : ''}</td>
               {dist && <td className="num muted" title="Anteil aller Teilnehmer">{Math.round(dist.share[k] * 100)} %</td>}
               <td className="num">{sg(spot.ev[k])} BB</td>
             </tr>
