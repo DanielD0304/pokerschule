@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { merge, same, summary, isEmpty, publicStats, nameError, enqueue } from '../src/core/sync.js';
+import { merge, same, sameJson, summary, isEmpty, publicStats, nameError, enqueue } from '../src/core/sync.js';
 import { defaults, normalize } from '../src/core/storage.js';
 import { answer, itemKey } from '../src/core/schedule.js';
 
@@ -187,4 +187,40 @@ test('Warteschlange für Entscheidungen ist begrenzt', () => {
   let box = [];
   for (let i = 0; i < 5; i++) box = enqueue(box, { id: i }, 3);
   assert.deepEqual(box.map(r => r.id), [2, 3, 4]);
+});
+
+// wie Postgres jsonb: Schlüssel nach Länge, dann nach Bytes
+const jsonbOrder = v => Array.isArray(v) ? v.map(jsonbOrder) : v && typeof v === 'object'
+  ? Object.fromEntries(Object.keys(v).sort((a, b) => a.length - b.length || (a < b ? -1 : a > b ? 1 : 0)).map(k => [k, jsonbOrder(v[k])])) : v;
+const filled = () => {
+  const s = withMode(withMode(defaults(), 'flop', 30, 1100), 'river', 4, 950);
+  s.review.items = [mistake(100, 'flop:f_ip', 1, { due: '2026-10-09' }), mistake(200, 'river:r_vs75', 0, { id: 2 })];
+  s.dash = { spots: { 'flop:f_ip': { n: 5, wrong: 1, loss: 1 }, 'duel:root': { n: 2, wrong: 0, loss: 0 } }, days: { '2026-10-08': { n: 4, ok: 3 } } };
+  return merge(s, defaults(), 0); // wie nach einer Synchronisierung: ids und seq schon vergeben
+};
+
+test('same: Stand mit Fehlern und Statistik ist gleich seiner Kopie mit umgeordneten Schlüsseln (jsonb)', () => {
+  const s = filled(), row = jsonbOrder(JSON.parse(JSON.stringify(s)));
+  assert.notEqual(JSON.stringify(row), JSON.stringify(s), 'die Nachbildung ordnet wirklich um');
+  assert.ok(same(s, row)); assert.ok(same(row, s));
+  assert.ok(same(merge(s, row), row), 'zusammengeführt gegen die Kontozeile: nichts zu tun');
+});
+
+test('same: echte Unterschiede bleiben sichtbar, auch die Reihenfolge in Listen', () => {
+  const s = filled(), row = () => jsonbOrder(JSON.parse(JSON.stringify(s)));
+  const swapped = row(); swapped.review.items.reverse();
+  assert.ok(!same(s, swapped), 'Reihenfolge der Fehlerliste zählt');
+  const spot = row(); spot.dash.spots['duel:root'].n = 3;
+  assert.ok(!same(s, spot), 'geänderter Wert tief im Stand');
+  const extra = row(); extra.dash.spots['turn:t_ip'] = { n: 1, wrong: 0, loss: 0 };
+  assert.ok(!same(s, extra), 'zusätzlicher Schlüssel');
+  const gone = row(); delete gone.dash.days['2026-10-08'];
+  assert.ok(!same(s, gone), 'fehlender Schlüssel');
+});
+
+test('sameJson: Profilkennzahlen aus jsonb gelten als gleich', () => {
+  const p = publicStats(withMode(withMode(withMode(defaults(), 'arena', 8), 'flop', 30, 1100), 'river', 4, 950));
+  assert.ok(sameJson(jsonbOrder(p.ratings), p.ratings)); assert.ok(sameJson(jsonbOrder(p.counts), p.counts));
+  assert.ok(!sameJson({ ...p.counts, flop: 31 }, p.counts));
+  assert.ok(!sameJson([1, 2], [2, 1])); assert.ok(sameJson(null, null)); assert.ok(!sameJson({}, null));
 });

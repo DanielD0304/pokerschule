@@ -2,7 +2,7 @@
 // und die Website verhält sich wie bisher. Die Supabase-Bibliothek wird erst geladen, wenn sie gebraucht wird.
 import { state, subscribe as onStore, replaceState, persist } from './store.js';
 import { onDecision } from './progress.js';
-import { merge, same, summary, isEmpty, publicStats, enqueue } from '../core/sync.js';
+import { merge, same, sameJson, summary, isEmpty, publicStats, enqueue } from '../core/sync.js';
 import { exportFileName, defaults } from '../core/storage.js';
 import { accountExport } from '../core/export.js';
 
@@ -190,8 +190,8 @@ async function flushOutbox(sb, uid) {
 
 async function pushProfileStats(sb, uid) {
   const p = publicStats(state), cur = status.profile;
-  const same = (x, y) => JSON.stringify(x ?? {}) === JSON.stringify(y ?? {});
-  if (!cur || (cur.rating === p.overall && cur.decisions === p.decisions && same(cur.ratings, p.ratings) && same(cur.counts, p.counts))) return;
+  const eq = (x, y) => sameJson(x ?? {}, y ?? {});
+  if (!cur || (cur.rating === p.overall && cur.decisions === p.decisions && eq(cur.ratings, p.ratings) && eq(cur.counts, p.counts))) return;
   const [profile] = check(await sb.from('profiles').update({ rating: p.overall, ratings: p.ratings, counts: p.counts, decisions: p.decisions }).eq('id', uid).select('*'));
   if (profile) set({ profile });
 }
