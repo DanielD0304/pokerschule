@@ -125,6 +125,28 @@ Seit 02.01.2027 (#19, Lastenheft C-05). Die Regeln stehen in `src/core/goal.js`,
 - **Keine Benachrichtigungen:** Es gibt keine Erinnerungen und keine Push-Nachrichten. Kämen sie, dann nur nach
   ausdrücklicher Zustimmung.
 
+## Spot per Link teilen
+
+Seit 02.01.2027 (#20, Lastenheft C-06). Kodierung in `src/core/share.js`, Nachbau in `spotFromShare()` in
+`src/core/spots.js`, geprüft mit `node --test test/share.test.js`.
+
+- **Wo:** Knopf „Teilen“ unter jeder Entscheidung in der Analyse von Flop-Training, River-Training und Preflop-Duell
+  (die Situationen aus `SPOT_KEYS`). Turn, Arena, Quiz und Fehler-Training haben noch keinen Knopf.
+- **Format:** `/teilen#1.<Art>.<Knoten>.<Board>.<Hand>.<Wahl>`, z. B. `/teilen#1.f.f_vsB33.As7d2c.KhQh.1` oder
+  `/teilen#1.d.vs3b..AsKh.2`. Art `d` (Duell), `f` (Flop), `r` (River); Knoten wie in `SPOT_KEYS`; Karten als Rang und
+  Farbe (`shdc`); Wahl als Index der Option. Die Linie bis zum Knoten folgt aus dem Spielbaum, die Gegner-Range aus dem
+  Gleichgewicht. Höchstens 64 Zeichen. Ein neues Format bekommt eine neue Versionsnummer vorn.
+- **Ohne Server:** Der Spot steht im Fragment (`#…`), das der Browser nicht an den Server schickt. Kein Kurzlink-Dienst,
+  kein Konto nötig. Im Link stehen nur Situation, Karten und Wahl, keine Angaben zur Person.
+- **Öffnen:** `/teilen` lädt nur die nötigen Solver-Daten (beim Flop nur das Board des Links), zeigt zuerst Tisch und
+  Optionen („Was hättest du gemacht?“) und nach der eigenen Wahl oder „Gleich zur Lösung“ die Analyse mit EVs,
+  Gleichgewicht, Modell und der geteilten Wahl. Rating, Statistik und Fehler-Training ändern sich dort nicht.
+- **Prüfung:** `parseShare()` wirft nie und lehnt unbekannte Versionen, Situationen, falsche Kartenzahl, ungültige oder
+  doppelte Karten und unpassende Wahl ab. `openShare()` meldet zusätzlich Boards, die nicht gelöst sind, Hände außerhalb
+  der Range und eine Wahl jenseits der Optionen. Die Seite zeigt dann die Meldung statt des Spots.
+- **Grenze:** Werden die Solver-Daten neu berechnet, zeigt ein alter Link dieselben Karten mit den neuen Zahlen; fehlt das
+  Board danach, kommt die Meldung „Dieses Board gibt es in den Solver-Daten nicht“.
+
 ## Datenbank
 
 Migrationen in `supabase/migrations/` (Stand 29.12.2026: neun Dateien), alle Tabellen mit Row Level Security.
