@@ -85,16 +85,19 @@ function onVisible() { if (document.visibilityState === 'visible') { ping(); loa
 
 /** Lädt ein laufendes Match (nach dem Neuladen der Seite oder Wiederverbinden). */
 async function loadOpen() {
-  if (!uid) return;
+  const id = uid;
+  if (!id) return;
   const sb = await supabase();
-  const { data } = await sb.from('match_seats').select('view').eq('user_id', uid).eq('done', false).limit(1);
-  if (data?.[0]) applyView(data[0].view);
+  const { data } = await sb.from('match_seats').select('view').eq('user_id', id).eq('done', false).limit(1);
+  if (data?.[0] && uid === id) applyView(data[0].view); // nicht mehr nach dem Abmelden
 }
 /** Lädt die Sicht eines bestimmten Matches (z. B. direkt nach dem Finden eines Gegners). */
 async function loadMatch(id) {
+  const user = getStatus().user?.id; // nicht uid: die fehlt, wenn die Live-Verbindung nicht zustande kam
+  if (!user) return;
   const sb = await supabase();
-  const { data } = await sb.from('match_seats').select('view').eq('user_id', uid).eq('match_id', id).maybeSingle();
-  if (data) applyView(data.view);
+  const { data } = await sb.from('match_seats').select('view').eq('user_id', user).eq('match_id', id).maybeSingle();
+  if (data && getStatus().user?.id === user) applyView(data.view); // nicht mehr nach dem Abmelden
 }
 
 function ping() {

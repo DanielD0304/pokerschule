@@ -187,7 +187,7 @@ export async function loadFunction(name) {
   try { await import(`../supabase/functions/${name}/index.ts`); } finally { delete globalThis.Deno; }
 }
 
-/** Neues Konto samt eigenem Browser-Modul online.js. logout() und login() melden ab und wieder an wie im selben Tab. */
+/** Neues Konto samt eigenem Browser-Modul online.js. logout() und login() melden ab und wieder an wie im selben Tab, login(id) als anderer Nutzer. */
 export async function player(name) {
   const id = crypto.randomUUID(), listeners = new Set();
   await q('insert into auth.users (id) values ($1)', [id]);
@@ -197,5 +197,5 @@ export async function player(name) {
   accounts.set(id, { enabled: true, getStatus: () => ({ user }), subscribe: fn => { listeners.add(fn); }, supabase: async () => sb, refreshProfile: async () => {} });
   const online = await import(`../src/modes/online.js?konto=${id}`);
   const tell = () => { for (const fn of listeners) fn(); };
-  return { id, name, sb, online, logout() { user = null; tell(); }, login() { user = { id }; tell(); } };
+  return { id, name, sb, online, logout() { user = null; tell(); }, login(as = id) { user = { id: as }; tell(); } };
 }

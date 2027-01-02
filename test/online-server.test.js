@@ -284,6 +284,43 @@ test('Wer sich abmeldet, während der Start noch wartet, bekommt keinen Kanal', 
   assert.equal(openChannels(p.id), 1);
 });
 
+test('Wechselt der Nutzer, während der Start noch wartet, entsteht nur der Kanal des neuen', opts, async () => {
+  const p = await player('Rosa'), other = crypto.randomUUID(), names = [], channel = p.sb.channel;
+  players.push(p);
+  p.sb.channel = name => { names.push(name); return channel(name); };
+  const first = p.online.startOnline();
+  p.login(other);
+  await Promise.all([first, p.online.startOnline()]);
+  assert.equal(names.length, 1);
+  assert.ok(names[0].includes(other));
+  assert.equal(openChannels(p.id), 1);
+});
+
+test('Eine Antwort, die erst nach dem Abmelden kommt, holt das Match nicht zurück', opts, async () => {
+  const [a, b] = [await newPlayer('Sven'), await newPlayer('Tina')];
+  await b.online.acceptInvite(await a.online.createInvite('pf20'));
+  await until(() => view(a) && view(b), 'Match bei beiden');
+  const from = a.sb.from;
+  let asked = 0, done = 0;
+  // Die Antwort auf die Ladeanfrage kommt erst, wenn a schon abgemeldet ist
+  a.sb.from = table => {
+    asked++;
+    const query = from.call(a.sb, table), then = query.select;
+    query.select = (...x) => {
+      const f = then.apply(query, x), send = f.then;
+      f.then = (ok, bad) => send.call(f, res => { a.logout(); ok(res); done++; }, bad);
+      return f;
+    };
+    return query;
+  };
+  document.dispatchEvent(new Event('visibilitychange')); // lädt das offene Match neu
+  await until(() => asked && done, 'Antwort nach dem Abmelden');
+  await new Promise(r => { setImmediate(r); });
+  a.sb.from = from;
+  assert.equal(view(a), null);
+  assert.equal(a.online.getOnline().phase, 'idle');
+});
+
 test('Jede Aktion der Edge Function wurde vom Browser aufgerufen und keine andere', opts, () => {
   const source = fs.readFileSync(new URL('../supabase/functions/online/index.ts', import.meta.url), 'utf8');
   const known = [...source.matchAll(/^ {4}case '(\w+)':/gm)].map(m => m[1]);
