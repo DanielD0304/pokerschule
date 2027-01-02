@@ -104,6 +104,27 @@ Seit 22.12.2026 (#16). Die Regeln stehen in `src/core/schedule.js`, geprüft mit
   zuletzt gemeisterten bleiben). Ein gemeisterter Fehler kann nur zurückkehren, wenn ein Gerät länger als 500 gemeisterte
   Fehler nicht synchronisiert hat. Der Zähler `mastered` ist das Maximum beider Geräte, nicht die Summe.
 
+## Tagesziel und Wochenübersicht
+
+Seit 02.01.2027 (#19, Lastenheft C-05). Die Regeln stehen in `src/core/goal.js`, geprüft mit `node --test test/goal.test.js`.
+
+- **Ziel:** Abschnitt `goal` im Speicherstand, `{ kind, n, at }`. `kind` ist `dec` (Entscheidungen am Tag, wählbar 10, 20,
+  50, 100) oder `min` (aktive Minuten am Tag, wählbar 5, 10, 20, 30); Standard 20 Entscheidungen. `at` ist der Zeitpunkt
+  der Wahl. Ein fehlendes oder unbrauchbares Ziel (ältere Stände, Import, Konto) wird beim Normalisieren zum Standard.
+  Gewählt wird auf `/statistik`, die Seitenleiste zeigt den Stand von heute.
+- **Gezählt:** Entscheidungen wie in `dash.days[Tag].n` (alle bewerteten, auch Quiz und Fehler-Training). Minuten aus
+  `dash.days[Tag].s`, den aktiven Sekunden: Jede Entscheidung trägt den Abstand zur vorigen bei, höchstens 120 s; die
+  erste einer Sitzung 30 s. Pausen zählen also höchstens 2 Minuten. Tage aus der Zeit vor dem Tagesziel haben kein `s`
+  und zählen 0 Minuten.
+- **Wochen:** Montag bis Sonntag, lokale Kalendertage des Geräts. Gerechnet wird mit Kalendertagen (`addDays()` aus
+  `schedule.js`), daher verschiebt die Zeitumstellung keinen Tag; die Tests laufen in `Europe/Berlin` über Jahreswechsel,
+  Sommer- und Winterzeit. Die Übersicht zeigt die laufende und die drei Wochen davor mit erreichten Tagen.
+- **Zusammenführen:** Das Ziel mit dem neueren `at` gewinnt, bei Gleichstand das lokale; `s` gehört zum Tag und geht mit
+  dem Tag, der mehr Entscheidungen hat. Hochgeladen wird ein geändertes Ziel mit der nächsten Synchronisierung.
+  Zurücksetzen und Abmelden setzen es auf den Standard.
+- **Keine Benachrichtigungen:** Es gibt keine Erinnerungen und keine Push-Nachrichten. Kämen sie, dann nur nach
+  ausdrücklicher Zustimmung.
+
 ## Datenbank
 
 Migrationen in `supabase/migrations/` (Stand 29.12.2026: neun Dateien), alle Tabellen mit Row Level Security.
@@ -352,6 +373,7 @@ Konfiguration: `knip.json`.
 | Speicherstand, Sync | `src/core/storage.js`, `sync.js` | `test/storage.test.js`, `test/sync.test.js` |
 | Neuladen nach Fehlern | `src/core/recover.js`, `src/web/ErrorBoundary.jsx`, Startskript in `index.html` | `test/recover.test.js` (nur die Regeln) |
 | Wiederholungsplan | `src/core/schedule.js` | `test/schedule.test.js`, `test/sync.test.js` |
+| Tagesziel, Wochenübersicht | `src/core/goal.js`, `src/web/pages/Stats.jsx` | `test/goal.test.js` |
 | Fehler-Training, Texte aus dem Speicherstand maskiert (`esc()`) | `src/modes/review.js`, `dom.js` | `test/dom.test.js` |
 | Online, Community | `src/core/online.js`, `community.js` | `test/online.test.js`, `test/community.test.js` |
 | Tisch mit Bots (Preflop und ganze Hände) | `src/core/table.js`, `tablebots.js` | `test/table.test.js` |
