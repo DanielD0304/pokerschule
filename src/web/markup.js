@@ -1,7 +1,12 @@
 // Markup der Spielmodi. Die IDs werden vom imperativen Code in src/modes gefüllt.
 // Aufbau wie bei chess.com: Tisch links, Analyse und Verlauf rechts.
 
+import { MIX_TEXT } from '../modes/focus.js';
+
 const sideInfo = (title, body) => `<details class="box"><summary>${title}</summary><div style="display:flex;flex-direction:column;gap:8px">${body}</div></details>`;
+
+const focusSwitch = p => `<label class="check"><input type="checkbox" id="${p}-focus" aria-describedby="${p}-focusinfo"><span>Gezielt üben</span></label><span class="muted" id="${p}-focusinfo" role="status" style="font-size:.85rem"></span>`;
+const focusHelp = `<p><b>Gezielt üben:</b> ${MIX_TEXT} Fehlt etwas davon, kommen mehr normale Hände.</p>`;
 
 export const ARENA = `
 <div class="game">
@@ -50,6 +55,7 @@ export const FLOP = `
 <div class="game">
   <div class="game-main">
     <div class="toolbar"><label>Boards <select id="fl-filter" aria-describedby="fl-boardinfo"></select></label><span class="muted" id="fl-boardinfo" style="font-size:.85rem"></span></div>
+    <div class="toolbar">${focusSwitch('fl')}</div>
     <div class="table" id="fl-table"></div>
     <p class="prompt" id="fl-prompt"></p>
     <div class="actions" id="fl-actions"></div>
@@ -61,13 +67,15 @@ export const FLOP = `
     ${sideInfo('Wie funktioniert der Bot?', `
       <p>Für 60 Flops wurde mit CFR+ ein Gleichgewicht auf Kombo-Ebene berechnet. Die Ranges stammen aus dem Preflop-Duell.</p>
       <p>Die 60 Boards sind so ausgewählt, dass sie zusammen alle 22 100 möglichen Flops vertreten: Jedes steht für eine Gruppe ähnlicher Flops (gleicher Typ, ähnliche Ränge) und kommt so oft dran, wie diese Gruppe in echten Händen vorkommt. Mit dem Filter übst du gezielt einen Board-Typ.</p>
-      <p>Turn und River werden nicht gespielt, sondern über die exakte Equity und eine Realisierungsschätzung bewertet. Fold-, Call- und Value-Entscheidungen sind recht zuverlässig, Urteile über die Einsatzgröße weniger.</p>`)}
+      <p>Turn und River werden nicht gespielt, sondern über die exakte Equity und eine Realisierungsschätzung bewertet. Fold-, Call- und Value-Entscheidungen sind recht zuverlässig, Urteile über die Einsatzgröße weniger.</p>
+      ${focusHelp}`)}
   </aside>
 </div>`;
 
 export const TURN = `
 <div class="game">
   <div class="game-main">
+    <div class="toolbar">${focusSwitch('tu')}</div>
     <div class="table" id="tu-table"></div>
     <p class="prompt" id="tu-prompt"></p>
     <div class="actions" id="tu-actions"></div>
@@ -79,13 +87,15 @@ export const TURN = `
     ${sideInfo('Wie funktioniert der Bot?', `
       <p>Für jeden der 60 Flops gibt es eine Turn-Situation. Gelöst ist sie samt River: Auf jeder der 44 möglichen River-Karten wird noch einmal gesetzt (Check, ⅓, ¾, Overbet, Raise auf das Dreifache), und der Bot spielt auf dem Turn so, dass das beste River-Spiel schon eingerechnet ist. Ein perfekter Gegner könnte die Strategie um höchstens wenige Zehntelprozent des Pots ausnutzen.</p>
       <p>Die Ranges entstehen aus den Vorstufen (Raise, Call; C-Bet, Call). Einsätze am Turn: Big Blind checkt oder setzt ½ Pot; Small Blind checkt oder setzt ⅓, ¾ oder 1,5× Pot; Raise auf das Dreifache.</p>
-      <p>Trainiert wird die Turn-Entscheidung. Geht die Hand zum River, endet sie dort; für die EV-Bilanz zählt deine Equity gegen die Hand des Bots ohne weiteres Setzen.</p>`)}
+      <p>Trainiert wird die Turn-Entscheidung. Geht die Hand zum River, endet sie dort; für die EV-Bilanz zählt deine Equity gegen die Hand des Bots ohne weiteres Setzen.</p>
+      ${focusHelp}`)}
   </aside>
 </div>`;
 
 export const RIVER = `
 <div class="game">
   <div class="game-main">
+    <div class="toolbar">${focusSwitch('rv')}</div>
     <div class="table" id="rv-table"></div>
     <p class="prompt" id="rv-prompt"></p>
     <div class="actions" id="rv-actions"></div>
@@ -96,7 +106,8 @@ export const RIVER = `
     <section class="box"><h3>Letzte Hände</h3><div class="log" id="rv-log"></div></section>
     ${sideInfo('Wie funktioniert der Bot?', `
       <p>Am River kommen keine Karten mehr, deshalb ist die Lösung exakt: Ein perfekter Gegner könnte die Strategie um höchstens 0,1 % des Pots ausnutzen.</p>
-      <p>Die Ranges entstehen aus den Vorstufen (Raise, Call; C-Bet, Call; Turn Check-Check). Einsätze: Big Blind checkt oder setzt ½ Pot; Small Blind checkt oder setzt ⅓, ¾ oder 1,5× Pot.</p>`)}
+      <p>Die Ranges entstehen aus den Vorstufen (Raise, Call; C-Bet, Call; Turn Check-Check). Einsätze: Big Blind checkt oder setzt ½ Pot; Small Blind checkt oder setzt ⅓, ¾ oder 1,5× Pot.</p>
+      ${focusHelp}`)}
   </aside>
 </div>`;
 

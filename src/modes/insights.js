@@ -1,5 +1,6 @@
 // Auswertung über alle Modi: Ratings, Genauigkeit, größte Lecks, Empfehlung. Rein, ohne DOM.
 import { SPOTNAME, today } from './progress.js';
+import { LEAK_LOSS, leakRanking } from '../core/focus.js';
 import { dueItems, nextDue } from '../core/schedule.js';
 
 export const MODES = [
@@ -11,6 +12,9 @@ export const MODES = [
 ];
 /** Pfad zu einer Situation wie 'flop:f_ip'. */
 const spotPath = k => MODES.find(m => m.k === k.split(':')[0])?.path || '/';
+
+/** Modi mit dem Schalter „Gezielt üben“. */
+const FOCUS_MODES = ['flop', 'turn', 'river'];
 
 /** Referenzstufen aus der Kalibrierung mit simulierten Spielern. */
 export const LEVELS = [
@@ -33,7 +37,7 @@ export function insights(state, now = new Date()) {
   const overall = ratedN ? Math.round(played.reduce((a, m) => a + m.s.rating * m.s.n, 0) / ratedN) : null;
   const spots = Object.entries(dash.spots).filter(([k]) => SPOTNAME[k]).map(([k, s]) => ({ k, ...s, avg: s.loss / s.n, rate: s.wrong / s.n, title: SPOTNAME[k] }));
   const trackedLoss = spots.reduce((a, s) => a + s.loss, 0), trackedN = spots.reduce((a, s) => a + s.n, 0);
-  const weak = spots.filter(s => s.n >= 3).sort((a, b) => b.avg - a.avg).slice(0, 5);
+  const weak = leakRanking(dash.spots).filter(s => SPOTNAME[s.k]).slice(0, 5).map(s => ({ ...s, title: SPOTNAME[s.k] }));
   const strong = spots.filter(s => s.n >= 5 && s.rate <= .3).sort((a, b) => a.avg - b.avg).slice(0, 3);
   const order = ['best', 'sharp', 'eq', 'inacc', 'mist', 'blun'], cls = Object.fromEntries(order.map(q => [q, 0]));
   played.forEach(m => order.forEach(q => { cls[q] += m.s.cls[q] || 0; }));
@@ -46,9 +50,10 @@ export function insights(state, now = new Date()) {
 
   let rec;
   if (!totDec && !quizN) rec = { kind: 'start', text: 'Du hast noch nichts gespielt. Fang mit den Grundlagen und dem Quiz „Wer gewinnt?“ an, danach geht es in die Arena.', path: '/lernen/grundlagen', cta: 'Grundlagen lernen' };
-  else if (weak.length && weak[0].avg >= .05) {
-    const w = weak[0];
-    rec = { kind: 'leak', spot: w, text: `Dein größtes Leck: ${w.title[0]} · ${w.title[1]}. Dort verlierst du im Schnitt ${w.avg.toFixed(2).replace('.', ',')} BB pro Entscheidung und liegst in ${Math.round(w.rate * 100)} % der Fälle daneben.`, path: spotPath(w.k), cta: 'Jetzt üben' };
+  else if (weak.length && weak[0].avg >= LEAK_LOSS) {
+    const w = weak[0], mode = w.k.split(':')[0], focus = FOCUS_MODES.includes(mode) ? mode : null;
+    rec = { kind: 'leak', spot: w, focus, // focus: Modus, in dem der Vorschlag „Gezielt üben“ einschaltet
+      text: `Dein größtes Leck: ${w.title[0]} · ${w.title[1]}. Dort verlierst du im Schnitt ${w.avg.toFixed(2).replace('.', ',')} BB pro Entscheidung und liegst in ${Math.round(w.rate * 100)} % der Fälle daneben.`, path: spotPath(w.k), cta: focus ? 'Gezielt üben' : 'Jetzt üben' };
   } else {
     const next = played.find(m => m.dec < 20);
     rec = next ? { kind: 'explore', text: `Du spielst sauber. Sammle als Nächstes Erfahrung im ${next.name}: Dort hast du erst ${next.dec} Entscheidungen.`, path: next.path, cta: 'Weiter' }

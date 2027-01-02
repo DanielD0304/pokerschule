@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useProgress } from '../useProgress.js';
 import { insights, levelOf } from '../../modes/insights.js';
+import { setFocus } from '../../modes/focus.js';
 import { dueText } from '../../core/schedule.js';
 import { IconPlay, IconTarget, IconBook, IconRepeat, IconUsers } from '../icons.jsx';
 import { Spark, Card } from '../ui.jsx';
@@ -44,10 +45,10 @@ export default function Home() {
       </div>
 
       <div className="grid3">
-        <Link to={ins.rec.path} className="tile">
+        <Link to={ins.rec.path} className="tile" onClick={() => { if (ins.rec.focus) setFocus(ins.rec.focus, true); }}>
           <span className="tile-icon"><IconTarget /></span>
           <h3>{ins.rec.kind === 'leak' ? 'Dein Training für heute' : ins.rec.kind === 'start' ? 'Erste Schritte' : 'Empfohlen'}</h3>
-          <p>{ins.rec.kind === 'leak' ? `${ins.rec.spot.title[0]} · ${ins.rec.spot.title[1]}` : ins.rec.text}</p>
+          <p>{ins.rec.kind === 'leak' ? `${ins.rec.spot.title[0]} · ${ins.rec.spot.title[1]}${ins.rec.focus ? '. Dazu deine übrigen Schwächen in diesem Modus und normale Hände.' : ''}` : ins.rec.text}</p>
           <div className="tile-meta"><span className="chip">{ins.rec.cta}</span></div>
         </Link>
         <Link to="/training/fehler" className="tile">

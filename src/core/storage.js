@@ -23,7 +23,7 @@ export function defaults() {
     // done: Schlüssel gemeisterter Fehler, damit sie beim Zusammenführen nicht zurückkommen (schedule.js)
     review: { items: [], mastered: 0, seq: 0, today: null, done: [] },
     lessons: {}, // je Lektion { read, quiz, best }, siehe lessonlist.js
-    ui: { tab: null, ageOk: false },
+    ui: { tab: null, ageOk: false, focus: {} }, // focus: „Gezielt üben“ je Modus, z. B. { flop: true }
     // epoch: Zeitpunkt des letzten Zurücksetzens oder Imports; beim Zusammenführen gewinnt der neuere Stand ganz
     sync: { epoch: 0 },
   };

@@ -9,6 +9,8 @@ import { state, persist, renderHeader } from './store.js';
 import { track, saveMistake } from './progress.js';
 import { turnIndex, turnSpot, loadTurnSpot } from './data.js';
 import { describe } from './flop.js';
+import { dealAt } from '../core/focus.js';
+import { TRIES, NORMAL, nextFocus, focusInfo, focusUI, focusNote } from './focus.js';
 import { $, esc, cardsHTML, BACKS, SLOT, nf, n2, sg, pc1, strCards, ratingCard, evCards, logHTML, pushLog, worstOf, decisionBlock, mixText, mixMatrix, modelNote, analysis, pickW, sampleIndex } from './dom.js';
 
 const NAME = { check: 'Check', lead: 'Bet ½', b33: 'Bet ⅓', b75: 'Bet ¾', b150: 'Overbet', fold: 'Fold', call: 'Call', raise: 'Raise' };
@@ -71,28 +73,43 @@ const choose = () => pickBoard(turnIndex().spots.map(s => ({ ...s, board: s.spot
 function prefetch() { upcoming = choose(); loadTurnSpot(upcoming.spot).catch(() => { upcoming = null; }); }
 
 async function newHand() {
-  const my = ++seq, meta = upcoming || choose();
+  const my = ++seq;
+  let meta = upcoming || choose(), sp, focus = null, d = null;
   upcoming = null;
   $('tu-fb').innerHTML = ''; $('tu-actions').innerHTML = ''; $('tu-prompt').innerHTML = '';
-  let sp = turnSpot(meta.spot);
-  if (!sp) {
-    $('tu-table').innerHTML = '<p role="status">Lade Turn-Spot …</p>';
-    try { sp = await loadTurnSpot(meta.spot); } catch (e) {
+  // gezielt: so lange einen Spot ziehen, bis die gewünschte Situation darin vorkommt
+  for (let t = 0; !d && t < TRIES; t++) {
+    if (t) meta = choose();
+    sp = turnSpot(meta.spot);
+    if (!sp) {
+      $('tu-table').innerHTML = '<p role="status">Lade Turn-Spot …</p>';
+      try { sp = await loadTurnSpot(meta.spot); } catch (e) {
+        if (my !== seq || !$('tu-table')) return;
+        $('tu-table').innerHTML = `<p role="alert">${e.message}</p>`;
+        $('tu-actions').innerHTML = '<button class="btn primary" id="tu-retry">Erneut versuchen</button>';
+        $('tu-retry').onclick = () => { upcoming = meta; newHand(); };
+        return;
+      }
       if (my !== seq || !$('tu-table')) return;
-      $('tu-table').innerHTML = `<p role="alert">${e.message}</p>`;
-      $('tu-actions').innerHTML = '<button class="btn primary" id="tu-retry">Erneut versuchen</button>';
-      $('tu-retry').onclick = () => { upcoming = meta; newHand(); };
-      return;
     }
-    if (my !== seq || !$('tu-table')) return;
+    focus ??= nextFocus('turn', sp.tree);
+    if (!focus.node) break;
+    d = dealAt(sp, sp.tree, 'u_root', focus.node, Math.random);
   }
+  if (!d) focus = NORMAL;
+  focusInfo('tu', 'turn', sp.tree, focus);
   prefetch();
   const board = parseBoard(sp.board), boardI = board.map(cint);
-  const pos = TU().hands % 2 === 0 ? 'BB' : 'SB', mine = pos === 'SB' ? sp.sb : sp.bb, his = pos === 'SB' ? sp.bb : sp.sb;
-  const mi = pickW(mine.c, mine.w, () => true), mc = mine.c[mi], ma = Math.floor(mc / 52), mb = mc % 52;
+  const pos = d?.pos ?? (TU().hands % 2 === 0 ? 'BB' : 'SB'), mine = pos === 'SB' ? sp.sb : sp.bb, his = pos === 'SB' ? sp.bb : sp.sb;
+  const mi = d?.mi ?? pickW(mine.c, mine.w, () => true), mc = mine.c[mi], ma = Math.floor(mc / 52), mb = mc % 52;
   const free = c => { const a = Math.floor(c / 52), b = c % 52; return a !== ma && a !== mb && b !== ma && b !== mb; };
-  const bi = pickW(his.c, his.w, free), bc = his.c[bi];
-  H = { sp, T: sp.tree, board, boardI, pos, mi, bi, me: [icard(ma), icard(mb)], meI: [ma, mb], bot: [icard(Math.floor(bc / 52)), icard(bc % 52)], botI: [Math.floor(bc / 52), bc % 52], node: 'u_root', hist: [], dec: [], path: [], pot: sp.P };
+  const bi = d?.bi ?? pickW(his.c, his.w, free), bc = his.c[bi];
+  H = { sp, T: sp.tree, board, boardI, pos, mi, bi, me: [icard(ma), icard(mb)], meI: [ma, mb], bot: [icard(Math.floor(bc / 52)), icard(bc % 52)], botI: [Math.floor(bc / 52), bc % 52], node: 'u_root', hist: [], dec: [], path: [], pot: sp.P, focus };
+  for (const [id, k] of d?.path ?? []) {
+    const n = sp.tree[id], mineNow = n.p === pos, amt = amountOf(sp.tree, id, n.a[k]);
+    H.pot += amt; H.hist.push({ who: mineNow ? 'me' : 'bot', a: n.a[k], amt }); H.node = n.c[k];
+    if (mineNow) H.path.push([id, k]);
+  }
   // Equity gegen die ganze Range des Bots auf dem Turn (über alle River-Karten)
   let w = 0, e = 0;
   his.c.forEach((c, i) => { if (!free(c) || !his.w[i]) return; const o = [Math.floor(c / 52), c % 52]; if (boardI.includes(o[0]) || boardI.includes(o[1])) return; w += his.w[i]; e += his.w[i] * riverEq(H.meI, o, boardI); });
@@ -148,16 +165,16 @@ function finish() {
     ev = pot * eq - t.inv;
     out = `Die Hand geht zum River, Pot ${nf(pot, 2)} BB. Der Bot hat ${strCards(H.bot)} (${describe(H.bot, H.board)}). Deine Equity gegen genau diese Hand über alle River-Karten: <b>${pc1(eq)}</b>. Ohne weiteres Setzen am River wäre dein Anteil <b>${sg(ev)} BB</b> wert (ganze Hand). Die EVs in der Analyse rechnen das River-Spiel beider Seiten mit ein.`;
   }
-  ts.ev += ev; ts.hands++;
+  if (!H.focus.node) { ts.ev += ev; ts.hands++; } // ausgesuchte Situationen würden die Bilanz verzerren
   last = H.dec.length ? H.dec.reduce((s, d) => s + d.r.delta, 0) : null;
   if (H.dec.length) { ts.hist.push(Math.round(ts.rating)); ts.hist = ts.hist.slice(-200); }
   pushLog(ts, { pos: H.pos, lab: strCards(H.board) + ' · ' + strCards(H.me), seq: seqText(), q: worstOf(H.dec.map(d => d.r.q)) });
   persist(); renderTable(true); render();
   const blocks = H.dec.map((d, i) => decisionBlock({ index: i, face: d.face, r: d.r, labels: d.labels, ev: d.ev, chosen: d.k, mixText: d.mix, chart: chart(d.id, d.path), chartTitle: 'Strategie-Chart deiner Range für diese Situation' })).join('');
-  analysis('tu-fb', `<p>Auf dem Turn hattest du <b>${pc1(H.eqRange)}</b> Equity gegen die gesamte Range des Bots (über alle River-Karten). EV-Werte gelten für die ganze Hand und rechnen das beste River-Spiel beider Seiten ein.</p>${blocks || '<p>In dieser Hand musstest du nichts entscheiden.</p>'}<p style="border-top:1px solid var(--line);padding-top:12px">${out}</p>${modelNote(model(H.sp.expl))}`, 'Nächste Hand', newHand);
+  analysis('tu-fb', `<p>Auf dem Turn hattest du <b>${pc1(H.eqRange)}</b> Equity gegen die gesamte Range des Bots (über alle River-Karten). EV-Werte gelten für die ganze Hand und rechnen das beste River-Spiel beider Seiten ein.</p>${blocks || '<p>In dieser Hand musstest du nichts entscheiden.</p>'}<p style="border-top:1px solid var(--line);padding-top:12px">${out}</p>${focusNote(H.focus)}${modelNote(model(H.sp.expl))}`, 'Nächste Hand', newHand);
 }
 
 export function mountTurn() {
   seq++; upcoming = null; // beim erneuten Öffnen keine alte Hand fortsetzen
-  render(); newHand();
+  focusUI('tu', 'turn', () => !H?.dec.length, newHand); render(); newHand();
 }
