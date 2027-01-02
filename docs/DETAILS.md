@@ -119,8 +119,8 @@ Seit 02.01.2027 (#19, Lastenheft C-05). Die Regeln stehen in `src/core/goal.js`,
 - **Wochen:** Montag bis Sonntag, lokale Kalendertage des Geräts. Gerechnet wird mit Kalendertagen (`addDays()` aus
   `schedule.js`), daher verschiebt die Zeitumstellung keinen Tag; die Tests laufen in `Europe/Berlin` über Jahreswechsel,
   Sommer- und Winterzeit. Die Übersicht zeigt die laufende und die drei Wochen davor mit erreichten Tagen.
-- **Zusammenführen:** Das Ziel mit dem neueren `at` gewinnt, bei Gleichstand das lokale; `s` gehört zum Tag und geht mit
-  dem Tag, der mehr Entscheidungen hat. Hochgeladen wird ein geändertes Ziel mit der nächsten Synchronisierung.
+- **Zusammenführen:** Das Ziel mit dem neueren `at` gewinnt, bei Gleichstand das lokale; Je Tag gewinnt der Eintrag mit
+  mehr Entscheidungen, `s` ist das Maximum beider Seiten (ältere Apps schreiben Tage ohne `s`). Hochgeladen wird ein geändertes Ziel mit der nächsten Synchronisierung.
   Zurücksetzen und Abmelden setzen es auf den Standard.
 - **Keine Benachrichtigungen:** Es gibt keine Erinnerungen und keine Push-Nachrichten. Kämen sie, dann nur nach
   ausdrücklicher Zustimmung.

@@ -130,3 +130,12 @@ test('Zusammenführen: das neuere Tagesziel gewinnt, Sekunden gehen mit dem Tag'
   const old = defaults(); delete old.goal;
   assert.deepEqual(merge(a, old).goal, a.goal, 'ein Stand ohne Ziel (ältere App) nimmt das gewählte nicht weg');
 });
+
+test('Zusammenführen: ein Tag ohne Sekunden (ältere App) nimmt die aktive Zeit des anderen Geräts nicht weg', () => {
+  const a = defaults(), b = defaults();
+  a.dash.days['2027-01-01'] = { n: 3, ok: 1, s: 400 }; b.dash.days['2027-01-01'] = { n: 8, ok: 5 };
+  assert.deepEqual(merge(a, b).dash.days['2027-01-01'], { n: 8, ok: 5, s: 400 });
+  assert.deepEqual(merge(b, a).dash.days['2027-01-01'], { n: 8, ok: 5, s: 400 });
+  b.dash.days['2027-01-02'] = { n: 2, ok: 2 };
+  assert.deepEqual(merge(a, b).dash.days['2027-01-02'], { n: 2, ok: 2 }, 'ohne Sekunden auf beiden Seiten kein s');
+});
