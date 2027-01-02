@@ -313,7 +313,7 @@ test('Eine Antwort, die erst nach dem Abmelden kommt, holt das Match nicht zurü
     };
     return query;
   };
-  document.dispatchEvent(new Event('visibilitychange')); // lädt das offene Match neu
+  globalThis.document.dispatchEvent(new Event('visibilitychange')); // lädt das offene Match neu
   await until(() => asked && done, 'Antwort nach dem Abmelden');
   await new Promise(r => { setImmediate(r); });
   a.sb.from = from;

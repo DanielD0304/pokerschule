@@ -167,7 +167,7 @@ Der nachgebaute Realtime-Kanal verhält sich beim Anmelden wie der echte `Realti
 nach dem Verlassen frei. Deshalb legt `src/modes/online.js` je Start einen Kanal mit eigenem Thema an, entfernt beim
 Abmelden genau diesen und verwirft einen Start, der nach dem Abmelden oder einem Nutzerwechsel weiterläuft (#111).
 Schlägt der Start fehl, zeigt die Online-Seite einen Hinweis, und der nächste Aufruf (Seite erneut öffnen) versucht es
-wieder.
+wieder. Eine Ladeanfrage, deren Antwort erst nach dem Abmelden kommt, wird verworfen.
 
 ## Datenschutz
 
