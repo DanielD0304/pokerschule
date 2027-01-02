@@ -26,6 +26,9 @@ dann fragen.
 
 ## Ablauf je Issue
 
+Der allgemeine Ablauf von der Vorprüfung bis zum Abschlussbericht steht in `.claude/skills/issue/SKILL.md` (in Claude Code:
+`/issue 17`, mehrere nacheinander: `/issue serie`). Die Schritte hier ergänzen ihn und haben Vorrang.
+
 1. Issue ganz lesen, die genannten Dateien ansehen. Stimmt der Befund noch? Die Zahlen stammen vom 12.12.2026.
 2. Branch `claude/<thema>` von `main`.
 3. Umsetzen, Tests dazu. `npm test` muss grün sein (Abdeckungsgrenzen inklusive), `npm run lint`, `npm run knip` und
