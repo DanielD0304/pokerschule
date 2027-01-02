@@ -4,6 +4,7 @@ import { useProgress } from './useProgress.js';
 import ErrorBoundary from './ErrorBoundary.jsx';
 import { persist } from '../modes/store.js';
 import { insights } from '../modes/insights.js';
+import { todayGoal } from '../core/goal.js';
 import { enabled as accountsOn } from '../modes/account.js';
 import { useAccount, syncLabel, AVATARS } from './pages/Account.jsx';
 import { IconHome, IconPlay, IconTarget, IconBook, IconChart, IconTrophy, IconSpade } from './icons.jsx';
@@ -39,7 +40,7 @@ function Brand() {
 export default function Layout() {
   const state = useProgress();
   const loc = useLocation();
-  const ins = insights(state);
+  const ins = insights(state), goal = todayGoal(state.dash.days, state.goal, new Date());
   useEffect(() => { window.scrollTo(0, 0); }, [loc.pathname]);
 
   return (
@@ -56,6 +57,7 @@ export default function Layout() {
           <Link to="/statistik" className="rating-pill" aria-label="Gesamt-Rating">
             <span>Gesamt-Rating</span><b>{ins.overall ?? '–'}</b>
           </Link>
+          <Link to="/statistik">Tagesziel: {goal.value}/{goal.target} {goal.kind === 'min' ? 'Min.' : 'Entsch.'}{goal.reached ? ' ✓' : ''}</Link>
           {ins.streak > 0 && <span>Serie: {ins.streak} {ins.streak === 1 ? 'Tag' : 'Tage'} in Folge</span>}
           <span><Link to="/impressum">Impressum</Link> · <Link to="/datenschutz">Datenschutz</Link></span>
         </div>

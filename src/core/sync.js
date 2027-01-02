@@ -4,6 +4,7 @@
 import { normalize } from './storage.js';
 import { itemKey, lastSeen, trimItems, trimDone } from './schedule.js';
 import { mergeLessons } from './lessonlist.js';
+import { mergeGoal } from './goal.js';
 
 const MODES = ['arena', 'duel', 'flop', 'turn', 'river'];
 const clone = o => JSON.parse(JSON.stringify(o));
@@ -67,6 +68,7 @@ export function merge(local, remote, now = Date.now()) {
   out.dash = mergeDash(a.dash, b.dash);
   out.review = mergeReview(a.review, b.review, now);
   out.lessons = mergeLessons(a.lessons, b.lessons);
+  out.goal = mergeGoal(a.goal, b.goal);
   out.ui = { ...a.ui, ageOk: a.ui.ageOk || b.ui.ageOk };
   return out;
 }
