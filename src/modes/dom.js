@@ -116,7 +116,7 @@ export function decisionBlock({ index, face, r, labels, ev, chosen, mixText, ext
 }
 
 /** Adresse für einen geteilten Spot (Code aus src/core/share.js). Das Fragment geht nicht an den Server. */
-export const shareUrl = code => location.origin + (import.meta.env?.BASE_URL || '/') + 'teilen#' + code;
+const shareUrl = code => location.origin + (import.meta.env?.BASE_URL || '/') + 'teilen#' + code;
 /**
  * Verbindet die Teilen-Knöpfe im Bereich id: Teilen-Dialog des Geräts, sonst Zwischenablage.
  * Der Link steht danach immer zum Kopieren da.
