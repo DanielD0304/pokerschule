@@ -17,7 +17,7 @@ Die Arbeit steht in den GitHub-Issues, geordnet nach Milestones M0 bis M4. Je Mi
 
 ```bash
 gh issue list --milestone "M0 Betrieb & Fundament" --state open
-gh issue view 40
+gh issue view 40 --json title,body,comments
 ```
 
 Ohne andere Ansage von Daniel: frühester Milestone mit offenen Issues, darin das oberste offene Issue aus dem
@@ -41,8 +41,10 @@ Der allgemeine Ablauf von der Vorprüfung bis zum Abschlussbericht steht in `.cl
    UI-Änderungen kommt der Link zum Preview-Deploy in den PR (Vercel kommentiert ihn im PR); Vorschauen laufen ohne Konto und liegen hinter dem Vercel-Login. Daniel mergt.
    `main` ist geschützt (Ruleset „main schützen“, seit 25.12.2026): nur per PR, Pflicht-Checks `test` und `build`, kein
    Force-Push, kein Löschen, ohne Ausnahme für Admins. Einzelheiten: `docs/DETAILS.md`, „Hosting und GitHub“.
-7. Übersichts-Issue abhaken. Neue Funde als eigenes Issue mit Milestone und Labels anlegen, nicht nebenbei
+7. Neue Funde als eigenes Issue mit Milestone und Labels anlegen und im Übersichts-Issue einreihen, nicht nebenbei
    miterledigen.
+8. Übersichts-Issue erst abhaken, wenn der PR gemergt und das Issue geschlossen ist. Ist die Sitzung dann schon zu Ende,
+   holt es der nächste Durchlauf vor Schritt 1 nach.
 
 Commit-Nachrichten: `add:`, `fix:`, `perf:`, `test:`, `docs:` und ein deutscher Satz.
 
@@ -172,4 +174,5 @@ nicht abfragen. Danach `npm run measure`, `npm run functions:sync` und `npm test
 
 ## Umgebung
 
-Windows 11, Node ≥ 20, verbindlich ist die Version in `.nvmrc` (22, CI liest sie von dort), Git Bash oder PowerShell. Doku, Issues und Commits auf Deutsch.
+Windows 11, Node ≥ 20, verbindlich ist die Version in `.nvmrc` (22, CI liest sie von dort), Git Bash oder PowerShell. Vor dem
+ersten Testlauf `node -v` damit vergleichen; bei Abweichung gilt das Ergebnis der CI. Doku, Issues und Commits auf Deutsch.
