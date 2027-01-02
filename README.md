@@ -13,7 +13,7 @@ Die Website ist eine React-App (Vite). Der Fortschritt liegt im Browser; mit ein
 | Online `/spielen/online` | Heads-up gegen Menschen (Push/Fold, Preflop-Duell), glücksbereinigtes Rating, Einladung per Link, Revanche, Analyse beider Spieler, Match-Verlauf; Tisch mit zwei Menschen und bis zu vier Bots, nur vor dem Flop oder mit ganzen Händen bis zum River, nur um Chips und ohne Bewertung |
 | Training `/training` | Flop (60 Boards nach Typ), Turn (samt River gelöst), River (exakt gelöst), Fehler-Training (eigene Fehler kommen nach 1, 3, 7 und 21 Tagen wieder); Schalter „Gezielt üben“ in Flop, Turn und River (60 % Schwächen, 30 % normal, 10 % gemeisterte Fehler); Quiz: Wer gewinnt?, Raise oder Fold?, Pot Odds |
 | Lernen `/lernen` | Ablauf einer Hand, Rangfolge, Open-Raise-Ranges; fünf Konzept-Lektionen (Range-Vorteil, Blocker, Polarisierung, Mindestverteidigung, Einsatzgrößen) mit Range-Matrix zum Antippen, Kontrollfragen und je zehn passenden Spots |
-| Statistik `/statistik` | Ratings, Genauigkeit, größte Lecks, Aktivität, Sichern/Laden, Zurücksetzen |
+| Statistik `/statistik` | Ratings, Genauigkeit, größte Lecks, Tagesziel und Wochenübersicht, Aktivität, Sichern/Laden, Zurücksetzen |
 | Rangliste `/rangliste` | Ranglisten je Modus und gesamt, für alle, Freunde oder eine Gruppe; Zuwachs dieser Woche und dieses Monats; Referenzspieler; Abzeichen |
 | Wochen-Challenge `/rangliste/woche` | Jede Woche 20 gleiche Spots für alle, Wertung nach EV-Verlust, Auflösung am Sonntag |
 | Gruppen `/rangliste/gruppen` | Gruppen mit Einladungslink, Gruppenrangliste, Spot-Sets der Gruppenleitung |

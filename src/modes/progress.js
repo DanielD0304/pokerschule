@@ -2,6 +2,7 @@
 import { state, persist } from './store.js';
 import { GOOD } from '../core/rating.js';
 import { dayOf, newItem, trimItems } from '../core/schedule.js';
+import { activeSeconds } from '../core/goal.js';
 
 export const today = (d = new Date()) => dayOf(d);
 
@@ -28,10 +29,12 @@ const decisionListeners = new Set();
 /** Meldet jede gezählte Entscheidung (für die Synchronisierung mit dem Konto). */
 export const onDecision = fn => { decisionListeners.add(fn); return () => decisionListeners.delete(fn); };
 
-/** Zählt eine Entscheidung für Tagesaktivität und (außer Quiz und Wiederholung) für die Situations-Statistik. */
+let lastAt = null; // Zeitpunkt der vorigen Entscheidung in dieser Sitzung, für die aktive Zeit (s) des Tages
+/** Zählt eine Entscheidung für Tagesaktivität (Anzahl, richtige, aktive Sekunden) und (außer Quiz und Wiederholung) für die Situations-Statistik. */
 export function track(mode, node, q, loss) {
-  const dash = state.dash, t = today(), d = dash.days[t] || (dash.days[t] = { n: 0, ok: 0 });
+  const now = Date.now(), dash = state.dash, t = today(new Date(now)), d = dash.days[t] || (dash.days[t] = { n: 0, ok: 0 });
   d.n++; if (GOOD.has(q)) d.ok++;
+  d.s = (Number.isFinite(d.s) ? d.s : 0) + activeSeconds(lastAt, now); lastAt = now;
   if (mode !== 'quiz' && mode !== 'review') {
     const k = mode + ':' + node, s = dash.spots[k] || (dash.spots[k] = { n: 0, wrong: 0, loss: 0 });
     s.n++; s.loss += Math.max(0, loss || 0); if (!GOOD.has(q)) s.wrong++;

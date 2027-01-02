@@ -53,6 +53,8 @@ Umgesetzt am 02.01.2027 (#15) für Flop, Turn und River. Arena und Duell sind ga
 - Wochenübersicht mit erreichten Tagen.
 - Keine Push-Benachrichtigungen ohne ausdrückliche Zustimmung.
 
+Umgesetzt am 02.01.2027 (#19): Tagesziel in Entscheidungen oder aktiven Minuten, Stand von heute in der Seitenleiste, Wochenübersicht der letzten vier Wochen auf `/statistik`. Benachrichtigungen gibt es keine. Regeln: `docs/DETAILS.md`.
+
 ## C-06 · Spot per Link teilen
 
 - Knopf „Teilen“ in jeder Analyse erzeugt einen Link mit Karten, Linie, eigener Wahl und Lösung.

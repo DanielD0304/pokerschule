@@ -4,6 +4,7 @@
 import { normalize } from './storage.js';
 import { itemKey, lastSeen, trimItems, trimDone } from './schedule.js';
 import { mergeLessons } from './lessonlist.js';
+import { mergeGoal } from './goal.js';
 
 const MODES = ['arena', 'duel', 'flop', 'turn', 'river'];
 const clone = o => JSON.parse(JSON.stringify(o));
@@ -48,7 +49,13 @@ function mergeDash(a, b) {
   const spots = { ...a.spots };
   for (const [k, s] of Object.entries(b.spots)) if (!spots[k] || s.n > spots[k].n) spots[k] = s;
   const days = { ...a.days };
-  for (const [k, d] of Object.entries(b.days)) if (!days[k] || d.n > days[k].n) days[k] = d;
+  for (const [k, d] of Object.entries(b.days)) {
+    const o = days[k];
+    if (!o || d.n > o.n) days[k] = d;
+    // aktive Sekunden (Tagesziel in Minuten): das Maximum, denn ältere Apps schreiben Tage ohne s
+    const s = Math.max(Number.isFinite(o?.s) ? o.s : 0, Number.isFinite(d.s) ? d.s : 0);
+    if (s > 0 && days[k].s !== s) days[k] = { ...days[k], s };
+  }
   return { spots, days };
 }
 
@@ -67,6 +74,7 @@ export function merge(local, remote, now = Date.now()) {
   out.dash = mergeDash(a.dash, b.dash);
   out.review = mergeReview(a.review, b.review, now);
   out.lessons = mergeLessons(a.lessons, b.lessons);
+  out.goal = mergeGoal(a.goal, b.goal);
   out.ui = { ...a.ui, ageOk: a.ui.ageOk || b.ui.ageOk };
   return out;
 }

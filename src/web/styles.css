@@ -197,6 +197,14 @@ table.evt td { padding: 7px 8px; border-bottom: 1px solid var(--line); }
 table.evt td.num { font-family: var(--f-mono); text-align: right; white-space: nowrap; }
 table.evt tr.best td:first-child::after { content: " · beste Aktion"; color: var(--good); font-size: .8rem; }
 table.evt tr.mine td { font-weight: 700; }
+table.week { align-self: flex-start; border-collapse: separate; border-spacing: 4px; margin-top: 12px; font-variant-numeric: tabular-nums; font-size: .85rem; }
+table.week th { font-size: .75rem; font-weight: 600; color: var(--muted); text-align: center; padding: 0 2px; }
+table.week th[scope="row"] { text-align: right; white-space: nowrap; }
+table.week td { width: 2.4em; height: 2.2em; text-align: center; border-radius: 6px; background: var(--surface-2); color: var(--muted); }
+table.week td.hit { background: var(--accent); color: var(--accent-ink); font-weight: 700; }
+table.week td.now { outline: 2px solid var(--fg); outline-offset: -2px; }
+table.week td.later { background: none; border: 1px dashed var(--line); }
+table.week td.m { background: none; width: auto; font-family: var(--f-mono); font-size: .78rem; }
 .math { font-family: var(--f-mono); font-size: .85rem; font-variant-numeric: tabular-nums; }
 .model { font-size: .85rem; color: var(--muted); display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; max-width: none; }
 .feedback { border-radius: var(--radius); padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; border: 1px solid var(--line); background: var(--surface); }

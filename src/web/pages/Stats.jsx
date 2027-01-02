@@ -4,7 +4,8 @@ import { useProgress } from '../useProgress.js';
 import { insights, levelOf } from '../../modes/insights.js';
 import { today } from '../../modes/progress.js';
 import { QUAL } from '../../core/rating.js';
-import { resetAll } from '../../modes/store.js';
+import { resetAll, state as store, persist } from '../../modes/store.js';
+import { GOAL_CHOICES, weekView, todayGoal } from '../../core/goal.js';
 import { mountBackup } from '../../modes/backup.js';
 import ModeHost from '../ModeHost.jsx';
 import { setFocus } from '../../modes/focus.js';
@@ -30,6 +31,40 @@ function Activity({ days }) {
         </g>);
       })}
     </svg>
+  );
+}
+
+const UNIT = { dec: ['Entscheidung', 'Entscheidungen'], min: ['Minute', 'Minuten'] };
+const unit = (kind, n) => UNIT[kind][n === 1 ? 0 : 1];
+const WD = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+const short = day => { const [, m, d] = day.split('-').map(Number); return `${d}.${m}.`; };
+function setGoal(kind, n) { store.goal = { kind, n, at: Date.now() }; persist(); }
+
+function Goal({ state }) {
+  const g = state.goal, now = new Date(), weeks = weekView(state.dash.days, g, now), t = todayGoal(state.dash.days, g, now);
+  const kindOf = k => setGoal(k, GOAL_CHOICES[k].includes(g.n) && g.kind === k ? g.n : GOAL_CHOICES[k][1]);
+  return (
+    <section className="box" style={{ minWidth: 0 }}><h3>Tagesziel und Woche</h3>
+      <p>Heute: <b>{t.value} von {t.target} {unit(t.kind, t.target)}</b>{t.reached ? ' · Ziel erreicht' : ''}</p>
+      <div className="segmented" role="group" aria-label="Art des Tagesziels">
+        {Object.keys(GOAL_CHOICES).map(k => <button key={k} type="button" className={g.kind === k ? 'active' : ''} aria-pressed={g.kind === k} onClick={() => kindOf(k)}>{UNIT[k][1]}</button>)}
+      </div>
+      <div className="segmented" role="group" aria-label="Tagesziel">
+        {GOAL_CHOICES[g.kind].map(n => <button key={n} type="button" className={g.n === n ? 'active' : ''} aria-pressed={g.n === n} onClick={() => setGoal(g.kind, n)}>{n}</button>)}
+      </div>
+      <table className="week">
+        <thead><tr><th scope="col"><span className="visually-hidden">Woche</span></th>{WD.map(w => <th key={w} scope="col">{w}</th>)}<th scope="col">Erreicht</th></tr></thead>
+        <tbody>{weeks.map(w => (
+          <tr key={w.start}>
+            <th scope="row">{short(w.start)}</th>
+            {w.days.map(d => <td key={d.day} className={(d.reached ? 'hit' : '') + (d.today ? ' now' : '') + (d.future ? ' later' : '')}
+              title={`${short(d.day)}: ${d.value} ${unit(g.kind, d.value)}${d.reached ? ', Ziel erreicht' : ''}`}>{d.future ? '' : d.reached ? '✓' : d.value || '·'}<span className="visually-hidden">{d.future ? 'noch offen' : d.reached ? ' erreicht' : ' nicht erreicht'}</span></td>)}
+            <td className="m">{w.reached}/7</td>
+          </tr>))}
+        </tbody>
+      </table>
+      <p className="muted" style={{ fontSize: '.8rem' }}>Wochen von Montag bis Sonntag, Tage nach der Uhr dieses Geräts. {g.kind === 'min' ? `Minuten sind aktive Zeit: je Entscheidung der Abstand zur vorigen, Pausen zählen höchstens 2 Minuten. Tage, bevor es das Tagesziel gab, haben keine Minuten.` : 'Gezählt werden alle bewerteten Entscheidungen, auch im Quiz und im Fehler-Training.'}</p>
+    </section>
   );
 }
 
@@ -91,6 +126,8 @@ export default function Stats() {
         </div>
       </section>
     </div>
+
+    <Goal state={state} />
 
     <div className="grid2">
       <section className="box"><h3>Wie gut sind deine Entscheidungen?</h3>
