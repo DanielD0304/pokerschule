@@ -118,3 +118,12 @@ test('Startseite: Tages-Training schaltet „Gezielt üben“ im Modus des grö�
   const b = insights(weakState('duel', 'vsOpen')).rec;
   assert.deepEqual([b.kind, b.focus, b.path, b.cta], ['leak', null, '/spielen/duell', 'Jetzt üben'], 'im Duell gibt es den Schalter nicht');
 });
+
+test('Stand ohne Schalter-Feld (nach „Fortschritt aus diesem Browser entfernen“): kein Absturz, Schalter aus', () => {
+  replaceState({ ...defaults(), ui: { tab: null, ageOk: true } }); // so setzt ihn signOut() in account.js
+  els = new Map(); mountRiver();
+  const box = $('rv-focus');
+  assert.equal(box.checked, false);
+  box.checked = true; box.onchange();
+  assert.deepEqual(state.ui.focus, { river: true });
+});

@@ -39,6 +39,8 @@ Die Texte folgen festen Regeln aus den Zahlen, damit sie nachprüfbar bleiben. K
 - Mischung: 60 % Schwächen, 30 % normale Spots, 10 % Wiederholung bereits gemeisterter Fehler.
 - Schalter „Gezielt üben“ in jedem Trainingsmodus; die Startseite schlägt das Tages-Training vor.
 
+Umgesetzt am 02.01.2027 (#15) für Flop, Turn und River. Arena und Duell sind ganze Partien und haben keinen Schalter. Ein gemeisterter Fehler kommt als Situation wieder, nicht als dieselbe Hand, weil die Karten nach dem Meistern nicht gespeichert bleiben. Regeln: `docs/DETAILS.md`.
+
 ## C-04 · Wiederholung mit Fälligkeitsdaten
 
 - Das Fehler-Training wechselt von drei Boxen zu Abständen wie bei Lernkarten: 1 Tag, 3 Tage, 7 Tage, 21 Tage.

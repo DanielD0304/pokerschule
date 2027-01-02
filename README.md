@@ -11,7 +11,7 @@ Die Website ist eine React-App (Vite). Der Fortschritt liegt im Browser; mit ein
 | Start `/` | Empfehlung aus deinen Lecks, heute fällige Fehler, Ratings, Schnellstart |
 | Spielen `/spielen` | Push/Fold-Arena (Match gegen Freizeitspieler- oder Nash-Bot), Preflop-Duell mit 100 BB |
 | Online `/spielen/online` | Heads-up gegen Menschen (Push/Fold, Preflop-Duell), glücksbereinigtes Rating, Einladung per Link, Revanche, Analyse beider Spieler, Match-Verlauf; Tisch mit zwei Menschen und bis zu vier Bots, nur vor dem Flop oder mit ganzen Händen bis zum River, nur um Chips und ohne Bewertung |
-| Training `/training` | Flop (60 Boards nach Typ), Turn (samt River gelöst), River (exakt gelöst), Fehler-Training (eigene Fehler kommen nach 1, 3, 7 und 21 Tagen wieder), Quiz: Wer gewinnt?, Raise oder Fold?, Pot Odds |
+| Training `/training` | Flop (60 Boards nach Typ), Turn (samt River gelöst), River (exakt gelöst), Fehler-Training (eigene Fehler kommen nach 1, 3, 7 und 21 Tagen wieder); Schalter „Gezielt üben“ in Flop, Turn und River (60 % Schwächen, 30 % normal, 10 % gemeisterte Fehler); Quiz: Wer gewinnt?, Raise oder Fold?, Pot Odds |
 | Lernen `/lernen` | Ablauf einer Hand, Rangfolge, Open-Raise-Ranges; fünf Konzept-Lektionen (Range-Vorteil, Blocker, Polarisierung, Mindestverteidigung, Einsatzgrößen) mit Range-Matrix zum Antippen, Kontrollfragen und je zehn passenden Spots |
 | Statistik `/statistik` | Ratings, Genauigkeit, größte Lecks, Aktivität, Sichern/Laden, Zurücksetzen |
 | Rangliste `/rangliste` | Ranglisten je Modus und gesamt, für alle, Freunde oder eine Gruppe; Zuwachs dieser Woche und dieses Monats; Referenzspieler; Abzeichen |
@@ -56,6 +56,7 @@ src/core/           reine Logik ohne DOM, vollständig getestet
   online.js           Online-Match: Regeln, Sicht je Platz, glücksbereinigtes Elo, Fair Play
   table.js            Tisch mit Bots, nur Preflop oder ganze Hände: Regeln, Sicht je Platz (ohne Bewertung)
   tablebots.js        Bots am Tisch: feste Regeln vor und nach dem Flop
+  focus.js            „Gezielt üben“: Mischung aus Schwächen, normalen Händen und gemeisterten Fehlern
   spots.js            einzelne Entscheidungs-Spots aus den Solver-Daten (Wochen-Challenge, Spot-Sets)
   lessons.js          Konzept-Lektionen: Texte mit Zahlen aus den Solver-Daten, Range-Matrix, Übungs-Spots
   lessonlist.js       Übersicht der Lektionen und ihr Fortschritt im Speicherstand

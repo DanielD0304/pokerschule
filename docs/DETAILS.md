@@ -60,6 +60,24 @@ nicht in der Vorschau testen, nur lokal.
 `lint`, CodeQL und das Claude-Review laufen auf jedem PR, sind aber keine Pflicht-Checks. Wird ein CI-Job `test` oder
 `build` umbenannt, muss das Ruleset mitziehen, sonst lässt sich kein PR mehr mergen.
 
+## „Gezielt üben“: welche Situation als Nächstes kommt
+
+Seit 02.01.2027 (#15). Schalter in Flop, Turn und River, gespeichert je Modus in `ui.focus`. Regeln in `src/core/focus.js`,
+geprüft mit `node --test test/focus.test.js test/focus-modes.test.js`.
+
+- **Mischung:** 60 % Schwächen, 30 % normale Hände, 10 % Situationen gemeisterter Fehler. Fehlt ein Teil, wird sein Anteil
+  normal gezogen.
+- **Schwäche:** Situation desselben Modus mit mindestens 3 Entscheidungen und mindestens 0,05 BB EV-Verlust je
+  Entscheidung (dieselbe Grenze wie für die Empfehlung auf der Startseite). Gezogen wird nach dem EV-Verlust je Entscheidung.
+- **Gemeisterter Fehler:** `review.done` merkt sich nur `made|spot|orig`. Deshalb kommt die Situation wieder, nicht die Hand.
+- **Austeilen:** Die Hand beginnt direkt an der Situation, die Züge davor sind vorgegeben und stehen am Tisch. Beide Hände
+  werden so gezogen, wie sie im Gleichgewicht dorthin kommen (Startgewicht mal Strategie auf dem Weg). Kommt die Situation
+  auf einem Board nicht vor, wird ein neues gezogen, höchstens zehnmal, danach gibt es eine normale Hand.
+- **Bewertung:** Einstufung, Rating und Statistik zählen wie immer. Hände und Bilanz (`hands`, `ev`) zählen bei gezielt
+  ausgeteilten Händen nicht mit: Wer oft gegen einen Raise beginnt, verliert im Schnitt mehr, auch ohne Fehler.
+- **Startseite:** Liegt das größte Leck in Flop, Turn oder River, öffnet „Dein Training für heute“ diesen Modus und
+  schaltet „Gezielt üben“ ein. Arena und Duell haben keinen Schalter, dort werden ganze Partien gespielt.
+
 ## Fehler-Training: Wiederholungsplan
 
 Seit 22.12.2026 (#16). Die Regeln stehen in `src/core/schedule.js`, geprüft mit `node --test test/schedule.test.js`.
@@ -325,6 +343,7 @@ Konfiguration: `knip.json`.
 | Preflop, Push/Fold, HU-Baum | `src/core/preflop.js`, `pushfold.js`, `hutree.js`, `ranges.js`, `potodds.js` | `test/misc.test.js`, `test/solver-data.test.js` |
 | Flop-Auswahl | `src/core/flops.js` | `test/flops.test.js` |
 | Spots | `src/core/spots.js` | `test/community.test.js` |
+| „Gezielt üben“ | `src/core/focus.js`, `src/modes/focus.js` | `test/focus.test.js`, `test/focus-modes.test.js` (Flop, Turn, River mit nachgebautem DOM) |
 | Konzept-Lektionen | `src/core/lessons.js`, `lessonlist.js` | `test/lessons.test.js` |
 | „Warum?“ in der Analyse | `src/core/why.js` (Regeln oben) | `test/why.test.js` |
 | Speicherstand, Sync | `src/core/storage.js`, `sync.js` | `test/storage.test.js`, `test/sync.test.js` |

@@ -9,7 +9,8 @@ export const TRIES = 10;
 export const NORMAL = { kind: 'normal', node: null };
 const pc = x => Math.round(x * 100) + ' %';
 
-const focusOn = mode => state.ui.focus[mode] === true;
+// ?. weil ui nach dem Abmelden mit Löschen ohne focus gesetzt wird (account.js)
+const focusOn = mode => state.ui.focus?.[mode] === true;
 export function setFocus(mode, on) { state.ui.focus = { ...state.ui.focus, [mode]: on }; persist(); }
 
 const pools = (mode, tree) => ({ weak: weakNodes(state.dash.spots, mode, tree), mastered: masteredNodes(state.review.done, mode, tree) });
