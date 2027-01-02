@@ -4,7 +4,7 @@
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { calls, close, loadFunction, muted, player, q, unsupported } from './supabase-http.js';
+import { calls, close, loadFunction, muted, openChannels, player, q, unsupported } from './supabase-http.js';
 import { ACTION_NAME, BANK_MS, DUEL_HANDS, THINK_MS } from '../src/core/online.js';
 import { tableHands } from '../src/core/table.js';
 
@@ -210,6 +210,78 @@ test('Läuft die Bedenkzeit ab, meldet der Browser das, und der Zug zählt als F
   // Der nächste Zug kommt wieder an
   await move([a, b].find(p => view(p).hand.turn.who === 'me'), 'fold');
   await until(() => [a, b].every(p => view(p).handNo === 3), 'dritte Hand');
+});
+
+// ---------- Abmelden und wieder Anmelden im selben Tab (#111) ----------
+const PING = 16000; // etwas mehr als PING_MS in src/modes/online.js, weniger als eine Bedenkzeit
+const lastSeen = async p => (await q('select last_seen from public.match_seats where match_id = $1 and user_id = $2', [p.match, p.id]))[0].last_seen;
+const oldSeen = p => q("update public.match_seats set last_seen = '2000-01-01' where match_id = $1 and user_id = $2", [p.match, p.id]);
+
+test('Abmelden schließt Kanal und Timer, nach dem Anmelden im selben Tab laufen Live-Updates und Lebenszeichen', opts, async t => {
+  t.mock.timers.enable({ apis: ['setInterval', 'setTimeout'] });
+  const [a, b] = [await newPlayer('Mia'), await newPlayer('Nils')];
+  await b.online.acceptInvite(await a.online.createInvite('pf20'));
+  await until(() => view(a) && view(b), 'Match bei beiden');
+  a.match = view(a).id;
+  assert.equal(openChannels(a.id), 1);
+  for (let round = 1; round <= 2; round++) {
+    a.logout();
+    assert.equal(a.online.getOnline().phase, 'idle');
+    await until(() => openChannels(a.id) === 0, 'Kanal geschlossen');
+    // Kein Timer mehr: weder Lebenszeichen noch Meldungen an den Server
+    const from = calls.length;
+    await oldSeen(a);
+    t.mock.timers.tick(PING);
+    await new Promise(r => { setImmediate(r); });
+    assert.equal((await lastSeen(a)).getFullYear(), 2000, 'kein Lebenszeichen nach dem Abmelden');
+    assert.deepEqual(calls.slice(from).filter(c => c.user === a.id), []);
+
+    a.login();
+    await a.online.startOnline();
+    assert.equal(a.online.getOnline().error, null);
+    await until(() => a.online.getOnline().live && view(a)?.id === a.match, `Match wieder da (Runde ${round})`);
+    assert.equal(openChannels(a.id), 1);
+    // Lebenszeichen
+    await oldSeen(a);
+    t.mock.timers.tick(PING);
+    await until(async () => (await lastSeen(a)).getFullYear() > 2000, 'Lebenszeichen nach dem Anmelden');
+    // Live-Update: Zieht der Gegner, sieht a das nur über Realtime
+    if (view(a).hand.turn.who === 'me') await move(a, view(a).hand.options[0].a);
+    await until(() => view(b).hand?.turn?.who === 'me', 'Gegner am Zug');
+    const before = view(a).now;
+    await move(b, view(b).hand.options[0].a);
+    await until(() => view(a).now > before, `Live-Update nach dem Anmelden (Runde ${round})`);
+  }
+});
+
+test('Schlägt der Start fehl, klappt der nächste Versuch', opts, async () => {
+  const p = await player('Ole');
+  players.push(p);
+  const channel = p.sb.channel;
+  p.sb.channel = () => { throw new Error('Verbindung weg'); };
+  await p.online.startOnline();
+  assert.equal(p.online.getOnline().live, false);
+  assert.match(p.online.getOnline().error, /Live-Verbindung/);
+  p.sb.channel = channel;
+  await p.online.startOnline();
+  await until(() => p.online.getOnline().live, 'zweiter Versuch verbunden');
+  assert.equal(openChannels(p.id), 1);
+});
+
+test('Wer sich abmeldet, während der Start noch wartet, bekommt keinen Kanal', opts, async () => {
+  const p = await player('Pia');
+  players.push(p);
+  const start = p.online.startOnline();
+  p.logout();
+  await start;
+  await new Promise(r => { setImmediate(r); });
+  assert.equal(openChannels(p.id), 0);
+  assert.equal(p.online.getOnline().live, false);
+  // Danach lässt sich ganz normal anmelden
+  p.login();
+  await p.online.startOnline();
+  await until(() => p.online.getOnline().live, 'verbunden nach neuem Anmelden');
+  assert.equal(openChannels(p.id), 1);
 });
 
 test('Jede Aktion der Edge Function wurde vom Browser aufgerufen und keine andere', opts, () => {

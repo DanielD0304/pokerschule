@@ -42,26 +42,40 @@ function applyView(view) {
 }
 
 let channel = null, uid = null, pingTimer = null, tick = null, queueTimer = null;
+// Zählt Starts und Stopps: Ein Start, der nach einem Abmelden oder Nutzerwechsel weiterläuft, legt nichts mehr an.
+let starts = 0;
 
-/** Startet das Online-Modul für den angemeldeten Nutzer (idempotent). */
+/** Startet das Online-Modul für den angemeldeten Nutzer (idempotent). Schlägt es fehl, versucht es der nächste Aufruf neu. */
 export async function startOnline() {
   if (!enabled) return;
   const user = getStatus().user;
   if (!user || uid === user.id) return;
   stopOnline();
-  uid = user.id;
-  const sb = await supabase();
-  channel = sb.channel('online-' + uid)
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'match_seats', filter: `user_id=eq.${uid}` }, p => applyView(p.new?.view))
-    .subscribe(status => {
+  const me = starts, id = user.id;
+  uid = id;
+  try {
+    const sb = await supabase();
+    if (me !== starts) return; // inzwischen abgemeldet oder anderer Nutzer
+    // eigenes Thema je Start: Der Kanal des letzten Starts kann beim Server noch im Verlassen sein
+    const ch = sb.channel(`online-${id}-${me}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'match_seats', filter: `user_id=eq.${id}` }, p => { if (channel === ch) applyView(p.new?.view); });
+    channel = ch;
+    ch.subscribe(status => {
+      if (channel !== ch) return; // Meldungen eines entfernten Kanals
       set({ live: status === 'SUBSCRIBED' });
       if (status === 'SUBSCRIBED') loadOpen();
     });
+  } catch {
+    if (me === starts) { stopOnline(); set({ error: 'Keine Live-Verbindung zum Server. Versuch es gleich noch einmal.' }); }
+    return;
+  }
   pingTimer = setInterval(ping, PING_MS);
   document.addEventListener('visibilitychange', onVisible);
 }
 function stopOnline() {
-  if (channel) supabase().then(sb => sb.removeChannel(channel)).catch(() => {});
+  starts++;
+  const ch = channel; // festhalten: channel ist gleich null, wenn das then() läuft
+  if (ch) supabase().then(sb => sb.removeChannel(ch)).catch(() => {});
   channel = null; uid = null;
   clearInterval(pingTimer); clearTimeout(tick); clearTimeout(queueTimer);
   document.removeEventListener('visibilitychange', onVisible);
@@ -114,6 +128,7 @@ export function findOpponent(format) {
       const r = await call('queue', { format });
       if (r?.match) { await loadMatch(r.match); return; }
     } catch (e) { set({ phase: 'idle', error: e.message }); return; }
+    if (st.phase !== 'queue') return; // abgebrochen oder abgemeldet, während die Anfrage lief
     queueTimer = setTimeout(loop, QUEUE_MS);
   };
   loop();
