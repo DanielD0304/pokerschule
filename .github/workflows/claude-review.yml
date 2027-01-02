@@ -42,8 +42,9 @@ jobs:
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           # Dependabot-PRs werden auch reviewt (Regel 12: Messung bei Solver/Bewertung). Ohne diese Zeile bricht die
-          # Action bei Bots ab: "Workflow initiated by non-human actor". Andere Bots bleiben ausgeschlossen.
-          allowed_bots: "dependabot[bot]"
+          # Action bei Bots ab: "Workflow initiated by non-human actor". daniel-pi-agent ist Daniels eigener Agent auf dem
+          # Raspberry Pi. Andere Bots bleiben ausgeschlossen.
+          allowed_bots: "dependabot[bot],daniel-pi-agent[bot]"
           prompt: |
             REPO: ${{ github.repository }}
             PR NUMBER: ${{ github.event.pull_request.number }}
