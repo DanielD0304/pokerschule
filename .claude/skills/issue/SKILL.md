@@ -38,7 +38,8 @@ Danach ohne Rückfrage loslegen. Vorher fragen nur bei:
 
 ## 3. Umsetzen
 
-- Eigener Branch von aktuellem `main`, außer die Sitzung gibt einen vor. Lokal in einem Worktree, wenn parallel gearbeitet wird.
+- Eigener Branch von aktuellem `main`, außer die Sitzung gibt einen vor. Lokal in einem Worktree, wenn parallel gearbeitet wird;
+  dort zuerst die Abhängigkeiten installieren (in der Pokerschule `npm ci`).
 - Bei Fehlern zuerst ein Test, der den Fehler zeigt, dann die Korrektur.
 - Nur ändern, was das Issue verlangt. Andere Funde am Ende als Vorschlag für ein eigenes Issue nennen.
 - Nach jedem funktionierenden Teil committen und pushen. Nach dem ersten Push einen Draft-PR mit Plan und offener
@@ -46,9 +47,11 @@ Danach ohne Rückfrage loslegen. Vorher fragen nur bei:
 
 ## 4. Prüfen
 
-1. Alle Prüfbefehle des Repos ausführen, nicht nur die neuen Tests.
+1. Alle Prüfbefehle des Repos ausführen, nicht nur die neuen Tests. Ändert sich danach noch Code, am Endstand wiederholen.
 2. Jeden Akzeptanzpunkt einzeln belegen: Befehl mit Ergebnis, Test oder Screenshot. Oberflächen wirklich öffnen, auch mobil.
 3. Den eigenen Diff gegen `main` lesen wie ein fremder Prüfer: Randfälle, Reste, Zugangsdaten, private Daten, Doku.
+   Bei einem neuen Feld im Speicherstand jede Stelle suchen, die diesen Teil setzt oder ersetzt (Laden, Import, Sync,
+   Zurücksetzen, Abmelden), und den Fall ohne das Feld testen.
 
 Tests nie abschalten, lockern oder überspringen, damit sie grün werden. Scheitern drei verschiedene Ansätze am selben Problem,
 aufhören: Stand pushen, im PR Ursache, Versuche und nächsten Vorschlag nennen.
@@ -57,6 +60,7 @@ aufhören: Stand pushen, im PR Ursache, Versuche und nächsten Vorschlag nennen.
 
 - PR nach der Vorlage des Repos mit `Closes #N`. Erst auf „ready“ stellen, wenn die CI grün und jeder Akzeptanzpunkt belegt ist.
   Fehlt etwas, bleibt er Draft, und oben steht, was fehlt.
+- Das automatische Review überspringt Drafts und startet erst mit „ready“. Auf sein Ergebnis warten, erst dann berichten.
 - Anmerkungen aus dem Review prüfen: Berechtigtes beheben, den Rest mit Grund beantworten.
 - Nicht mergen. Das macht Daniel.
 
@@ -71,5 +75,5 @@ Abschlussbericht, höchstens acht Zeilen:
 
 - Eins nach dem anderen, jedes mit eigenem Branch von aktuellem `main` und eigenem PR.
 - Baut ein Issue auf einem ungemergten PR auf, überspringen und das nächste unabhängige nehmen.
-- Anhalten, wenn drei eigene PRs auf Daniel warten, kein Issue bereit ist oder derselbe Fehler zwei Issues blockiert.
+- Anhalten, wenn zwei eigene PRs auf Daniel warten, kein Issue bereit ist oder derselbe Fehler zwei Issues blockiert.
 - Am Ende ein Bericht mit einer Zeile je Issue: fertig, offen oder übersprungen, mit Grund.
