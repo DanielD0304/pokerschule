@@ -9,6 +9,7 @@ import { tableHands, verifyTable } from '../../core/table.js';
 import { idLabel } from '../../core/cards.js';
 import { QUAL } from '../../core/rating.js';
 import { nf, sg } from '../../modes/dom.js';
+import { endText } from '../matchEnd.js';
 import { b1, Backs, Cards, Clock, Resign, useNow } from '../online.jsx';
 import { TABLE_NOTE, TableGame, TableHands, TableSummary } from './OnlineTable.jsx';
 
@@ -225,16 +226,6 @@ function handResult(x, opp) {
 }
 
 // ---------- Nach dem Match ----------
-const REASON = {
-  bust: (l, names) => `${names[l]} hat keine Chips mehr.`,
-  limit: () => 'Nach 40 Händen endet das Match; es zählt der Chipstand.',
-  hands: () => 'Alle zehn Hände sind gespielt.',
-  forfeit: (l, names) => `${names[l]} war länger als 60 Sekunden nicht verbunden. Das zählt als Aufgabe.`,
-  resign: (l, names) => `${names[l]} hat aufgegeben.`,
-  abandoned: () => 'Beide Spieler waren nicht mehr verbunden. Das Match wird nicht gewertet.',
-};
-const loserOf = r => r.loser ?? (r.chipsLead === null ? null : 1 - r.chipsLead);
-
 function Finished({ v, on }) {
   const opp = v.opp.name, mine = v.rematch[0], theirs = v.rematch[1];
   const [oppId, setOppId] = useState(null);
@@ -267,15 +258,13 @@ function Result({ record, seat, opp, matchId, oppId, children }) {
 /** Ergebnis: Chips, Spielqualität beider Spieler, Rating-Änderung. names aus Sicht von seat: [ich, Gegner]. */
 function Summary({ record, seat, names }) {
   const r = record.result, me = seat, op = 1 - seat;
-  const byIdx = i => (i === me ? names[0] : names[1]);
   const better = r.better === null ? null : r.better === me;
   const head = r.score === null ? 'Nicht gewertet' : r.reason === 'forfeit' || r.reason === 'resign' ? (r.loser === me ? 'Match aufgegeben' : 'Gegner hat aufgegeben')
     : better === null ? 'Gleich gut entschieden' : better ? 'Du hast besser entschieden' : `${names[1]} hat besser entschieden`;
-  const lo = loserOf(r);
   const chips = r.net[me];
   return (
     <section className="box">
-      <div className={'matchend ' + (r.delta[me] > 0 ? 'good' : r.delta[me] < 0 ? 'bad' : '')}><b>{head}.</b> {REASON[r.reason](lo, [0, 1].map(byIdx))}</div>
+      <div className={'matchend ' + (r.delta[me] > 0 ? 'good' : r.delta[me] < 0 ? 'bad' : '')}><b>{head}.</b> {endText(r, me, names[1])}</div>
       <div className="arena-top" style={{ marginTop: 12 }}>
         <div className="stat"><span className="k">Rating</span><span className={'v ' + (r.delta[me] > 0 ? 'up' : r.delta[me] < 0 ? 'down' : '')}>{r.delta[me] > 0 ? '+' : r.delta[me] < 0 ? '−' : '±'}{Math.abs(r.delta[me])}</span><span className="d">jetzt {r.ratings[me]} ({KINDS[record.kind]})</span></div>
         <div className="stat"><span className="k">Deine Spielqualität</span><span className="v">{r.quality[me] === null ? '–' : nf(r.quality[me], 1)}</span><span className="d">BB EV-Verlust pro 100 Entscheidungen ({r.n[me]})</span></div>
