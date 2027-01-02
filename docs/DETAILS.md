@@ -96,6 +96,9 @@ Seit 22.12.2026 (#16). Die Regeln stehen in `src/core/schedule.js`, geprüft mit
   nicht. `syncOnce()` führt vor jedem Hochladen zusammen, auch bei bekannter Kontoversion: Zwei Tabs teilen sich diese
   Version, haben aber je einen eigenen Stand. Gemeisterte Fehler merkt sich `review.done` mit Zeitpunkt, sonst brächte sie
   jede Synchronisierung vom Konto zurück. Gemeistert ist endgültig; ein neuer Fehler im selben Spot ist ein neuer Eintrag.
+- **Nichts zu tun:** `same()` in `src/core/sync.js` vergleicht Stände mit sortierten Schlüsseln (`sameJson()`), weil
+  Postgres die Schlüssel in `jsonb` umordnet; die Reihenfolge in Listen zählt weiter. Sonst lüde jede Synchronisierung
+  einen unveränderten Stand neu hoch. Dasselbe gilt für Ratings und Zahlen in `pushProfileStats()`.
 - **Grenzen:** 200 offene Fehler (die am weitesten fortgeschrittenen fallen zuerst weg, auch beim
   Zusammenführen) und 500 gemerkte gemeisterte (die
   zuletzt gemeisterten bleiben). Ein gemeisterter Fehler kann nur zurückkehren, wenn ein Gerät länger als 500 gemeisterte

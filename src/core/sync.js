@@ -71,8 +71,13 @@ export function merge(local, remote, now = Date.now()) {
   return out;
 }
 
+/** JSON mit sortierten Objektschlüsseln; Listen behalten ihre Reihenfolge. */
+const canonical = v => JSON.stringify(v, (_, o) => o && typeof o === 'object' && !Array.isArray(o)
+  ? Object.fromEntries(Object.keys(o).sort().map(k => [k, o[k]])) : o);
+/** true, wenn zwei JSON-Werte gleich sind, egal in welcher Reihenfolge die Schlüssel stehen (Postgres ordnet sie in jsonb um). */
+export const sameJson = (x, y) => canonical(x) === canonical(y);
 /** true, wenn zwei Stände inhaltlich gleich sind (für „nichts zu tun“). */
-export const same = (x, y) => JSON.stringify(normalize(x)) === JSON.stringify(normalize(y));
+export const same = (x, y) => sameJson(normalize(x), normalize(y));
 
 /** Öffentliche Kennzahlen für das Profil: Ratings und Entscheidungen je Modus (für die Ranglisten), Gesamt-Rating. */
 export function publicStats(state) {
