@@ -6,6 +6,8 @@ import { applyDecision, K_DIFF } from '../core/rating.js';
 import { state, persist, renderHeader } from './store.js';
 import { track, saveMistake } from './progress.js';
 import { riverData } from './data.js';
+import { dealAt } from '../core/focus.js';
+import { TRIES, NORMAL, nextFocus, focusInfo, focusUI, focusNote } from './focus.js';
 import { $, esc, cardsHTML, BACKS, nf, n2, sg, pc1, strCards, ratingCard, evCards, logHTML, pushLog, worstOf, decisionBlock, whyBlock, mixText, mixMatrix, modelNote, analysis, pickW, sampleIndex } from './dom.js';
 
 const NAME = { check: 'Check', lead: 'Bet ½', b33: 'Bet ⅓', b75: 'Bet ¾', b150: 'Overbet', fold: 'Fold', call: 'Call', raise: 'Raise' };
@@ -50,13 +52,26 @@ function renderTable(reveal) {
 }
 
 function newHand() {
-  const RD = riverData(), sp = RD.spots[(Math.random() * RD.spots.length) | 0];
+  const RD = riverData(), draw = () => RD.spots[(Math.random() * RD.spots.length) | 0];
+  let sp = draw(), focus = nextFocus('river', sp.tree), d = null;
+  // gezielt: so lange einen Spot ziehen, bis die gewünschte Situation darin vorkommt
+  for (let t = 0; focus.node && !d && t < TRIES; t++) {
+    if (t) sp = draw();
+    d = dealAt(sp, sp.tree, 'r_root', focus.node, Math.random);
+  }
+  if (!d) focus = NORMAL;
+  focusInfo('rv', 'river', sp.tree, focus);
   const board = [0, 2, 4, 6, 8].map(k => ({ r: RANKS.indexOf(sp.board[k]) + 2, s: SUITS.indexOf(sp.board[k + 1]) }));
-  const pos = R().hands % 2 === 0 ? 'BB' : 'SB', mine = pos === 'SB' ? sp.sb : sp.bb, his = pos === 'SB' ? sp.bb : sp.sb;
-  const mi = pickW(mine.c, mine.w, () => true), mc = mine.c[mi], ma = Math.floor(mc / 52), mb = mc % 52;
+  const pos = d?.pos ?? (R().hands % 2 === 0 ? 'BB' : 'SB'), mine = pos === 'SB' ? sp.sb : sp.bb, his = pos === 'SB' ? sp.bb : sp.sb;
+  const mi = d?.mi ?? pickW(mine.c, mine.w, () => true), mc = mine.c[mi], ma = Math.floor(mc / 52), mb = mc % 52;
   const free = c => { const a = Math.floor(c / 52), b = c % 52; return a !== ma && a !== mb && b !== ma && b !== mb; };
-  const bi = pickW(his.c, his.w, free), bc = his.c[bi];
-  H = { sp, T: sp.tree, board, pos, mi, bi, me: [icard(ma), icard(mb)], bot: [icard(Math.floor(bc / 52)), icard(bc % 52)], node: 'r_root', hist: [], dec: [], path: [], pot: sp.P };
+  const bi = d?.bi ?? pickW(his.c, his.w, free), bc = his.c[bi];
+  H = { sp, T: sp.tree, board, pos, mi, bi, me: [icard(ma), icard(mb)], bot: [icard(Math.floor(bc / 52)), icard(bc % 52)], node: 'r_root', hist: [], dec: [], path: [], pot: sp.P, focus };
+  for (const [id, k] of d?.path ?? []) {
+    const n = sp.tree[id], mineNow = n.p === pos, amt = amountOf(sp.tree, id, n.a[k]);
+    H.pot += amt; H.hist.push({ who: mineNow ? 'me' : 'bot', a: n.a[k], amt }); H.node = n.c[k];
+    if (mineNow) H.path.push([id, k]);
+  }
   // Anteil der Bot-Range, den du schlägst
   const my = evalCards([...H.me, ...board]); let w = 0, beat = 0;
   his.c.forEach((c, i) => { if (!free(c)) return; const d = compare(my, evalCards([icard(Math.floor(c / 52)), icard(c % 52), ...board])); w += his.w[i]; beat += his.w[i] * (d > 0 ? 1 : d === 0 ? .5 : 0); });
@@ -111,15 +126,15 @@ function finish() {
     ev = d > 0 ? t.pot - t.inv : d < 0 ? -t.inv : t.pot / 2 - t.inv;
     out = `Showdown, Pot ${nf(t.pot, 2)} BB. Du: ${handName(a)}. Bot (${strCards(H.bot)}): ${handName(b)}. ${d > 0 ? 'Du gewinnst' : d < 0 ? 'Der Bot gewinnt' : 'Split Pot'}: <b>${sg(ev)} BB</b> für die ganze Hand.`;
   }
-  rs.ev += ev; rs.hands++;
+  if (!H.focus.node) { rs.ev += ev; rs.hands++; } // ausgesuchte Situationen würden die Bilanz verzerren
   last = H.dec.length ? H.dec.reduce((s, d) => s + d.r.delta, 0) : null;
   if (H.dec.length) { rs.hist.push(Math.round(rs.rating)); rs.hist = rs.hist.slice(-200); }
   pushLog(rs, { pos: H.pos, lab: strCards(H.board) + ' · ' + strCards(H.me), seq: seqText(), q: worstOf(H.dec.map(d => d.r.q)) });
   persist(); renderTable(true); render();
   const blocks = H.dec.map((d, i) => decisionBlock({ index: i, face: d.face, r: d.r, labels: d.labels, ev: d.ev, chosen: d.k, mixText: d.mix, why: whyBlock(() => postflopWhy({ kind: 'river', sol: H.sp, tree: H.T, id: d.id, hero: H.me.map(cint), board: H.board.map(cint), k: d.k, ev: d.ev, labels: d.labels })), chart: chart(d.id, d.path), chartTitle: 'Strategie-Chart deiner Range für diese Situation' })).join('');
-  analysis('rv-fb', `<p>Deine Hand schlägt <b>${pc1(H.beat)}</b> der Range, mit der der Bot den River erreicht. EV-Werte gelten für die ganze Hand.</p>${blocks || '<p>In dieser Hand musstest du nichts entscheiden.</p>'}<p style="border-top:1px solid var(--line);padding-top:12px">${out}</p>${modelNote(model(H.sp.expl))}`, 'Nächste Hand', newHand);
+  analysis('rv-fb', `<p>Deine Hand schlägt <b>${pc1(H.beat)}</b> der Range, mit der der Bot den River erreicht. EV-Werte gelten für die ganze Hand.</p>${blocks || '<p>In dieser Hand musstest du nichts entscheiden.</p>'}<p style="border-top:1px solid var(--line);padding-top:12px">${out}</p>${focusNote(H.focus)}${modelNote(model(H.sp.expl))}`, 'Nächste Hand', newHand);
 }
 
 export function mountRiver() {
-  render(); newHand();
+  focusUI('rv', 'river', () => !H?.dec.length, newHand); render(); newHand();
 }

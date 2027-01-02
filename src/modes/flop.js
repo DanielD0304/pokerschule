@@ -9,6 +9,8 @@ import { state, persist, renderHeader } from './store.js';
 import { track, saveMistake } from './progress.js';
 import { flopIndex, flopBoard, loadFlopBoard } from './data.js';
 import { TAGS, pickBoard } from '../core/flops.js';
+import { dealAt } from '../core/focus.js';
+import { TRIES, NORMAL, nextFocus, focusInfo, focusUI, focusNote } from './focus.js';
 import { $, esc, cardsHTML, BACKS, SLOT, nf, sg, pc1, strCards, ratingCard, evCards, logHTML, pushLog, worstOf, decisionBlock, whyBlock, mixText, mixMatrix, modelNote, analysis, pickW, sampleIndex } from './dom.js';
 
 const FNODE = {
@@ -88,28 +90,42 @@ function boardInfo(meta) {
   $('fl-boardinfo').textContent = `Board ${nr} von ${idx.length}${types ? ' · ' + types : ''} · steht für ${nf(meta.w * 100, 1)} % aller Flops`;
 }
 async function newHand() {
-  const my = ++seq, meta = upcoming || choose();
+  const my = ++seq, FT = flopIndex().tree;
+  let meta = upcoming || choose(), B, focus = null, d = null;
   upcoming = null;
   $('fl-fb').innerHTML = ''; $('fl-actions').innerHTML = ''; $('fl-prompt').innerHTML = '';
-  let B = flopBoard(meta.board);
-  if (!B) {
-    $('fl-table').innerHTML = '<p role="status">Lade Board …</p>';
-    try { B = await loadFlopBoard(meta.board); } catch (e) {
-      if (my !== seq || !$('fl-table')) return;
-      $('fl-table').innerHTML = `<p role="alert">${e.message}</p>`;
-      $('fl-actions').innerHTML = '<button class="btn primary" id="fl-retry">Erneut versuchen</button>';
-      $('fl-retry').onclick = () => { upcoming = meta; newHand(); };
-      return;
+  // gezielt: so lange ein Board ziehen, bis die gewünschte Situation darauf vorkommt
+  for (let t = 0; !d && t < TRIES; t++) {
+    if (t) meta = choose();
+    B = flopBoard(meta.board);
+    if (!B) {
+      $('fl-table').innerHTML = '<p role="status">Lade Board …</p>';
+      try { B = await loadFlopBoard(meta.board); } catch (e) {
+        if (my !== seq || !$('fl-table')) return;
+        $('fl-table').innerHTML = `<p role="alert">${e.message}</p>`;
+        $('fl-actions').innerHTML = '<button class="btn primary" id="fl-retry">Erneut versuchen</button>';
+        $('fl-retry').onclick = () => { upcoming = meta; newHand(); };
+        return;
+      }
+      if (my !== seq || !$('fl-table')) return; // inzwischen anderer Filter gewählt oder Seite verlassen
     }
-    if (my !== seq || !$('fl-table')) return; // inzwischen anderer Filter gewählt oder Seite verlassen
+    focus ??= nextFocus('flop', FT);
+    if (!focus.node) break;
+    d = dealAt(B, FT, 'f_root', focus.node, Math.random);
   }
-  boardInfo(meta);
+  if (!d) focus = NORMAL;
+  boardInfo(meta); focusInfo('fl', 'flop', FT, focus);
   prefetch();
   const board = [0, 2, 4].map(k => ({ r: RANKS.indexOf(B.board[k]) + 2, s: SUITS.indexOf(B.board[k + 1]) }));
-  const pos = F().hands % 2 === 0 ? 'BB' : 'SB', mine = pos === 'SB' ? B.sb : B.bb, his = pos === 'SB' ? B.bb : B.sb;
-  const mi = pickW(mine.c, mine.w, () => true), mc = mine.c[mi], ma = Math.floor(mc / 52), mb = mc % 52;
-  const bi = pickW(his.c, his.w, c => { const a = Math.floor(c / 52), b = c % 52; return a !== ma && a !== mb && b !== ma && b !== mb; }), bc = his.c[bi];
-  H = { B, board, pos, mi, bi, me: [icard(ma), icard(mb)], meI: [ma, mb], bot: [icard(Math.floor(bc / 52)), icard(bc % 52)], botI: [Math.floor(bc / 52), bc % 52], node: 'f_root', hist: [], dec: [], path: [] };
+  const pos = d?.pos ?? (F().hands % 2 === 0 ? 'BB' : 'SB'), mine = pos === 'SB' ? B.sb : B.bb, his = pos === 'SB' ? B.bb : B.sb;
+  const mi = d?.mi ?? pickW(mine.c, mine.w, () => true), mc = mine.c[mi], ma = Math.floor(mc / 52), mb = mc % 52;
+  const bi = d?.bi ?? pickW(his.c, his.w, c => { const a = Math.floor(c / 52), b = c % 52; return a !== ma && a !== mb && b !== ma && b !== mb; }), bc = his.c[bi];
+  H = { B, board, pos, mi, bi, me: [icard(ma), icard(mb)], meI: [ma, mb], bot: [icard(Math.floor(bc / 52)), icard(bc % 52)], botI: [Math.floor(bc / 52), bc % 52], node: 'f_root', hist: [], dec: [], path: [], focus };
+  for (const [id, k] of d?.path ?? []) {
+    const mineNow = FT[id].p === pos;
+    H.hist.push({ who: mineNow ? 'me' : 'bot', a: FT[id].a[k] }); H.node = FT[id].c[k];
+    if (mineNow) H.path.push([id, k]);
+  }
   advance();
 }
 function advance() {
@@ -160,14 +176,14 @@ function finish() {
     ev = t.pot * (H.pos === 'SB' ? fR(eq, t.d) : 1 - fR(1 - eq, t.d)) - t.inv;
     out = `Die Hand geht zum Turn, Pot ${nf(t.pot, 2)} BB. Der Bot hat ${strCards(H.bot)} (${describe(H.bot, H.board)}). Deine Equity gegen genau diese Hand: <b>${pc1(eq)}</b>. Laut Modell ist dein Anteil <b>${sg(ev)} BB</b> wert (ganze Hand, inklusive 2,5 BB preflop).`;
   }
-  fs.ev += ev; fs.hands++;
+  if (!H.focus.node) { fs.ev += ev; fs.hands++; } // ausgesuchte Situationen würden die Bilanz verzerren
   last = H.dec.length ? H.dec.reduce((s, d) => s + d.r.delta, 0) : null;
   if (H.dec.length) { fs.hist.push(Math.round(fs.rating)); fs.hist = fs.hist.slice(-200); }
   pushLog(fs, { pos: H.pos, lab: strCards(H.board) + ' · ' + strCards(H.me), seq: seqText(), q: worstOf(H.dec.map(d => d.r.q)) });
   persist(); renderTable(true); render();
   const side = H.pos === 'SB' ? H.B.sb : H.B.bb, eqR = side.eq[H.mi] / 1000;
   const blocks = H.dec.map((d, i) => decisionBlock({ index: i, face: FNODE[d.id].face, r: d.r, labels: d.labels, ev: d.ev, chosen: d.k, mixText: d.mix, why: whyBlock(() => postflopWhy({ kind: 'flop', sol: H.B, tree: FT, id: d.id, hero: H.meI, board: H.board.map(cint), k: d.k, ev: d.ev, labels: d.labels })), chart: chart(d.id, d.path), chartTitle: 'Strategie-Chart deiner Range für diese Situation' })).join('');
-  analysis('fl-fb', `<p>Auf dem Flop hattest du <b>${pc1(eqR)}</b> Equity gegen die gesamte Range des Bots. EV-Werte gelten für die ganze Hand, inklusive der 2,5 BB, die du preflop investiert hast.</p>${blocks || '<p>In dieser Hand musstest du nichts entscheiden.</p>'}<p style="border-top:1px solid var(--line);padding-top:12px">${out}</p>${modelNote(model(H.B.expl))}`, 'Nächste Hand', newHand);
+  analysis('fl-fb', `<p>Auf dem Flop hattest du <b>${pc1(eqR)}</b> Equity gegen die gesamte Range des Bots. EV-Werte gelten für die ganze Hand, inklusive der 2,5 BB, die du preflop investiert hast.</p>${blocks || '<p>In dieser Hand musstest du nichts entscheiden.</p>'}<p style="border-top:1px solid var(--line);padding-top:12px">${out}</p>${focusNote(H.focus)}${modelNote(model(H.B.expl))}`, 'Nächste Hand', newHand);
 }
 
 function filterUI() {
@@ -182,5 +198,5 @@ function filterUI() {
 
 export function mountFlop() {
   seq++; upcoming = null; // beim erneuten Öffnen der Seite keine alte Hand fortsetzen
-  filterUI(); render(); newHand();
+  filterUI(); focusUI('fl', 'flop', () => !H?.dec.length, newHand); render(); newHand();
 }
